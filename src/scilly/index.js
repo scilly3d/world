@@ -55,7 +55,7 @@ export async function createGeography(ctx) {
     update(_, dt, sea, time) {
       const p = camera.position;
       if (eye.distanceToSquared(p) > 900 || heights.pending.size) { eye.copy(p); heights.want(p.x, p.z, FINE_REACH); }
-      land.update(p, first ? Infinity : 3, camera.fov, finer(), ctx.reach);
+      land.update(p, first ? Infinity : 3, /* ms */ camera.fov, finer(), ctx.reach);
       first = false;
       if (ctx.year !== marked) mark();
       marks.update(camera, sea, time);

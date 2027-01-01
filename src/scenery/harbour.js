@@ -14,7 +14,7 @@ import { liveryFor } from '../boats/schema.js';
 import { DYE, mirror } from './close.js';
 import { VISITORS, steady } from './lifeboat.js';
 import MADE from './made/harbours.gen.js';
-import { HARBOURS, KINDS, LEAD, atHome, lying } from './moorings.js';
+import { HARBOURS, KINDS, LEAD, along, atHome, lying } from './moorings.js';
 import { Risers } from './risers.js';
 import { companies, settle as lean, swing } from './swing.js';
 import GUESTS from './made/guests.gen.js';
@@ -110,8 +110,8 @@ export async function createHarbour(ctx, heightAt) {
     launches = atHome(year, away).map(({ boat, home, x, z, back }) => {
       const url = liveryFor(boat, year)?.url ?? boat.model?.url, id = `${boat.id} ${url} ${x} ${z}`; let l = kept.get(id);
       if (!l) {
-        l = { boat, harbour: harbourOf(home.at), x, z, back, long: boat.dims.length, draught: boat.dims.draught, dries: home.at === 'martins', share: ((x * 0.37 + z * 0.61) % 1 + 1) % 1, year, root: new THREE.Group() }; l.root.name = boat.name; l.root.matrixAutoUpdate = false; group.add(l.root);
-        const g = far.get(url?.replace(/^.*\/|\.glb$/g, '')); if (g) { l.gone = { value: 1 }; l.far = new THREE.Mesh(g, farLaunch(g.userData.rough, l.gone)); l.far.receiveShadow = true; const cast = new THREE.Mesh(g, unseen); cast.layers.set(STAND_IN); cast.castShadow = true; l.cast = cast; l.root.add(l.far, cast, tether(g, back)); }
+        l = { boat, harbour: harbourOf(home.at), x, z, back, long: boat.dims.length, draught: boat.dims.draught, dries: home.at === 'martins' || home.dries, ...(home.dries && { held: along(home.bow).heading }), share: ((x * 0.37 + z * 0.61) % 1 + 1) % 1, year, root: new THREE.Group() }; l.root.name = boat.name; l.root.matrixAutoUpdate = false; group.add(l.root);
+        const g = far.get(url?.replace(/^.*\/|\.glb$/g, '')); if (g) { l.gone = { value: 1 }; l.far = new THREE.Mesh(g, farLaunch(g.userData.rough, l.gone)); l.far.receiveShadow = true; const cast = new THREE.Mesh(g, unseen); cast.layers.set(STAND_IN); cast.castShadow = true; l.cast = cast; l.root.add(l.far, cast); if (!home.dries) l.root.add(tether(g, back)); }
         kept.set(id, l);
       }
       l.root.visible = true; return l;
@@ -145,9 +145,9 @@ export async function createHarbour(ctx, heightAt) {
       const k = b.long * 0.33, sx = Math.sin(h), sz = Math.cos(h); sea.sample(at.x + sx * k, at.z + sz * k, t, s); const fore = s.y; let over = s.nx * sz - s.nz * sx;
       sea.sample(at.x - sx * k, at.z - sz * k, t, s); over = (over + s.nx * sz - s.nz * sx) * lean * 0.5; const nose = (s.y - fore) / (2 * k); y = (fore + s.y) / 2; n.x = sx * nose + sz * over; n.z = sz * nose - sx * over;
     } else if (sea?.sample) { sea.sample(at.x, at.z, t, s); y = s.y; n.x = s.nx * lean; n.z = s.nz * lean; } // further off one look at the water does
-    if (b.dries) { // on the bottom: along its slope, and over on one bilge
+    if (b.dries) { // on the bottom: along its slope, and over on one bilge unless she has legs to stand on
       const bed = heightAt(at.x, at.z) - 0.04 + b.draught, on = THREE.MathUtils.clamp((bed - y) / 0.25, 0, 1);
-      if (on > 0) { const heel = (b.share > 0.5 ? 1 : -1) * 0.17 * on; n.x += on * (heightAt(at.x - 1.2, at.z) - heightAt(at.x + 1.2, at.z)) / 2.4 + Math.cos(h) * heel; n.z += on * (heightAt(at.x, at.z - 1.2) - heightAt(at.x, at.z + 1.2)) / 2.4 - Math.sin(h) * heel; y = Math.max(y, bed); }
+      if (on > 0) { const heel = b.held !== undefined ? 0 : (b.share > 0.5 ? 1 : -1) * 0.17 * on; n.x += on * (heightAt(at.x - 1.2, at.z) - heightAt(at.x + 1.2, at.z)) / 2.4 + Math.cos(h) * heel; n.z += on * (heightAt(at.x, at.z - 1.2) - heightAt(at.x, at.z + 1.2)) / 2.4 - Math.sin(h) * heel; y = Math.max(y, bed); }
     }
     q.setFromUnitVectors(UP, n.normalize()).multiply(turn.setFromAxisAngle(UP, h)); p.set(at.x, y, at.z);
   };
@@ -195,7 +195,7 @@ export async function createHarbour(ctx, heightAt) {
       sent(k.far); if (k.lite) sent(k.lite); if (recast) { sent(k.cast); k.cast.visible = k.cast.count > 0; }
     }
     launches.forEach((l, i) => {
-      l.root.visible = here(l); if (!l.root.visible) return; const d = Math.hypot(eye.x - l.x, eye.y, eye.z - l.z), lite = only ? only !== 'far' : d < LAUNCH * finer; seat(l, i, d); tie(l, d); l.root.matrix.copy(l.matrix); l.root.matrixWorldNeedsUpdate = true; hold(l);
+      l.root.visible = here(l); if (!l.root.visible) return; const d = Math.hypot(eye.x - l.x, eye.y, eye.z - l.z), lite = only ? only !== 'far' : d < LAUNCH * finer; seat(l, i, d); if (l.held === undefined) tie(l, d); l.root.matrix.copy(l.matrix); l.root.matrixWorldNeedsUpdate = true; hold(l);
       if (lite && !l.lite) waits.push(wantLaunch(l)); l.mid = toward(l.mid ?? 0, lite && !!l.lite); if (l.lite) { l.lite.visible = l.mid > 0; l.fade.value = l.mid || 1; } if (l.far) { l.far.visible = l.mid < 1; l.gone.value = -l.mid || 1; }
     });
     buoys.visible = year >= FIRST && marks.some((b) => open.has(b[4]));

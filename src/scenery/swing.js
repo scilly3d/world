@@ -68,5 +68,5 @@ export function settle(list, { wind, at, dt }) {
     for (const b of c.boats) { const want = b.own === null ? 0 : Math.max(-MOST, Math.min(MOST, wrap(b.own - c.heading))); b.lean = b.lean === undefined ? want : b.lean + (want - b.lean) * ease; }
   }
 }
-// Her heading at time t.
-export function swing(b, t, wind) { const a = b.lean + sheer(b, t, wind, b.hold), r = b.company.boats.length > 1 ? b.room : 1; return b.company.heading + r * Math.tanh(a / Math.max(0.02, r)); }
+// Her heading at time t. held: she stands on a beach and does not swing.
+export function swing(b, t, wind) { if (b.held !== undefined) return b.held; const a = b.lean + sheer(b, t, wind, b.hold), r = b.company.boats.length > 1 ? b.room : 1; return b.company.heading + r * Math.tanh(a / Math.max(0.02, r)); }

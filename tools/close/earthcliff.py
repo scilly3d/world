@@ -1,6 +1,7 @@
 # A low cliff of orange earth with turf hanging over its edge, as the sea cuts them all round Scilly, in lengths of 10 m to be set end to end along the edge the laser survey shows: python earthcliff.py
 # NAME [look]. From a photograph of the east end of the beach below St Martin's campsite. x runs along it, y towards the sea, 0 is the foot of the face. Its ends turn back into the land, so that lengths lap.
 # earthbank: a lower, dark one, of peaty earth, from the head of the cove under Burnt Hill, St Martin's (P2140): half as high, the turf hanging further over it.
+# earthscar: brown earth under cropped turf, from the notch at Tean Plat Point, St Agnes (P2104); the same behind the cove before Jacky's Point, St Mary's (P2133).
 import random
 from kit import *
 from mathutils import noise as N
@@ -19,6 +20,9 @@ def peat(p):  # black-brown soil all the way up, a little paler and stonier at t
     c = p.mix(p.m('MULTIPLY', p.ramp(z, 0.7, 0.15), 0.5), c, (0.15, 0.115, 0.078)); c = p.mix(p.m('MULTIPLY', p.nook(0.3), 0.7), c, (0.016, 0.011, 0.007))
     v = p.n('ShaderNodeTexVoronoi', Vector=p.pos, Scale=7.0).outputs[0]; stone = p.ramp(v, 0.2, 0.12); c = p.mix(p.m('MULTIPLY', stone, 0.5), c, (0.26, 0.23, 0.19))
     return c, 0.95, 0.0, p.m('ADD', p.m('MULTIPLY', p.scan('lichen_rock', 1.4, 'height'), 0.03), p.m('ADD', p.m('MULTIPLY', fine, 0.012), p.m('MULTIPLY', stone, 0.012)))
+def umber(p):  # the head again, browner and duller where grass and bracken root right down it
+    c, rough, metal, bump = dirt(p); z = p.m('ADD', p.sep[2], p.m('MULTIPLY', p.noise(1.1, 4), 0.7)); grey = p.mix(p.noise(3.1, 6, 0.7), (0.075, 0.048, 0.03), (0.21, 0.135, 0.085))
+    c = p.mix(0.72, c, grey); return p.mix(p.ramp(z, 2.5, 3.0), c, (0.07, 0.046, 0.03)), rough, metal, bump
 def turf(p): c = p.noise(14, 7, 0.75); return p.mix(p.ramp(c, 0.35, 0.65), (0.05, 0.058, 0.02), (0.17, 0.15, 0.065)), 0.95, 0.0, p.m('MULTIPLY', p.noise(45, 4, 0.8), 0.02)
 def straw(p): return p.mix(p.ramp(p.noise(5, 5, 0.7), 0.35, 0.65), p.mix(L.own(p), (0.085, 0.105, 0.03), (0.15, 0.155, 0.05)), p.mix(L.own(p), (0.2, 0.165, 0.075), (0.32, 0.27, 0.14))), 0.8, 0.0, 0.0
 def rock(p): c = p.noise(30, 5, 0.8); return p.mix(p.ramp(c, 0.3, 0.7), p.mix(L.own(p), (0.2, 0.17, 0.13), (0.3, 0.28, 0.24)), p.mix(L.own(p), (0.42, 0.36, 0.28), (0.5, 0.48, 0.43))), 0.9, 0.0, p.m('MULTIPLY', p.scan('lichen_rock', 0.8, 'height'), 0.01)
@@ -64,7 +68,7 @@ def cliff(name, seed, HIGH=3.9, earth=dirt):
         bm.transform(Matrix.Translation((x, face(x, z) - R * 0.2, z)) @ Matrix.Rotation(r.uniform(0, 6), 4, 'Z') @ Matrix.Rotation(r.uniform(-0.5, 0.5), 4, 'X') @ Matrix.Diagonal((R * 1.4, R, R * 0.8, 1))); m.take(bm, 'rock', smooth=True)
     return m.done({'dirt': earth, 'turf': turf, 'straw': straw if earth is dirt else short, 'rock': rock if earth is dirt else dull, 'green': green})
 
-ALL = {'earthcliff': (1,), 'earthcliff2': (2,), 'earthbank': (3, 2.2, peat), 'earthbank2': (4, 2.2, peat)}
+ALL = {'earthcliff': (1,), 'earthcliff2': (2,), 'earthbank': (3, 2.2, peat), 'earthbank2': (4, 2.2, peat), 'earthscar': (5, 3.2, umber), 'earthscar2': (6, 3.2, umber)}
 if __name__ == '__main__':
     for name in sys.argv[1].split(','):
         o = cliff(name, *ALL[name])

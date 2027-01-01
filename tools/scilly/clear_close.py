@@ -4,7 +4,7 @@
   python3 tools/scilly/clear_close.py DTM.tif PUBLIC NUMBER      NUMBER: which entry of shores.js, from 0
 
 build_close.py and rocks.py do the same when everything is built, but for the last of this. Inside the ring the ground is the survey's bare ground: boats and boulders on it are
-taken off. Where the entry has its own `stones` and `walls`, the survey's humps of them are filled in from the ground beside, or they would stand on themselves in sand. `down`: [[ring, height], ...], where the ground may stand no higher."""
+taken off. Where the entry has its own `stones` and `walls`, the survey's humps of them are filled in from the ground beside, or they would stand on themselves in sand. `down`: [[ring, height], ...], where the ground may stand no higher, or "FILE N": list N of a file beside this one."""
 import gzip, json, os, re, sys
 import numpy as np
 import rasterio
@@ -14,7 +14,7 @@ from scipy.interpolate import LinearNDInterpolator
 
 HERE = os.path.dirname(os.path.abspath(__file__)); DTM, OUT, WHICH = sys.argv[1], sys.argv[2], int(sys.argv[3]); N = 258
 exec(re.search(r'def pack\(.*?\n\n\n', open(f'{HERE}/build_close.py').read(), re.S)[0])
-ring = json.loads(open(f'{HERE}/../../src/scilly/shores.js').read().split('default ')[1].strip().rstrip(';'))[WHICH]; down = ring.get('down', []); stones, walls, carn, level, ring = ring['stones'], ring.get('walls', []), ring.get('carn'), ring.get('level', []), ring['clear']
+ring = json.loads(open(f'{HERE}/../../src/scilly/shores.js').read().split('default ')[1].strip().rstrip(';'))[WHICH]; down = ring.get('down', []); down = json.load(open(f'{HERE}/{down.split()[0]}'))[int(down.split()[1])] if isinstance(down, str) else down; stones, walls, carn, level, ring = ring['stones'], ring.get('walls', []), ring.get('carn'), ring.get('level', []), ring['clear']
 burn = lambda x0, z0, w, h: rasterize([({'type': 'Polygon', 'coordinates': [[(x - x0, z - z0) for x, z in ring + ring[:1]]]}, 1)], (h, w), dtype='u1') > 0
 m, step = json.load(open(f'{OUT}/scilly/map.json')), json.load(open(f'{OUT}/scilly/close.json'))['step']
 for i, j in json.load(open(f'{OUT}/scilly/close.json'))['patches']:

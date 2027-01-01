@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { KIND_GLSL } from './flowerland.js';
 import { COVER, WEEDY, groundTextures } from './ground.js';
-import { CAST, MAT, LINE, BED, LOOSE, PLACED } from '../scilly/blocks.js';
+import { CAST, MAT, LINE, BED, LOOSE, PLACED, WARM } from '../scilly/blocks.js';
 import { mirror } from './close.js';
 import { loadScans } from './scans.js';
 import { WASH_GLSL } from '../sea/wash.js';
@@ -39,7 +39,7 @@ float noise3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f)
   return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
 export const SHAPE = /* glsl */ `
 attribute vec4 at; attribute vec4 look; attribute vec4 lie;${HASH}
-const float PLACED_ = ${PLACED - 1}.0, LOOSE_ = ${LOOSE - 1}.0;
+const float WARM_ = ${WARM - 1}.0, PLACED_ = ${PLACED - 1}.0, LOOSE_ = ${LOOSE - 1}.0;
 varying vec3 vWorld; varying vec3 vOwn; varying vec3 vOwnN; varying vec4 vBlock; flat varying vec3 vAlong; flat varying vec3 vUp;
 // Where a point of the box ends up. No two sides of the stone are left square to each other: it is swelled towards an egg, drawn in or out towards its top, made
 // thicker at one end, leant, cut across its corners by joints that run any way, and worn.
@@ -87,7 +87,7 @@ const COLOUR = /* glsl */ `
   float far = length(vWorld - cameraPosition), id = floor(vBlock.x + 0.5), y = vWorld.y; vec3 own = vOwn + id * vec3(1.37, 2.11, 0.73), ownN = normalize(vOwnN); vec2 xz = vWorld.xz;
   vec4 broad = texture2D(uNoise, xz * 0.0071), mid = texture2D(uNoise, xz * 0.031 + 0.3), fine = texture2D(uNoise, own.xz * 0.37 + own.y * 0.21); gBump = vec3(0.0); gRough = 0.9;
   float up = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz).y, own1 = hash1(id), own2 = hash1(id + 9.0), wander = (mid.r - 0.5) * 1.1 + (fine.r - 0.5) * 0.5;
-  float grown = step(0.75, vBlock.w), placed = step(0.25, vBlock.w) - grown, moved = step(0.06, vBlock.w) - grown - placed, shore = (1.0 - smoothstep(4.5, 9.0, y + wander * 3.0)) * (1.0 - grown) * (1.0 - placed), weedy = (1.0 - smoothstep(0.15, 0.85, y + wander)) * (1.0 - moved), stain = (1.0 - smoothstep(1.5, 2.5, y + wander * 0.7)) * (1.0 - moved);
+  float grown = step(0.75, vBlock.w), placed = step(0.25, vBlock.w) - grown, moved = step(0.06, vBlock.w) - grown - placed, warm = placed * (1.0 - step(0.44, vBlock.w)), shore = (1.0 - smoothstep(4.5, 9.0, y + wander * 3.0)) * (1.0 - grown) * (1.0 - placed * (1.0 - warm)), weedy = (1.0 - smoothstep(0.15, 0.85, y + wander)) * (1.0 - moved), stain = (1.0 - smoothstep(1.5, 2.5, y + wander * 0.7)) * (1.0 - moved);
   vec3 t1 = vec3(0.0), t2 = vec3(0.0); float r1 = 0.9, r2 = 0.9; vec4 grey = vec4(1.0, 1.0, 1.0, 0.5), raw = grey; float close = 1.0 - smoothstep(120.0, 260.0, far);
   if (uScans > 0.5 && close > 0.0) { raw = scan(1.0, own, ownN, 1.7, t1, r1); if (shore < 1.0) grey = scan(0.0, own, ownN, 1.9, t2, r2); raw = mix(vec4(1.0, 1.0, 1.0, 0.5), raw, close); grey = mix(vec4(1.0, 1.0, 1.0, 0.5), grey, close); }
   vec3 side = ownN * ownN; side *= side; side /= side.x + side.y + side.z; vec3 small_, broad_; vec4 grit = gritty(own / ${TILE}, side, small_), lump = gritty(own.yzx * 0.23 / ${TILE} + 0.37, side.yzx, broad_); float tooth = ((grit.r - 0.5) * 0.5 + (grit.g - 0.5) * 0.16) * close; // the rough grain of granite (granite.js), and how it breaks the edge of whatever grows on it
@@ -97,10 +97,11 @@ const COLOUR = /* glsl */ `
   clean = mix(clean, mix(clean * vec3(0.84, 0.80, 0.67), mix(vec3(0.285, 0.248, 0.205), vec3(0.42, 0.36, 0.295), own1) * (0.7 + 0.45 * own2) * mix(vec3(1.0), raw.rgb, 0.6) * (0.8 + 0.4 * fine.b), smoothstep(1.4, 2.4, y + wander * 0.5)), moved); // cobbles: buff where the tide goes over them (P2163), pale grey and pink above (P2137)
   vec3 old = mix(vec3(0.165, 0.163, 0.140), vec3(0.255, 0.248, 0.220), own1 * 0.5 + 0.5 * fine.b) * grey.rgb * (0.85 + 0.3 * own2); // grown over with lichen
   float crust = smoothstep(0.5, 0.62, tooth + fine.r * 0.55 + grey.a * 0.3 + mid.b * 0.25); old = mix(old, vec3(0.36, 0.36, 0.31) * (0.75 + 0.3 * fine.b), crust * 0.62);
-  float moss = smoothstep(0.56, 0.7, mid.g * 0.4 + fine.b * 0.45 + 0.25 * up); old = mix(old, vec3(0.13, 0.13, 0.055), moss * 0.5); old = mix(old, old * vec3(0.80, 0.83, 0.68), placed); // olive with lichen all over, as the Loaded Camel is (P1971)
+  float moss = smoothstep(0.56, 0.7, mid.g * 0.4 + fine.b * 0.45 + 0.25 * up); old = mix(old, vec3(0.13, 0.13, 0.055), moss * 0.5); old = mix(old, old * vec3(0.80, 0.83, 0.68), placed * (1.0 - 0.6 * warm)); // olive with lichen all over, as the Loaded Camel is (P1971)
+  old = mix(old, mix(vec3(0.300, 0.236, 0.172), vec3(0.325, 0.180, 0.085), 0.65 * smoothstep(0.45, 0.62, broad.g * 0.4 + mid.b * 0.6)) * (0.72 + 0.4 * own2) * mix(vec3(1.0), raw.rgb, 0.7) * (0.8 + 0.4 * fine.b), warm * (1.0 - smoothstep(0.3, 0.75, up)) * (1.0 - 0.85 * smoothstep(12.5, 16.5, y + wander * 3.0))); // bare fawn and rust faces below the lichened top, as Pulpit Rock has them (P2166)
   float turf = smoothstep(11.0, 17.0, y + wander * 5.0) * smoothstep(0.75, 0.95, up) * smoothstep(0.52, 0.72, mid.b * 0.75 + fine.b * 0.25); old = mix(old, mix(vec3(0.055, 0.075, 0.018), vec3(0.12, 0.125, 0.04), fine.a), turf * 0.5); // cushions of thrift and grass
   old = mix(old, vec3(0.33, 0.33, 0.29) * (0.6 + 0.6 * raw.g) * (0.75 + 0.4 * fine.b), 0.9 * grown * smoothstep(0.44, 0.58, fine.r * 0.5 + grey.a * 0.3 + mid.b * 0.2)); // where a photograph shows it, more white crust than stone
-  vec3 c = mix(old, clean, shore);
+  vec3 c = mix(old, clean, shore); c *= 1.0 - 0.3 * warm * (1.0 - smoothstep(4.5, 8.5, y + wander * 2.0));
   float black = (1.0 - moved) * smoothstep(1.7, 2.3, y + wander * 0.6) * (1.0 - smoothstep(2.9, 4.4, y + wander)); c = mix(c, vec3(0.045, 0.043, 0.04) * (0.7 + raw.g * 0.4), black * smoothstep(0.42, 0.6, fine.b * 0.5 + mid.r * 0.5) * 0.75);
   c = mix(c, c * vec3(0.42, 0.36, 0.30), smoothstep(2.2, 3.5, y + wander) * (1.0 - smoothstep(6.0, 13.0, y + wander * 4.0)) * smoothstep(0.35, 0.6, broad.r * 0.5 + mid.g * 0.5) * 0.55 * (1.0 - moved)); // damp and dark over the lower cliffs, in broad patches
   float orange = (1.0 - moved) * smoothstep(3.0, 4.2, y + wander) * (1.0 - smoothstep(10.0, 24.0, y)) * smoothstep(0.68, 0.82, fine.b * 0.6 + mid.b * 0.4 + 0.07 * up); c = mix(c, vec3(0.36, 0.185, 0.035) * (0.6 + 0.5 * fine.g), orange * mix(0.55 * smoothstep(0.56, 0.64, tooth * 0.5 + texture2D(uNoise, vec2(own.x + own.z * 0.6, own.y * 0.8 - own.z * 0.8) * 1.3).b * 0.6 + grey.a * 0.2 + 0.1 * own2), 0.75 * smoothstep(0.52, 0.62, mid.g), grown) * (1.0 - 0.8 * placed));
@@ -133,7 +134,7 @@ export function stoneMaterial(env, noise, pictures, on) {
     before(s); Object.assign(s.uniforms, { uNoise: { value: noise }, uTime: env.uniforms.uTime, uSkyHorizon: env.uniforms.uSkyHorizon, uTide: env.uniforms.uTide, uSurge: env.uniforms.uSurge, uSurgeAt: env.uniforms.uSurgeAt, uScanColour: pictures.uScanColour, uScanShape: pictures.uScanShape, uScans: on, uGrain: { value: grain() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${SHAPE}`)
       .replace('#include <beginnormal_vertex>', `${PLACE} vec3 objectNormal = way * ownN;`)
-      .replace('#include <begin_vertex>', 'vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vOwn = own; vOwnN = ownN; vBlock = vec4(lie.w, transformed.y - (at.z - abs(at.w) + (at.w > PLACED_ ? PLACED_ + 1.0 : at.w > LOOSE_ ? LOOSE_ + 1.0 : 0.0)) * 0.01, look.w / 255.0, at.w > PLACED_ ? 0.5 : at.w > LOOSE_ ? 0.125 : step(at.w, -0.5)); vAlong = way[0]; vUp = way[1];');
+      .replace('#include <begin_vertex>', 'vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vOwn = own; vOwnN = ownN; vBlock = vec4(lie.w, transformed.y - (at.z - abs(at.w) + (at.w > WARM_ ? WARM_ + 1.0 : at.w > PLACED_ ? PLACED_ + 1.0 : at.w > LOOSE_ ? LOOSE_ + 1.0 : 0.0)) * 0.01, look.w / 255.0, at.w > WARM_ ? 0.375 : at.w > PLACED_ ? 0.5 : at.w > LOOSE_ ? 0.125 : step(at.w, -0.5)); vAlong = way[0]; vUp = way[1];');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${LOOKS}${GRITTY}`).replace('#include <color_fragment>', COLOUR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.2, 1.0);')
       .replace('#include <normal_fragment_maps>', `{ // the scan's own bumps, turned as the block is

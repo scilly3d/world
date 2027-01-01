@@ -44,7 +44,7 @@ test('no stone of a great rock hangs in the air: each goes into the ground all r
     const i = Math.floor((x - map.x0) / SIDE), j = Math.floor((z - map.z0) / SIDE), h = await square(i, j), foot = top - 2 * half;
     const ground = (u, v) => h[(Math.floor(v - map.z0) - j * SIDE + 1) * N + Math.floor(u - map.x0) - i * SIDE + 1];
     const buried = [[-1, 0], [1, 0], [0, -1], [0, 1]].every(([u, v]) => ground(x + u * a * 0.7, z + v * b * 0.7) > foot);
-    const held = carn.stones.some(([u, v, c, d, , , t], n) => n !== k && t < top && t > foot + 0.1 && Math.hypot((x - u) / c, (z - v) / d) < 0.85);
+    const held = carn.stones.some(([u, v, c, d, , turn, t, gx, gz], n) => { const p = x - u, q = z - v, over = t + gx * p + gz * q; return n !== k && over < top && over > foot + 0.1 && Math.hypot((p * Math.cos(turn) + q * Math.sin(turn)) / c, (q * Math.cos(turn) - p * Math.sin(turn)) / d) < 0.85; }); // the stone below as it lies, turned and leaning
     assert.ok(buried || held, `stone ${k} at ${x}, ${z}: its foot is at ${foot.toFixed(1)} m`);
   }
 });

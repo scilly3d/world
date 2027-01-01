@@ -6,7 +6,7 @@
 //
 // h is a square widened (widen in close-build.js).
 // fitBlocks(h, x0, z0) -> { big, small, weed, beds }, or null where no rock shows. Each has { at: Int16Array, look: Uint8Array, tiles }:
-//   at    x, z (cm from the square's corner), top y (cm), how far below the top its foot is hidden (cm; less than nothing: lichen has it, however low; LOOSE more: a cobble moved about too much for weed; PLACED more: a stone of a shape read off photographs, drawn truer to its box)        for each block
+//   at    x, z (cm from the square's corner), top y (cm), how far below the top its foot is hidden (cm; less than nothing: lichen has it, however low; LOOSE more: a cobble moved about too much for weed; PLACED more: a stone of a shape read off photographs, drawn truer to its box; WARM more: the same, of bare fawn and orange granite)        for each block
 //   look  half length, half width, half height (3 cm), roundness | turn, lean ahead, lean across, its own number
 //   tiles [first, count, x, z, side, low, high], runs of them in one part of the square, biggest first
 // For weed and beds: x, z, y, reach (cm) | lean ahead, lean across (as above, along x and z), kind, its own number. Kinds from CAST are thrown up on sand; from LINE, only
@@ -22,7 +22,7 @@ const N = SIDE + 2 * SPARE, TAU = Math.PI * 2;
 const MID = SPARE - 0.5, ROUND_CARN = SPARE - 4; // cells: a carn any wider might not be seen whole by both the squares it lies in
 export const WEED = 0.55; // m above mean sea level: about where the wracks give out on a sheltered shore here
 export const CAST = 200, MAT = 220, LINE = 230, BED = 250;
-export const PLACED = 20000, LOOSE = 10000;
+export const PLACED = 20000, LOOSE = 10000, WARM = 26000;
 const LEAN = 1.2; // the steepest lean, as a rise over run, that 127 stands for
 
 const chance = (seed) => { let a = seed | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -283,7 +283,7 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
       y = Math.min(y, at(x - x0, z - z0)); y -= Math.min(half * 0.6, 0.4 * Math.max(0, y - low));
       const w = rnd(), v = rnd(); out.push({ x: x - x0, z: z - z0, y: y + half * 1.3, a, b, h: half, turn, gx: (w - 0.5) * 0.3, gz: (v - 0.5) * 0.3, round, foot: half * 1.3 * (grown ? -1 : 1), id: (rnd() * 256) | 0 });
     }
-    for (const [i, [x, z, a, b, half, turn, y, gx, gz, round]] of (s.carn?.stones ?? []).entries()) out.push({ x: x - x0, z: z - z0, y, a, b, h: half, turn, gx, gz, round, foot: 2 * half, placed: true, id: (11 + i * 29) & 255 });
+    for (const [i, [x, z, a, b, half, turn, y, gx, gz, round]] of (s.carn?.stones ?? []).entries()) out.push({ x: x - x0, z: z - z0, y, a, b, h: half, turn, gx, gz, round, foot: 2 * half, placed: true, warm: s.carn.warm, id: (11 + i * 29) & 255 });
     for (const [line, high, size] of s.walls ?? []) for (let k = 1; k < line.length; k++) { // courses of worn stones, each on the joints of the one below, drawing in towards the top
       const [x1, z1] = line[k - 1], [x2, z2] = line[k], l = Math.hypot(x2 - x1, z2 - z1), way = Math.atan2(z2 - z1, x2 - x1), c = (x2 - x1) / l, e = (z2 - z1) / l;
       for (let side = -1; side <= 1; side += 2) for (let up = 0; up + size < high; up += size * 1.55) for (let t = size * rnd(); t < l;) {
@@ -346,7 +346,7 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
   };
   const cm = (v) => clamp(Math.round(v * 100), -32767, 32767);
   const block = (b, A, i, L, j) => {
-    A[i] = cm(b.x) ; A[i + 1] = cm(b.z); A[i + 2] = cm(b.y); A[i + 3] = cm(b.foot) + (b.placed ? PLACED : b.moved ? LOOSE : 0);
+    A[i] = cm(b.x) ; A[i + 1] = cm(b.z); A[i + 2] = cm(b.y); A[i + 3] = cm(b.foot) + (b.warm ? WARM : b.placed ? PLACED : b.moved ? LOOSE : 0);
     L[j] = clamp(Math.round(b.a / 0.03), 2, 255); L[j + 1] = clamp(Math.round(b.b / 0.03), 2, 255); L[j + 2] = clamp(Math.round(b.h / 0.03), 2, 255); L[j + 3] = Math.round(b.round * 255);
     const c = Math.cos(b.turn), s = Math.sin(b.turn); L[j + 4] = Math.round(((((b.turn / TAU) % 1) + 1) % 1) * 255); L[j + 5] = lean(c * b.gx + s * b.gz); L[j + 6] = lean(c * b.gz - s * b.gx); L[j + 7] = b.id;
   };

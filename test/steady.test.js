@@ -15,7 +15,7 @@ test('every use of a top-level name gets the tag, and what the file gives and do
     export let live = 1; export const grow = () => { live++; count += 1; return count; };
     function opts({ wall = 7, c: k = c } = {}) { wall: for (;;) { break wall; } return [wall, k, rest.wall, both['wall'], path.sep.length]; }
     export { opts as choose, rest }; export default ({ wall, [\`k\${wall}\`]: a });`;
-  const out = tagged(code, parseAst(code), 'x1Y'); for (const n of ['wall', 'twice', 'Gate', 'path', 'count']) assert.ok(out.includes(`${n}$x1Y`), n);
+  const out = tagged(code, parseAst(code), 'x1Y'); assert.ok(out.includes(';const {') && out.includes(';const both$x1Y'), 'each by itself'); for (const n of ['wall', 'twice', 'Gate', 'path', 'count']) assert.ok(out.includes(`${n}$x1Y`), n);
   const is = async (m) => { const g = new m.Gate(); return JSON.stringify([m.twice(4), m.both, m.shade(3), g.wall, g.twice(), m.Gate.count, m.choose(), m.choose({ wall: 1 }), m.rest, m.default, m.grow(), m.grow(), m.live, Object.keys(m).sort()]); };
   assert.equal(await is(await run(out)), await is(await run(code)));
 });

@@ -3,10 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BOATS } from '../src/boats/catalogue.js';
 import MADE from '../src/scenery/made/harbours.gen.js';
-import { HOMES, KINDS, atHome, lying } from '../src/scenery/moorings.js';
+import { HOMES, KINDS, along, atHome, lying } from '../src/scenery/moorings.js';
 
 const typical = ['mary', 'grimsby', 'tean', 'martins'].map((id) => MADE[id].map(([x, z, kind, size]) => ({ x, z, name: `${kind} ${x},${z}`, long: KINDS[kind].long * size, back: size * (KINDS[kind].long / 2 + KINDS[kind].lead) })));
-const spots = (b, h) => [-0.36, 0, 0.36].map((k) => { const p = lying(b.x, b.z, b.back - k * b.long, h); return [p.x, p.z]; });
+const spots = (b, h) => [-0.36, 0, 0.36].map((k) => { const p = lying(b.x, b.z, b.back - k * b.long, b.home?.dries ? along(b.home.bow).heading : h); return [p.x, p.z]; });
 const gap = (a, b, h) => Math.min(...spots(a, h).flatMap((p) => spots(b, h).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])))) - (a.long + b.long) * 0.15;
 
 test('every typical boat has her three models, and the harbours are as full as the photographs', () => {
@@ -16,7 +16,7 @@ test('every typical boat has her three models, and the harbours are as full as t
 
 test('whatever the wind and the year, no two moored boats lie across each other', () => {
   for (const year of [1965, 1975, 1985, 1995, 2002, 2026]) {
-    const all = [...typical.flat(), ...atHome(year).map((l) => ({ x: l.x, z: l.z, name: l.boat.id, long: l.boat.dims.length, back: l.back }))];
+    const all = [...typical.flat(), ...atHome(year).map((l) => ({ x: l.x, z: l.z, name: l.boat.id, home: l.home, long: l.boat.dims.length, back: l.back }))];
     for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) {
       const a = all[i], b = all[j]; if (Math.hypot(a.x - b.x, a.z - b.z) > 2 * (a.long + b.long)) continue;
       for (let h = 0; h < 6.28; h += Math.PI / 6) assert.ok(gap(a, b, h) > 0, `${year}: ${a.name} and ${b.name}`);

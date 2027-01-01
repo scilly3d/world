@@ -25,8 +25,11 @@ export class Motion {
     if (this.heave.x !== null && this.tide !== undefined) this.heave.x += tide - this.tide; // the tide takes her with it; her own slow heave is for the waves
     this.tide = tide;
     let y = 0, along = 0, across = 0;
-    for (const [b, l] of this.points) {
-      const h = sea.height(p.x + s * l + c * b, p.z + c * l - s * b, t);
+    // A third of the points a frame: asking the sea for all of them was a third of what the islands cost the script, and she answers far more slowly than that.
+    const all = fast || dt > 0.05 || !this.felt; this.felt ??= new Float64Array(this.points.length); this.turn = ((this.turn ?? 0) + 1) % 3;
+    for (const [i, [b, l]] of this.points.entries()) {
+      if (all || i % 3 === this.turn) this.felt[i] = sea.height(p.x + s * l + c * b, p.z + c * l - s * b, t) - tide;
+      const h = this.felt[i] + tide;
       y += h; along += h * l; across += h * b;
     }
     const heel = Math.atan((p.speed * p.yawRate) / G) * 1.6; // leans outwards in a turn, as ships do

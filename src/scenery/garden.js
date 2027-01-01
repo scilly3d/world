@@ -8,6 +8,7 @@ import { LAYER } from './textures.js';
 import { kindNow } from './season.js';
 import { clothOn } from './cloth.js';
 import { sways } from './sway.js';
+import { within } from './within.js';
 import { leafy } from '../app/air.js';
 
 const flat = (hex) => { const c = lin(hex); return { layer: LAYER.render, color: c[1] > c[0] && c[1] > c[2] ? c.map((v, i) => v * leafy[i] * 1.15) : c }; }, WOOD = { layer: LAYER.boards, color: lin(0x4f3627) }, WHITE = flat(0xf4f3ee), STEM = flat(0x7c8f4a);
@@ -28,9 +29,9 @@ function strap(m, x, y, z, a, { long, wide, lean, droop, look, tip = 1, bits = 3
   }
 }
 
-// The dark inside of a cushion plant, for a coat of `flecks`.
-const cushion = (m, x, y, z, size, fine, hex, low = 0.86) => m.lathe({ x, z, sides: fine ? 14 : 6, rings: [[size * 0.4, y - 0.15], ...[0, 0.3, 0.6, 0.9, 1.2, 1.56].map((a) => [size * 0.66 * Math.cos(a), y - 0.11 + size * low * 0.84 * Math.sin(a)])], ...flat(hex) });
-const headBall = (m, x, y, z, size, fine) => { const r = (fine ? 0.42 : 0.72) * size; m.lathe({ x, z, sides: fine ? 12 : 6, rings: [-1.57, -0.8, 0, 0.8, 1.57].map((t) => [r * Math.cos(t), y + 0.2 * size + r * Math.sin(t)]), ...flat(fine ? 0x3a4530 : 0x76856a) }); }; // the inside of a shrub's head up in the air, closed underneath
+// The inside of a cushion plant, for a coat of `flecks`: close to its stems and leaves, from afar a plain shape in `hex`.
+const cushion = (m, x, y, z, size, fine, hex, low = 0.86) => (fine ? within(m, (a, v, k) => [x + Math.cos(a) * size * 0.66 * Math.sqrt(1 - v * v * 0.96) * k, y - 0.08 + size * low * 0.84 * v * k, z + Math.sin(a) * size * 0.66 * Math.sqrt(1 - v * v * 0.96) * k], size * 0.66, size * low * 0.84, { root: [x, y - 0.05, z], looks: [flat(hex), flat(hex)].map((q, i) => ({ ...q, color: q.color.map((c) => c * (i ? 2.6 : 1.8)) })), leaf: 0.03, full: 1.3, out: 0.95, seed: x + z }) : m.lathe({ x, z, sides: fine ? 14 : 6, rings: [[size * 0.4, y - 0.15], ...[0, 0.3, 0.6, 0.9, 1.2, 1.56].map((a) => [size * 0.66 * Math.cos(a), y - 0.11 + size * low * 0.84 * Math.sin(a)])], ...flat(hex) }));
+const headBall = (m, x, y, z, size, fine) => { if (fine) { within(m, (a, v, k) => [x + Math.cos(a) * size * 0.5 * Math.sqrt(1 - v * v) * k, y + size * (0.2 + 0.5 * v * k), z + Math.sin(a) * size * 0.5 * Math.sqrt(1 - v * v) * k], size * 0.5, size * 0.5, { looks: [0x5d6b47, 0x6c7a55, 0x4c593a].map(flat), ball: true, seed: x + z }); return; } const r = (fine ? 0.42 : 0.72) * size; m.lathe({ x, z, sides: fine ? 12 : 6, rings: [-1.57, -0.8, 0, 0.8, 1.57].map((t) => [r * Math.cos(t), y + 0.2 * size + r * Math.sin(t)]), ...flat(fine ? 0x3a4530 : 0x76856a) }); }; // the inside of a shrub's head up in the air: leaves and twigs, and from afar a ball
 const LONGGRASS = [0x5f7f34, 0x6f8f3c, 0x547030, 0x94945a].map(flat);
 const STRAWMARRAM = [0x9f854f, 0x8b7443, 0xb0975f, 0x7c7442].map(flat);
 const MARRAM = [0x8a8a5c, 0x6f7a48, 0xa59a6c, 0x7d7f52].map(flat);
@@ -78,10 +79,10 @@ const PLANTS = {
     const n = fine ? 44 : 9;
     for (let i = 0; i < n; i++) { const q = rand(seed + i), a = i * 2.4 + q, r = 0.13 * size * Math.sqrt(i / n); strap(m, x + Math.cos(a) * r, y - 0.03, z + Math.sin(a) * r, a, { long: size * (0.7 + 0.45 * q), wide: fine ? 0.026 : 0.09, lean: 0.12 + 0.6 * (i / n) + 0.2 * q, droop: 0.2 + 0.32 * rand(seed + i * 7), look: flat([0x3c5230, 0x4a6138, 0x324728, 0x5d7044][i % 4]), bits: fine ? 5 : 2 }); }
   },
-  // A bush: a dark lump inside a coat of leaves. leaves.js draws the green ones of gardens.gen.js leaf by leaf close to, over a small dark middle from here (`plant`).
+  // A bush: stems with leaves through its depth and a coat of them outside; from afar a lump. leaves.js draws the green ones of gardens.gen.js leaf by leaf close to, round the stems from here (`plant`).
   bush(m, x, y, z, size, seed, fine, tint = GREENS, low = 0.72, more = 1) {
     const R = size * 0.62, H = size * low, sides = fine ? 8 : 5, dark = { layer: LAYER.render, color: lin(low < 0.5 ? 0x4c5c28 : 0x3b4b25) }, dome = (i, k, s = 0.86) => { const a = (i / sides) * 6.2832 + seed, e = [1, 0.86, 0.5][k], j = 0.85 + 0.3 * rand(seed + i % sides + k * 9); return [x + Math.cos(a) * R * e * s * j, y - 0.15 + H * [0, 0.6, 0.93][k] * s, z + Math.sin(a) * R * e * s * j]; };
-    if (fine || size * low >= 0.6) for (let i = 0; i < sides; i++) { for (let k = 0; k < 2; k++) m.poly([dome(i + 1, k), dome(i, k), dome(i, k + 1), dome(i + 1, k + 1)], dark); m.poly([dome(i + 1, 2), dome(i, 2), [x, y + H * 0.88, z]], dark); }
+    if (fine) within(m, (a, v, k) => [x + Math.cos(a) * R * Math.sqrt(1 - v * v * 0.96) * k, y - 0.05 + H * v * k, z + Math.sin(a) * R * Math.sqrt(1 - v * v * 0.96) * k], R, H, { root: [x, y - 0.1, z], looks: tint.slice(0, 1).concat(tint.filter((q) => q.color[1] >= q.color[0])), leaf: 0.07 * (0.75 + 0.25 * size), seed }); else if (size * low >= 0.6) for (let i = 0; i < sides; i++) { for (let k = 0; k < 2; k++) m.poly([dome(i + 1, k), dome(i, k), dome(i, k + 1), dome(i + 1, k + 1)], dark); m.poly([dome(i + 1, 2), dome(i, 2), [x, y + H * 0.88, z]], dark); }
     if (!fine && size * low < 0.6) { const c = tint[(seed * 10 | 0) % tint.length].color; for (let i = 0; i < 5; i++) m.blade([dome(i + 1, 0), dome(i, 0), [x, y + H, z]], [0, 1, 0], { layer: LAYER.render, color: c }, [0.5, 0.5, 1]); return; } // from any way off, a patch of colour
     const n = Math.round((fine ? (low === 0.72 ? 60 : 210) : 20) * Math.min(5, size * size + 0.3) * more), w0 = (fine ? 0.07 : 0.2) * (0.75 + 0.25 * size);
     for (let i = 0; i < n; i++) {
@@ -93,7 +94,8 @@ const PLANTS = {
   // The clipped head of a small tree, `size` across, y at its middle: a ball of short dark leaves, paler where they catch the sky. Its stems are made by hand (P1398).
   clipped(m, x, y, z, size, seed, fine, shades = [0x3c4d32, 0x4b5f3b, 0x2f4026, 0x60754b, 0x7a8e64], small = 1) {
     const R = size / 2, tint = shades.map(flat), n = fine ? Math.round((1300 * size * size) / small ** 1.6) : 46, dark = { layer: LAYER.render, color: lin(small < 1 ? 0x30381a : 0x121a0e) }, U = fine ? 10 : 6, V = fine ? 5 : 3, lump = (a, b) => 1 + 0.1 * Math.sin(a * 3 + seed) * Math.cos(b * 2) + 0.07 * Math.sin(a * 5 + b * 4 + seed * 2), at = (i, j, k) => { const a = ((i % U) / U) * 6.2832, b = -1.45 + (j / V) * 2.9, r = R * k * lump(a, b); return [x + Math.cos(a) * Math.cos(b) * r, y + Math.sin(b) * r * 0.85, z + Math.sin(a) * Math.cos(b) * r]; };
-    for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) m.poly([at(i + 1, j, 0.5), at(i, j, 0.5), at(i, j + 1, 0.5), at(i + 1, j + 1, 0.5)], dark);
+    if (fine) within(m, (a, v, k) => { const b = Math.asin(v), q = R * lump(a, b) * k; return [x + Math.cos(a) * Math.cos(b) * q, y + v * q * 0.85, z + Math.sin(a) * Math.cos(b) * q]; }, R, R * 0.85, { looks: tint.slice(0, 3), leaf: 0.06 * small, ball: true, seed });
+    else for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) m.poly([at(i + 1, j, 0.5), at(i, j, 0.5), at(i, j + 1, 0.5), at(i + 1, j + 1, 0.5)], dark);
     for (let i = 0; i < n; i++) {
       const s = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996, b = Math.asin(s), q = rand(seed + i * 1.7), r = R * lump(a, b) * (0.7 + 0.34 * Math.sqrt(q)), d = [Math.cos(a) * Math.cos(b), s, Math.sin(a) * Math.cos(b)], p = [x + d[0] * r, y + d[1] * r * 0.85, z + d[2] * r], t = rand(seed + i * 3) * 6.28, w = (fine ? 0.054 * small : 0.2) * (0.8 + 0.5 * q), k = (0.62 + 0.38 * s) * (0.7 + 0.45 * q), v = unit(d[0] + Math.cos(t) * 0.8, d[1] * 0.6 + 0.3 + 0.25 * s, d[2] + Math.sin(t) * 0.8), e = [Math.cos(t + 1.57) * w * 0.45, 0, Math.sin(t + 1.57) * w * 0.45];
       m.blade([[p[0] - e[0], p[1], p[2] - e[2]], [p[0] + e[0], p[1], p[2] + e[2]], [p[0] + v[0] * w * 1.8, p[1] + v[1] * w * 1.8, p[2] + v[2] * w * 1.8]], unit(d[0], d[1] + 0.35, d[2]), tint[(i * 7) % (s > 0.2 ? 5 : 3)], [k * 0.75, k * 0.75, k * 1.2]);
@@ -379,8 +381,8 @@ const PLANTS = {
   olivefeather(m, x, y, z, size, seed, fine) { PLANTS.featherbush(m, x, y, z, size, seed, fine, [0x5f5626, 0x6d6430, 0x514b22, 0x77673a, 0x48451f], 0x2f2a14); }, // brown olive, a great fine-leaved bush (P171)
   featherbush(m, x, y, z, size, seed, fine, tones = [0x8a9a4a, 0x77883c, 0x9aa85a, 0x66783a, 0xa5ad62], under = 0x3f4a24) {
     if (!fine) { PLANTS.bush(m, x, y, z, size, seed, fine, [0x71803c, 0x5d6d33, 0x84904a, 0x66753a].map(flat), 0.8); return; }
-    const looks = tones.map(flat), dry = flat(0x6a5440), core = { layer: LAYER.render, color: lin(under) }, S = 9, R = size * 0.2, q = (i, k) => { const a = (i / S) * 6.2832 + seed, j = 0.8 + 0.4 * rand(seed + (i % S) * 3 + k); return [x + Math.cos(a) * R * [0.5, 1, 0.75][k] * j, y + size * [0.05, 0.2, 0.36][k] * j, z + Math.sin(a) * R * [0.5, 1, 0.75][k] * j]; };
-    for (let i = 0; i < S; i++) { for (let k = 0; k < 2; k++) m.poly([q(i + 1, k), q(i, k), q(i, k + 1), q(i + 1, k + 1)], core); m.poly([q(i + 1, 2), q(i, 2), [x, y + size * 0.42, z]], core); }
+    const looks = tones.map(flat), dry = flat(0x6a5440);
+    within(m, (a, v, k) => [x + Math.cos(a) * size * 0.4 * Math.sqrt(1 - v * v * 0.96) * k, y + size * 0.58 * v * k, z + Math.sin(a) * size * 0.4 * Math.sqrt(1 - v * v * 0.96) * k], size * 0.4, size * 0.58, { root: [x, y - 0.05, z], looks: [{ ...flat(under), color: flat(under).color.map((c) => c * 1.5) }, looks[3]], leaf: 0.05, stem: dry, seed });
     for (let i = 0; i < 16 * size; i++) { const a = i * 2.39996 + seed, r = size * (0.4 + 0.12 * rand(seed + i)); m.bar([x + Math.cos(a) * 0.04, y, z + Math.sin(a) * 0.04], [x + Math.cos(a) * r, y + size * (0.12 + 0.2 * rand(seed + i * 5)), z + Math.sin(a) * r], 0.005, dry, 3); }
     for (let i = 0, n = Math.round(620 * size * size); i < n; i++) { // a shoot starts on the mound, runs out and up, and is feathered to its tip
       const u = ((i + 0.5) / n) ** 0.85, a = i * 2.39996 + seed, e = Math.sqrt(1 - u * u), c = Math.cos(a), t = Math.sin(a), f = 0.45 + 0.47 * Math.sqrt(rand(seed + i)), L = size * (0.17 + 0.13 * rand(seed + i * 3)), P = [x + c * e * size * 0.5 * f, y + size * (0.16 + 0.55 * u * f), z + t * e * size * 0.5 * f], g = unit(c * e * 0.8 + 0.5 * (rand(seed + i * 7) - 0.5), 0.75, t * e * 0.8 + 0.5 * (rand(seed + i * 11) - 0.5)), look = looks[(i * 7) % 5], N = unit(c * e, 0.6 + u, t * e);
@@ -614,8 +616,8 @@ const PLANTS = {
   greenmadeira(m, x, y, z, size, seed, fine) { PLANTS.madeira(m, x, y, z, size, seed, fine, [0x66703c, 0x59632f, 0x757f48, 0x6b6c44]); }, // the same over, its spikes green (P1266)
   // Fatsia: a round shrub of great shining leaves, each cut into fingers (P1457, yellowed by the sun).
   fatsia(m, x, y, z, size, seed, fine) {
-    const looks = [0x7f922a, 0x68802a, 0x9ba636, 0x4c6424, 0x8a9a30].map(flat), n = Math.round((fine ? 150 : 26) * size * size), core = { layer: LAYER.render, color: lin(0x1c2610) }, S = 7;
-    for (let i = 0; i < S; i++) { const r = (k, h) => { const a = ((i + k) / S) * 6.2832; return [x + Math.cos(a) * size * 0.2, y + h, z + Math.sin(a) * size * 0.2]; }; m.poly([r(1, -0.1), r(0, -0.1), r(0, size * 0.42), r(1, size * 0.42)], core); m.poly([r(1, size * 0.42), r(0, size * 0.42), [x, y + size * 0.6, z]], core); }
+    const looks = [0x7f922a, 0x68802a, 0x9ba636, 0x4c6424, 0x8a9a30].map(flat), n = Math.round((fine ? 150 : 26) * size * size);
+    for (let i = 0, k = fine ? 12 : 4; i < k; i++) { const a = i * 2.39996 + seed, e = 0.25 + 0.3 * rand(seed + i * 3); m.bar([x + Math.cos(a) * 0.06, y - 0.1, z + Math.sin(a) * 0.06], [x + Math.cos(a) * e * size, y + size * (0.72 - 0.5 * e), z + Math.sin(a) * e * size], 0.012, flat(0x77704e), 4); }
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, a = i * 2.39996 + seed, e = Math.sqrt(1 - u * u), j = 0.8 + 0.28 * rand(seed + i), p = [x + Math.cos(a) * e * size * 0.62 * j, y + 0.08 + u * size * 0.82 * j, z + Math.sin(a) * e * size * 0.62 * j], L = (fine ? 0.25 : 0.36) * (0.75 + 0.5 * rand(seed + i * 3)), out = [Math.cos(a) * (0.35 + 0.65 * e), 0.5 * u - 0.12, Math.sin(a) * (0.35 + 0.65 * e)], side = [-Math.sin(a), 0, Math.cos(a)], N = unit(out[0] * 0.5, 0.85, out[2] * 0.5), look = looks[(i * 3) % 5], d = 0.55 + 0.5 * u;
       const at = (t, r) => [0, 1, 2].map((k) => p[k] + (out[k] * Math.cos(t) + side[k] * Math.sin(t)) * L * r - (k === 1 ? 0.1 * L * r * r * 2 : 0));
@@ -625,9 +627,9 @@ const PLANTS = {
   // A shrub under a coat of whole leaves, each folded along its rib, on bare stems that show under it: `long` and `wide` the leaf's size, `round` a blunt tip, `turned` the share gone rust and yellow, `many` the leaves for each square metre of `size`, `tall` its height for its breadth, `bare` how far up its stems show.
   leaved(m, x, y, z, size, seed, fine, { tones, rust = [0xa4683a, 0xb8954a, 0x93583a], long = 0.14, wide = 0.065, round = false, turned = 0, many = 420, tall = 0.9, bare = 0.25, stem = 0x6b5a44 }) {
     if (!fine && m.middle) { many *= 0.2; long *= 1.9; wide *= 2; } else if (!fine) { PLANTS.bush(m, x, y + size * bare * 0.3, z, size, seed, false, tones.map(flat), tall); return; } // at the middle level fewer, bigger leaves
-    const looks = tones.map(flat), gone = rust.map(flat), wood = flat(stem), dark = { layer: LAYER.render, color: lin(0x27331b) }, R = size * 0.6, H = size * tall, S = 9, mid = y + H * (bare + (1 - bare) * 0.45), up = H * (1 - bare) * 0.5;
-    const skin = (a, k) => 0.86 + 0.16 * Math.sin(a * 3 + seed) * (1 - k) + 0.1 * Math.sin(a * 5 + k * 6 + seed * 2), q = (i, k) => { const a = (i / S) * 6.2832, b = [-0.75, -0.1, 0.62][k], e = Math.sqrt(1 - b * b) * 0.5 * skin(a, k / 2); return [x + Math.cos(a) * R * e, mid + b * up * 0.55, z + Math.sin(a) * R * e]; };
-    for (let i = 0; i < S; i++) { for (let k = 0; k < 2; k++) m.poly([q(i + 1, k), q(i, k), q(i, k + 1), q(i + 1, k + 1)], dark); m.poly([q(i + 1, 2), q(i, 2), [x, mid + up * 0.5, z]], dark); }
+    const looks = tones.map(flat), gone = rust.map(flat), wood = flat(stem), R = size * 0.6, H = size * tall, mid = y + H * (bare + (1 - bare) * 0.45), up = H * (1 - bare) * 0.5;
+    const skin = (a, k) => 0.86 + 0.16 * Math.sin(a * 3 + seed) * (1 - k) + 0.1 * Math.sin(a * 5 + k * 6 + seed * 2);
+    within(m, (a, v, k) => { const e = Math.sqrt(1 - v * v) * skin(a, (v + 1) / 2) * k; return [x + Math.cos(a) * R * e, mid + v * up * k, z + Math.sin(a) * R * e]; }, R, up, { looks, leaf: long * 0.8, out: 0.72, full: fine ? 1 : 0.5, ball: true, stem: wood, seed });
     for (let i = 0, n = Math.round(16 * size); i < n; i++) { const a = i * 2.39996 + seed, r = 0.3 + 0.55 * rand(seed + i * 3), c = Math.cos(a), s = Math.sin(a); m.bar([x + c * 0.16 * R * r, y - 0.05, z + s * 0.16 * R * r], [x + c * R * r * 0.9, y + H * (bare + 0.25), z + s * R * r * 0.9], 0.006 + 0.005 * size, wood, 4); }
     for (let i = 0, n = Math.round(many * size * size); i < n; i++) {
       const v = 1 - 1.86 * ((i + 0.5) / n), a = i * 2.39996 + seed, e = Math.sqrt(1 - v * v), c = Math.cos(a), s = Math.sin(a), low = v < 0 ? 1 - 0.35 * v * v : 1, d = skin(a, (v + 1) / 2) * (1 - 0.42 * rand(seed + i * 1.9) ** 1.5), r = Math.max(e, v < 0 ? 0.72 : 0) * low, p = [x + c * r * R * d, mid + v * up * (v < 0 ? 1.15 : 1) * d, z + s * r * R * d], L = long * (0.65 + 0.6 * rand(seed + i * 5.7)), w = (wide / long) * L * 0.5;
@@ -681,7 +683,7 @@ const PLANTS = {
   // A big shrub clipped round by a wall, glossy green with lime tips, a branch here and there gone gold (P1477). size: as wide as high.
   limeshrub(m, x, y, z, size, seed, fine) {
     const R = size / 2, H = size, S = fine ? 12 : 6, V = [0, 0.35, 0.7, 0.9, 1], dark = { layer: LAYER.render, color: lin(fine ? 0x26351a : m.middle ? 0x3c5823 : 0x4a6c2c) }, skin = (a, v, k = 1) => { const r = R * k * (1 - Math.max(0, (v - 0.35) / 0.65) ** 2.6) ** 0.5 * (v < 0.3 ? 0.82 + 0.6 * v : 1) * (1 + 0.05 * Math.sin(a * 3 + seed) + 0.03 * Math.sin(a * 7 + v * 5)); return [x + Math.cos(a) * r, y + v * H * (k + 0.02), z + Math.sin(a) * r]; };
-    for (let j = 1; j < 5; j++) for (let i = 0; i < S; i++) { const a = (i / S) * 6.2832, b = ((i + 1) / S) * 6.2832, q = [skin(b, V[j - 1], 0.9), skin(a, V[j - 1], 0.9), skin(a, V[j], 0.9), skin(b, V[j], 0.9)]; m.poly(j === 4 ? q.slice(0, 3) : q, dark); }
+    if (fine) within(m, (a, v, k) => { const p = skin(a, v, k); return v ? p : [p[0], y, p[2]]; }, R, H, { root: [x, y - 0.1, z], looks: [0x4f7f2a, 0x6a9634, 0x3f6a24].map(flat), leaf: 0.09, out: 0.92, seed }); else for (let j = 1; j < 5; j++) for (let i = 0; i < S; i++) { const a = (i / S) * 6.2832, b = ((i + 1) / S) * 6.2832, q = [skin(b, V[j - 1], 0.9), skin(a, V[j - 1], 0.9), skin(a, V[j], 0.9), skin(b, V[j], 0.9)]; m.poly(j === 4 ? q.slice(0, 3) : q, dark); }
     const GREEN = [0x4f7f2a, 0x6a9634, 0x3f6a24, 0x7fa53c, 0x5b8a2e].map(flat), LIME = [0xa5bb48, 0xb9c65a, 0x8fae3e].map(flat), GOLD = [0xe3cf4c, 0xd2c044, 0xeede72].map(flat), n = Math.round((fine ? 620 : m.middle ? 190 : 0) * size * size), leaves = fine ? 7 : 4, L0 = fine ? 0.085 : 0.14;
     for (let i = 0; i < n; i++) { // tufts of narrow leaves, each at the end of its twig; where a branch has turned, all gold
       const a = i * 2.39996 + seed, v = 0.03 + 0.97 * ((i + 0.5) / n) ** 0.8, c = skin(a, v, 0.93 + 0.09 * rand(seed + i * 3)), e = Math.max(0, (v - 0.35) / 0.65) ** 2, d = unit(Math.cos(a) * (1 - e * 0.8), 0.25 + e, Math.sin(a) * (1 - e * 0.8)), gone = Math.sin(a * 2.3 + seed) * Math.sin(v * 9 + seed * 2 + a) > 0.72, young = rand(seed + i * 7) < 0.4, s = unit(d[2], 0, -d[0]), t = [d[1] * s[2], d[2] * s[0] - d[0] * s[2], -d[1] * s[0]];
@@ -1001,14 +1003,19 @@ export function unionFlag(m, [x, y, z], { long: L = 1.6, high: H = 0.8, turn = 0
   cloth.done();
 }
 
-// A clipped hedge along points [x, z, ground]: a dark body with square shoulders in a close coat of small leaves. high, wide: metres; coat: fewer leaves, each larger, for a big one.
+// A clipped hedge along points [x, z, ground]: a close coat of small leaves with square shoulders, stems and larger leaves in shade behind it, and from afar a plain body. high, wide: metres; coat: fewer leaves, each larger, for a big one.
+const HEDGEWOOD = flat(0x66583f);
 export function clippedHedge(m, points, { high = 1.8, wide = 1.1, tint = [0x46602c, 0x3a5226, 0x56703a, 0x2f4520], under = 0x263518, leaf = 1, back = 1, coat = 1 }, level) { // leaf: how large each is; back: the share of them kept on the side to the right of the way the points run
   const big = leaf / Math.sqrt(coat), looks = tint.map(flat), body = { layer: LAYER.render, color: lin(under) }, h = wide / 2 - (level > 1 ? 0.07 : 0);
   for (let k = 1; k < points.length; k++) {
     const [a0, b0, p] = points[k - 1], [c0, d0, q] = points[k], l = Math.hypot(c0 - a0, d0 - b0), i0 = k > 1 ? 0.12 / l : 0, i1 = k < points.length - 1 ? 0.12 / l : 0, [a, b, c, d] = [a0 - (c0 - a0) * i0, b0 - (d0 - b0) * i0, c0 + (c0 - a0) * i1, d0 + (d0 - b0) * i1], L = Math.hypot(c - a, d - b), t = [(c - a) / L, (d - b) / L], P = (u, o, y) => [a + t[0] * u - t[1] * o, p + ((q - p) * u) / L + y, b + t[1] * u + t[0] * o], T = high - 0.07, S = T - 0.18, I = h - 0.16;
-    for (const s of [1, -1]) for (const f of [[[0, h, -0.3], [L, h, -0.3], [L, h, S], [0, h, S]], [[0, h, S], [L, h, S], [L, I, T], [0, I, T]]]) { const w = f.map(([u, o, y]) => P(u, s * o, y)); m.poly(s > 0 ? w : w.reverse(), body); }
-    m.poly([P(0, I, T), P(L, I, T), P(L, -I, T), P(0, -I, T)], body); if (k === 1) m.poly([P(0, -h, -0.3), P(0, h, -0.3), P(0, h, S), P(0, I, T), P(0, -I, T), P(0, -h, S)], body); if (k === points.length - 1) m.poly([P(L, h, -0.3), P(L, -h, -0.3), P(L, -h, S), P(L, -I, T), P(L, I, T), P(L, h, S)], body);
-    if (level < 2) continue;
+    if (level < 2) { for (const s of [1, -1]) for (const f of [[[0, h, -0.3], [L, h, -0.3], [L, h, S], [0, h, S]], [[0, h, S], [L, h, S], [L, I, T], [0, I, T]]]) { const w = f.map(([u, o, y]) => P(u, s * o, y)); m.poly(s > 0 ? w : w.reverse(), body); }
+    m.poly([P(0, I, T), P(L, I, T), P(L, -I, T), P(0, -I, T)], body); if (k === 1) m.poly([P(0, -h, -0.3), P(0, h, -0.3), P(0, h, S), P(0, I, T), P(0, -I, T), P(0, -h, S)], body); if (k === points.length - 1) m.poly([P(L, h, -0.3), P(L, -h, -0.3), P(L, -h, S), P(L, -I, T), P(L, I, T), P(L, h, S)], body); continue; }
+    for (let i = 0, n = Math.round(L * (2 * high + wide) * (level > 2 ? 230 : 120)); i < n; i++) { // behind the coat, a hand to an arm deep, each leaf turned its own way
+      const q = (v) => rand(i * 1.37 + k * 61 + v * 7.3), d = 0.05 + 0.26 * q(1) ** 1.3, g = (2 * high + wide) * q(2), top = g > 2 * high, u = L * q(3), side = g < high ? 1 : -1, o = top ? (q(4) - 0.5) * (wide - 0.1) : side * Math.max(0.02, wide / 2 - 0.05 - d), y = top ? high - 0.05 - d : (g % high) * 0.97, a = q(5) * 6.28, b = q(6) * 6.28, l = (level > 2 ? 0.1 : 0.16) * (0.7 + 0.7 * q(7)) * Math.max(1, big * 0.8), X = [Math.cos(a) * l, Math.sin(a) * l], W = l * 0.34, e = (0.3 + 0.35 * (y / high)) * (0.8 + 0.4 * q(8)) / (1 + 2.5 * d);
+      m.blade([P(u, o, y), P(u + X[0] * 0.5 - Math.sin(a) * W, o + Math.sin(b) * W, y + X[1] * 0.5 + Math.cos(a) * W), P(u + X[0], o + Math.cos(b) * l * 0.4, y + X[1]), P(u + X[0] * 0.5 + Math.sin(a) * W, o - Math.sin(b) * W, y + X[1] * 0.5 - Math.cos(a) * W)], top ? [0, 1, 0] : unit(-t[1] * side, 0.5, t[0] * side), looks[i % 4], [e * 0.8, e, e * 1.15, e]);
+    }
+    for (let i = 0, n = Math.round(L * (level > 2 ? 7 : 3)); i < n; i++) { const q = (v) => rand(i * 2.1 + k * 17 + v * 5.9), u = L * q(1), o = (q(2) - 0.5) * wide * 0.5, v = Math.min(L, Math.max(0, u + 0.35 * (q(3) - 0.5))), w = (q(4) - 0.5) * (wide - 0.15), y = high * (0.45 + 0.5 * q(5)); m.bar(P(u, o, -0.1), P((u + v) / 2, o + (w - o) * 0.3, y * 0.55), 0.011, HEDGEWOOD, 3); m.bar(P((u + v) / 2, o + (w - o) * 0.3, y * 0.55), P(v, w, y), 0.007, HEDGEWOOD, 3); }
     const round = 2 * high + wide * 1.8, n = Math.round(L * round * (level > 2 ? 85 : 40) * coat);
     for (let i = 0; i < n; i++) {
       const u = L * rand(i * 1.7 + k * 91), g = round * rand(i * 3.1 + k * 7), side = g < high ? 1 : g < high + wide * 1.8 ? 0 : -1; if (side < 0 && back < 1 && rand(i * 2.7) > back) continue;

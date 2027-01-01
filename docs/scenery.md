@@ -82,6 +82,10 @@ New Grimsby Quay, Tresco, the same way, since 2006: `src/scenery/made/newgrimsby
 Anneka's Quay, Bryher: `src/scenery/made/annekasquay.js`, from P148, P149, P151 (2011, near high water), P627 (2018, lower water), the survey, and its engineers' own pages (beckettrankine.com, looked at only). Since 2008 a sloping slab of concrete on eleven round piers, 6.12 m apart, each of rings of cast segments with a low collar and a bolted plate, open underneath, with a black tube down its southern side (`tubeFender`). From 1990 to 2007 `annekasTimber`: nine such piers, a deck of planks on heavy beams, about 12 m shorter. The sand runs on below it because the ground inside a quay's ring in quays.json is drawn at the height of the beach beside it (carve.js). Judged: how wide the piers are (3.4 m), the timber deck's height, the northern side, under water, the ledge and iron in every gap of the tube but the first.
 
 Church Quay, Bryher, as rebuilt in 2007: `src/scenery/made/churchquay.js`, from P138, P139, P144, P274, P633 and the survey. Cast blocks (`blockQuay`) with a painted coat, steps let into the corner of its end, rails set back from the edge with a chain across their gap (`sagChain`), a lifebuoy, the east mark on its end (`eastMark`) and a slot for water (`weepSlot`). Until 2007 the plain shape in quays.json stands. Judged: the seaward side, the steps below the tide, under water. Left out: the container, the skip, the jeep and the dinghy.
+
+Old Grimsby Quay, Tresco: `src/scenery/made/oldgrimsbyquay.js`, from P1318, P87, P1339, P377 (2012), P920 (2009), P1356 and P708 (2018), and the survey for its line, widths and heights. Concrete poured in lifts (`blockQuay`) with a painted coat, steps let into the northern side of its end, two iron posts, two timbers, an iron to make fast to (`barCleat`), lichen along the brink, and below the track at its root a wall of great worn stones with dark gaps (`packed`, in a frame that bends with the track). When it was built is not known, so it always stands. Judged: the northern side's joints, the steps under the tide, the stones beyond what P708 shows. Left out: people, and boats alongside.
+
+The concrete way at Ruin Beach, north of it: `src/scenery/made/ruinbeachway.js`, some 120 m of slabs on the rocks (`slabWay`), its line and heights from the survey, the rest from P1318, P87, P15 and a visitor's photograph of 2025 taken on it. The made-up boulders on its line, and one the survey made of the round bush by its head, are cleared (shores.js). Judged: how long the slabs are away from its end, and how deep their sides go.
 It was measured from P711, P844, P868, P870 and P705 solved together, and the laser survey: its line, slope, blocks, mooring places, both flights of steps, rails, the pole with its red frame. Seen close in P734 and P978; its seaward side in P881. **Judged**: which mooring place the bollard is by (P978; it is not there in P711 of 2017), the joints across the deck, how the walls and steps go on under water. What lies about at its root is as in the survey of 2023, its exact places **by eye**. Its painted coat is `public/scenery/higher-town-quay.webp`: `python3 tools/scenery/quay_sea_wall.py higher-town-quay`, again after any change to its walls.
 
 Lower Town Quay is made from photographs of its deck and its sides: pale concrete, grooved crosswise with a crease part way out
@@ -110,6 +114,10 @@ crystals of 3 to 8 mm, broken faces and pits of 1 to 4 cm, and, from a second br
 scanned material, lets the lumps shade each other; it is fainter in mortar, and under paint or limewash only the lumps are left. Sizes are after Geograph 5393908 and 6176138; how deep it is was **judged by eye**. Which faces get it goes by
 their layer. Stones that `kit.js` makes in the plain `concrete` layer say so with `door: GRIT`; what has a stone's layer and is none (brick, bark) says `door: FINE`. Real concrete stays smooth.
 
+Rock has the same grain (Andy, 2027-01-01: "roughen the shore rocks too"): `stones.js` lays it on each stone from three sides, in its own frame, `ground.js` on the boulders of `rocks.js` and on the rock it paints itself. Less of it
+shows under wrack and where the sea is white, and it fades out by 200 to 260 m, so shores keep their colour from afar. The ground's shader has no room for one more picture, so there the grain is the layer behind the sand's (`rocky` in `sand.js`).
+It works without the scans, on a phone too. Lichen breaks along the grain, and orange is in spots, not washes (P2077, P2094).
+
 The ground has the same two (`ground.js`): the scanned one lays the grain of turf, tarmac and grit over the colours the light one works out, and lets wet sand shine,
 but nothing under the tide, as the sea has that reflection. Which ground is where, and its colour, are unchanged. `node tools/scenery/time.mjs` times the scans on the machine it runs on.
 
@@ -129,7 +137,7 @@ ground throws back, into a light probe (`env.around`): a wall in shade gets abou
 the ground's green kinds are darkened, and `LIFT_MOST`, by which their shade is opened less than a wall's. The photo button's leaves take the same (`photo/build.js`). A clipped hedge is one
 kind of shrub from end to end, and what shows between its leaves is more leaves in shade, not black.
 
-**Leaves close to** (`leaves.js`). Crowns over about 3 m wear two to four coats of leaves, as leaves do not grow with the tree. Every `bush` in `gardens.gen.js` is drawn there leaf by leaf too, over a small dark middle from
+**Leaves close to** (`leaves.js`). Crowns over about 3 m wear two to four coats of leaves, as leaves do not grow with the tree. Every `bush` in `gardens.gen.js` is drawn there leaf by leaf too, round the stems from
 `garden.js`; one planted any other way must pass `bare` to `plant`, or it stays bare.
 
 ## Years
@@ -501,8 +509,10 @@ Needs Python with shapely, pyproj, rasterio, scipy, numpy and pillow. The raster
 
 ## Leaves close to (`src/scenery/leaves.js`)
 
-Trees, bushes and hedges within 90 m, and the bushes in the Karma hotel's garden, are drawn as cards of leaves hung on lobes round a dark middle,
-with a trunk and limbs. Farther off they stay the lumps of `plants.js`, which fold away inside that distance but still cast the shadows. A plant
+Trees, bushes and hedges within 90 m, and the bushes in the Karma hotel's garden, are drawn as cards of leaves hung on lobes, with larger ones in
+shade all through them, on a trunk and limbs or a bush's own stems. Farther off they stay the lumps of `plants.js`, which fold away inside that distance (the long mesh of a hedge is left out up to there) but still cast the shadows.
+**No plant has a dark filling close to** (Andy, 2027-01-01): what shows between its leaves is its stems, deeper leaves, and then whatever stands behind. Garden plants, `leafMound`, `thicket` and
+`clippedHedge` get theirs from `src/scenery/within.js`; use it for a new shrub too. From afar they are still plain shapes. How many leaves sit inside is judged by eye. A plant
 more than 16 times its own radius away has fewer, bigger cards. At most 1,100 are drawn, times `finer` (`src/app/detail.js`). It adds up to about
 2 million triangles where hedges and trees are thick. Bushes grow in upright shoots with dark hollows between, and each bush of a hedge is silvery, dark or yellow-green
 by chance (`shrub()` in `plants.js`), in shares judged from the photograph of Par Beach. Hedges are clipped walls (`wall()`), dark on their flat sides and lit along the top, where the

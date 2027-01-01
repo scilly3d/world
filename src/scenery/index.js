@@ -36,6 +36,7 @@ import { Mesh } from './mesh.js';
 import { createPlants } from './plants.js';
 import { higherTownCoat } from './made/highertownquay.js';
 import { stAgnesCoat } from './made/stagnesquay.js';
+import { newGrimsbyCoat } from './made/newgrimsbyquay.js';
 import { seaWallCoat } from './made/quayseawall.js';
 import { quaysOf, skin } from './quays.js';
 import { carver } from '../scilly/carve.js';
@@ -83,8 +84,8 @@ export async function createScenery(ctx, geography) {
     const wall = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, ...(grain ? { bumpMap: map, bumpScale: grain } : {}), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); wall.receiveShadow = true; wall.name = called; group.add(wall); return wall;
   };
   for (const q of quaysOf(quayFile, ctx.year ?? 9999)) { const s = skin(q); if (s) await coat(s, 'quay-wall.webp', 'quay wall'); }
-  const seaWalls = await Promise.all([...[false, true].map((since) => coat(seaWallCoat(since), 'quay-sea-wall.webp', "St Mary's Quay, sea wall", 1.5)), coat(higherTownCoat(), 'higher-town-quay.webp', 'Higher Town Quay, walls', 1.5), coat(stAgnesCoat(), 'st-agnes-quay.webp', 'St Agnes Quay, walls', 1.5)]);
-  const shown = () => { const year = ctx.year ?? 9999; seaWalls.forEach((w, i) => { w.visible = [year < 2015, year >= 2015, year >= 2008, year >= 2008][i]; }); }; shown();
+  const seaWalls = await Promise.all([...[false, true].map((since) => coat(seaWallCoat(since), 'quay-sea-wall.webp', "St Mary's Quay, sea wall", 1.5)), coat(higherTownCoat(), 'higher-town-quay.webp', 'Higher Town Quay, walls', 1.5), coat(stAgnesCoat(), 'st-agnes-quay.webp', 'St Agnes Quay, walls', 1.5), coat(newGrimsbyCoat(), 'new-grimsby-quay.webp', 'New Grimsby Quay, walls', 1.5)]);
+  const shown = () => { const year = ctx.year ?? 9999; seaWalls.forEach((w, i) => { w.visible = [year < 2015, year >= 2015, year >= 2008, year >= 2008, year >= 2006][i]; }); }; shown();
   geography.setMaterial?.(ground);
   geography.setCarve?.(carver([...quayFile.quays, ...FEET], geography.heightAt));
   if (ahead) geography.settle?.(ahead.position, ahead.fov);

@@ -153,7 +153,7 @@ function stMarysFittings(m, year) {
   for (const [u, v] of [[20, 3.6], [47, 2.8], [65, 2.5]]) { const [x, z] = at(u, v); m.bar([x, y - 0.5, z], [x, y + 7, z], 0.07, IRON, 6); m.bar([x, y + 7, z], [x + 0.9, y + 7.1, z + 0.5], 0.05, IRON, 4); }
 }
 
-// New Grimsby Quay as a photograph from its deck shows it (P162): iron bollards, mooring rings on plates in yellow paint, tyres hung down its side, buoys laid up.
+// New Grimsby Quay until 2005 (since then made/newgrimsbyquay.js draws it): iron bollards, mooring rings on plates in yellow paint, tyres hung down its side, buoys laid up.
 const GALVANISED = { layer: LAYER.render, color: lin(0x7f8a90) }, RUST_ = { layer: LAYER.concrete, color: lin(0x7a5038) }, YELLOW = { layer: LAYER.concrete, color: lin(0xc9a63a) }, RUBBER = { layer: LAYER.render, color: lin(0x1c1d1e) };
 function newGrimsbyFittings(m) {
   for (const [x, z, y] of [[-1282.3, -5267.2, 3.37], [-1277.1, -5257.6, 3.35]]) m.lathe({ x, z, sides: 12, rings: [[0.34, y - 0.1], [0.34, y + 0.05], [0.17, y + 0.1], [0.15, y + 0.42], [0.27, y + 0.48], [0.25, y + 0.56], [0.01, y + 0.58]], ...RUST_ });
@@ -192,7 +192,7 @@ function lifeboatSlip(m) {
 export function addQuays(cells, quays, year) {
   for (const q of quays) if (!q.made) addQuay(cells.at(q.ring[0][0], q.ring[0][1]), q);
   if (quays.some((q) => q.name === "St Mary's Quay")) stMarysFittings(cells.at(225, -903), year);
-  if (year >= 1980) newGrimsbyFittings(cells.at(-1280, -5255));
+  if (year >= 1980 && year < 2006) newGrimsbyFittings(cells.at(-1280, -5255));
   if (quays.some((q) => q.ribs)) lowerTownFittings(cells.at(1420, -6197));
   if (year >= 1899) lifeboatSlip(cells.at(585, -773));
 }

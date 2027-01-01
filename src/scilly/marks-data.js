@@ -23,8 +23,8 @@ export const BEACONS = [
   { id: 'crow-rock', name: 'Crow Rock', e: 90985, n: 13074.5, kind: 'crow', light: ['Fl(2) 10s', 'white', 7.7], litFrom: 2002 },
   { id: 'woolpack', name: 'Woolpack', e: 89735, n: 9681, kind: 'woolpack', light: ['Fl 5s', 'green', 4.9], litFrom: 2002 },
   { id: 'bartholomew', name: 'Bartholomew Ledges', e: 89106, n: 9655, kind: 'column', colour: 'red', top: 5.6, light: ['Q', 'red', 5.9], from: 2002, about: true },
-  { id: 'hulman', name: 'Hulman', e: 88836, n: 13233, kind: 'pile', colour: 'green', topmark: 'cone', light: ['Fl 4s', 'green'], litFrom: 2002 },
-  { id: 'little-rag-ledge', name: 'Little Rag Ledge', e: 88705, n: 13541, kind: 'pile', colour: 'red', topmark: 'can', light: ['Fl(2) 5s', 'red'], litFrom: 2002 },
+  { id: 'hulman', name: 'Hulman', e: 88836, n: 13233, kind: 'pile', colour: 'green', topmark: 'cone', light: ['Fl 4s', 'green', 4.3], litFrom: 2002 },
+  { id: 'little-rag-ledge', name: 'Little Rag Ledge', e: 88705, n: 13541, kind: 'pile', colour: 'red', topmark: 'can', light: ['Fl(2) 5s', 'red', 3.05], litFrom: 2002 },
   { id: 'higher-town', name: 'Higher Town beacon', e: 93077, n: 15143, ground: 2.6, kind: 'pile', colour: 'red', topmark: 'can', light: ['Fl 5s', 'red'], litFrom: 2002, to: 2007 }, // until the quay was rebuilt; since then in LAMPS
   { id: 'bryher-east', name: 'Bryher beacon', e: 88301, n: 15264, kind: 'pile', colour: 'east', topmark: 'east', light: ['Q(3) 10s', 'white'], from: 2002, about: true },
   // Unlit poles, most of them ashore. Yellow diamonds commonly mark where a cable comes in; not checked here.
@@ -39,8 +39,8 @@ export const BEACONS = [
   { id: 'pole-8', e: 91304, n: 12886, kind: 'pile', colour: 'black' },
   { id: 'pole-9', e: 91654, n: 16013, kind: 'pile', colour: 'yellow', ground: 5.3 },
   { id: 'tins-walbert', name: 'Tins Walbert', e: 87342.5, n: 8781.5, kind: 'walbert', from: 2002 },
-  { id: 'harbour-front', name: 'Front harbour mark', e: 90849, n: 10953, kind: 'triangle', light: ['Oc 10s', 'white', 11] },
-  { id: 'harbour-rear', name: 'Rear harbour mark', e: 90948, n: 10932, kind: 'cross', light: ['Oc 10s', 'white', 28] },
+  { id: 'harbour-front', name: 'Front harbour mark', e: 90849, n: 10953, kind: 'triangle', light: ['Oc 10s', 'white', 10.5] },
+  { id: 'harbour-rear', name: 'Rear harbour mark', e: 90948, n: 10932, kind: 'cross', light: ['Oc 10s', 'white', 27.8] },
 ];
 
 // Lamps in towers the scenery builds (src/scenery/landmarks.js), and on the quay. r: how far the lamp is inside its glass.

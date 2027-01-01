@@ -6,6 +6,8 @@ import { Course } from '../src/scilly/courses.js';
 import { JOURNEYS, journeyById, journeyCourse } from '../src/scilly/journeys.js';
 import { OUTLINE } from '../src/scilly/outline.js';
 import { Heights } from '../src/scilly/heights.js';
+import { HOMES } from '../src/scenery/moorings.js';
+import MADE from '../src/scenery/made/harbours.gen.js';
 import { LOWEST } from '../src/sea/when.js';
 
 test('each journey is a ring that is rowed twice, with its places in the order they come', () => {
@@ -29,4 +31,9 @@ test('every journey has water under it at the lowest tide raced on, right across
       for (let s = from; s < from + 300; s += 3) for (let lane = -1; lane <= 1.01; lane += 0.2) { const p = c.at(s, lane), h = map.at(p.x, p.z); assert.ok(h <= LOWEST - 0.5, `${j.id} at ${s} m, lane ${lane.toFixed(1)}: seabed at ${h.toFixed(2)} m, ${Math.round(p.x + 90000)} ${Math.round(10000 - p.z)}`); }
     }
   }
+});
+
+test('no journey goes through the boats moored in the harbours and the sounds', () => {
+  const moored = [...Object.entries(MADE).filter(([k]) => !['launches', 'floats', 'buoys'].includes(k)).flatMap(([, l]) => l.map(([x, z]) => [x, z])), ...Object.values(HOMES).flat().map((h) => [h.x, h.z])]; assert.ok(moored.length > 200);
+  for (const j of JOURNEYS) { const { def, lap } = journeyCourse(j), c = new Course(def); for (let s = 0; s < lap; s += 4) { const p = c.at(s); for (const [x, z] of moored) assert.ok(Math.hypot(p.x - x, p.z - z) > 20, `${j.id} at ${s} m: ${Math.round(x)} ${Math.round(z)}`); } }
 });

@@ -10,7 +10,7 @@
   const FEW = 6, MANY = 24, FAST = 1e6; // downloads at a time, and from how many bytes a second there may be many
   const QUIET = 8000, STALLED = 30000, GIVE_UP = 180000, TRIES = 12; // ms with nothing arriving until the page says so, until all is asked for again, and until it gives up; and how often one file is asked for that brings nothing
   const net = window.fetch.bind(window), sw = navigator.serviceWorker, now = () => performance.now(), wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
-  const had = {}; // what has come, by address, in bytes as sent: { got, of }
+  const had = {}; // what has come, by address, in bytes as sent: { got, of, kept: it was on the device }
   const live = new Set(), queue = [], coming = new Map(), flow = []; let running = 0, last = now(), any = false, lost = null;
   const store = () => caches.open(STORE);
   const typed = (body, type, weighs) => new Response(body, { headers: { 'content-type': type ?? 'application/octet-stream', 'x-weighs': weighs } });
@@ -69,7 +69,7 @@
     if (!coming.has(key)) {
       const job = (async () => {
         const hit = await store().then((s) => s.match(key)).catch(() => null);
-        if (hit) { const w = +hit.headers.get('x-weighs') || 0; had[key] = { got: w, of: w }; return { response: () => hit.clone() }; }
+        if (hit) { const w = +hit.headers.get('x-weighs') || 0; had[key] = { got: w, of: w, kept: true }; return { response: () => hit.clone() }; }
         let it = await inTurn(() => download(key)); if (it.response) return { response: () => it.response.clone() };
         let right = !crypto.subtle || await hashOf(it.bytes) === hash;
         if (!right && it.pieced) { it = await inTurn(() => download(key, true)); if (it.response) return { response: () => it.response.clone() }; right = await hashOf(it.bytes) === hash; } // the pieces were of two versions
@@ -98,22 +98,35 @@
   async function load(get) { for (let i = 0; ; i++) { try { return await get(); } catch (e) { if (i >= 5 || !/fetch|import|load/i.test(e.message)) throw e; await wait(1000 * 2 ** i); } } }
 
   // How it is going, under #load-status and #behind (the rowing's menu) where the page has them.
+  const SMALL = 2e5; // bytes: less than this to fetch is not worth a word, such as the list of files
   const MB = (n) => (n / 1e6).toFixed(n < 9.95e6 ? 1 : 0);
+  // new: what comes from the net. been: the islands were on the device when the page opened, so that only what has changed is still to come, and how much that is shows as it is asked for.
+  const WHOLE = 120; // files: a full visit keeps about 160
+  let been = false; store().then((s) => s.keys()).then((k) => { been = k.length >= WHOLE; }).catch(() => {});
   function told() {
-    const all = Object.values(had), done = all.reduce((s, f) => s + f.got, 0), asked = all.reduce((s, f) => s + f.of, 0), of = Math.max(GIVEN.weighs ?? 0, asked), busy = running + queue.length > 0;
-    return { done, of, part: of ? Math.min(0.99, done / of) : 0, busy, quiet: busy && now() - last > QUIET, left: speed() && (of - done) / speed() };
+    const all = Object.values(had), sum = (k, list) => list.reduce((s, f) => s + f[k], 0), fresh = all.filter((f) => !f.kept), done = sum('got', all), of = Math.max(GIVEN.weighs ?? 0, sum('of', all)), busy = running + queue.length > 0;
+    const got = sum('got', fresh), want = been ? sum('of', fresh) : of - (done - got), fast = speed();
+    return { done, of, part: of ? Math.min(0.99, done / of) : 0, busy, been, new: { got, of: want }, quiet: busy && now() - last > QUIET, left: fast && (want - got) / fast };
   }
   const time = (s) => (s < 50 ? 'less than a minute' : s < 90 ? 'about a minute' : `about ${Math.round(s / 60)} minutes`);
+  // What the words under the bar say. long: it has been going for a while, so the speed is known.
+  function words(t, long) {
+    if (t.quiet) return 'Nothing is arriving from the internet. Trying again…';
+    const left = long && t.busy && t.left > 20 ? `, ${time(t.left)} left` : '';
+    if (t.been && t.done < SMALL) return '\u00a0'; // not looked yet
+    if (t.been) return t.new.of < SMALL ? 'Already on this device, nothing to download' : t.new.got < t.new.of ? `Downloading what has changed: ${MB(t.new.got)} of ${MB(t.new.of)} MB${left}` : 'The rest is already on this device';
+    return t.busy || t.part < 0.95 ? `Downloading: ${MB(t.done)} of about ${MB(t.of)} MB${left}` : '\u00a0';
+  }
   function bars() {
     const since = now();
     for (const host of document.querySelectorAll('#load-status, #behind')) {
-      const bar = Object.assign(document.createElement('div'), { className: 'load-bar' }), fill = bar.appendChild(document.createElement('i')), words = Object.assign(document.createElement('p'), { className: 'load-much' });
-      bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Fetching the islands'); host.after(bar, words); let most = 0;
+      const bar = Object.assign(document.createElement('div'), { className: 'load-bar' }), fill = bar.appendChild(document.createElement('i')), text = Object.assign(document.createElement('p'), { className: 'load-much' });
+      bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Fetching the islands'); host.after(bar, text); let most = 0;
       const draw = () => {
         if (!host.isConnected) { clearInterval(timer); return; }
-        const t = told(); most = Math.max(most, t.part); bar.hidden = words.hidden = host.hidden || !!lost; if (bar.hidden) return;
+        const t = told(); most = Math.max(most, t.part); bar.hidden = text.hidden = host.hidden || !!lost; if (bar.hidden) return;
         fill.style.width = `${most * 100}%`; bar.setAttribute('aria-valuenow', Math.round(most * 100));
-        words.textContent = t.quiet ? 'Nothing is arriving from the internet. Trying again…'  : t.busy || t.part < 0.95 ? `${MB(t.done)} of about ${MB(t.of)} MB${now() - since > 6000 && t.left > 20 ? `, ${time(t.left)} left` : ''}` : '\u00a0';
+        text.textContent = words(t, now() - since > 6000);
       };
       const timer = setInterval(draw, 250); draw();
     }
@@ -130,5 +143,5 @@
     }
   }
 
-  window.__kept = { warm, heavy, load, failed, told };
+  window.__kept = { warm, heavy, load, failed, told, words };
 })();

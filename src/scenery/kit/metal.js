@@ -240,12 +240,12 @@ export function slateTreads(m, f, [a, b], [o1, y1], [o0, y0], n, { slate = [0x50
 }
 
 const MAST_STEEL = gloss(0xa3a8ab, 'grey', 170), MAST_GRATING = of('concrete', 0x6a6c6b);
-// The place of a lattice tower's leg `i` at height y: profile gives [height, how far its legs stand from its middle], lowest first; turn: the way to the first leg, in radians from east towards south.
-export const towerLeg = ({ at: [x, z], turn, profile }, i, y) => { let k = 1; while (k < profile.length - 1 && y > profile[k][0]) k++; const [[a, p], [b, q]] = [profile[k - 1], profile[k]], d = p + ((q - p) * (y - a)) / (b - a), t = turn + (i * Math.PI) / 2; return [x + d * Math.cos(t), y, z + d * Math.sin(t)]; };
-// A tall lattice tower on four legs whose sides narrow in stages (the transmitter on Halangy Down, P413, P1608): a level bar on every side at each of `levels` and two crossed between them, drawn at every detail level. r: of its legs; brace: of its bars; halves: below this height the crossed bars are stiffened again at their middles.
+// The place of a lattice tower's leg `i` at height y: profile gives [height, how far its legs stand from its middle], lowest first; turn: the way to the first leg, in radians from east towards south; legs: 4, or 3 for a three-sided mast; lean: how far [x, z] its middle moves for each metre up.
+export const towerLeg = ({ at: [x, z], turn, profile, legs = 4, lean = [0, 0] }, i, y) => { let k = 1; while (k < profile.length - 1 && y > profile[k][0]) k++; const [[a, p], [b, q]] = [profile[k - 1], profile[k]], d = p + ((q - p) * (y - a)) / (b - a), t = turn + (i * Math.PI * 2) / legs, up = y - profile[0][0]; return [x + lean[0] * up + d * Math.cos(t), y, z + lean[1] * up + d * Math.sin(t)]; };
+// A tall lattice tower on four legs (or three, `legs` of T) whose sides narrow in stages (the transmitter on Halangy Down, P413, P1608): a level bar on every side at each of `levels` and two crossed between them, drawn at every detail level. r: of its legs; brace: of its bars; halves: below this height the crossed bars are stiffened again at their middles.
 export function latticeTower(m, T, levels, { r = 0.12, brace = 0.05, look = MAST_STEEL, halves = -Infinity } = {}) {
   const mesh = m.mesh, near = m.level > 2, fine = m.level > 1, ys = [T.profile[0][0], ...levels], n = near ? 8 : fine ? 5 : 3, P = (i, y) => towerLeg(T, i, y), mid = (p, q) => p.map((v, k) => (v + q[k]) / 2);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < (T.legs ?? 4); i++) {
     for (let k = 1; k < T.profile.length; k++) mesh.bar(P(i, T.profile[k - 1][0]), P(i, T.profile[k][0]), r * (1 - (0.45 * (k - 1)) / T.profile.length), look, near ? 8 : 4);
     for (let k = 1; k < ys.length; k++) { const a = P(i, ys[k - 1]), b = P(i + 1, ys[k - 1]), c = P(i + 1, ys[k]), d = P(i, ys[k]); mesh.bar(a, c, brace, look, n); mesh.bar(b, d, brace, look, n); mesh.bar(d, c, brace, look, n); if (fine && ys[k] <= halves) { const e = (ys[k] + ys[k - 1]) / 2; mesh.bar(P(i, e), P(i + 1, e), brace * 0.7, look, n); mesh.bar(mid(a, b), mid(a, d), brace * 0.7, look, n); mesh.bar(mid(a, b), mid(b, c), brace * 0.7, look, n); } }
   }

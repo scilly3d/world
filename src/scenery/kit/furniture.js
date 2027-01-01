@@ -904,3 +904,17 @@ export function fireBowl(m, f, u, o, y, { r = 0.5, high = 0.78, look = RUSTED, l
   if (m.level < 2) return; const [x, , z] = f.at(u, o, 0), n = m.level > 2 ? 20 : 8; m.mesh.lathe({ x, z, sides: n, rings: [[0.01, y + high - 0.3], [r * 0.45, y + high - 0.27], [r * 0.68, y + high - 0.12], [r * 0.72, y + high - 0.02], [r, y + high], [r, y + high + 0.015], [r * 0.7, y + high + 0.015], [r * 0.6, y + high - 0.03], [0.01, y + high - 0.05]], ...look }); m.mesh.lathe({ x, z, sides: n, rings: [[r * 0.62, y + high - 0.01], [r * 0.5, y + high + 0.07], [r * 0.2, y + high + 0.11], [0.01, y + high + 0.12]], ...lid });
   for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, c = Math.cos(a), s = Math.sin(a); m.mesh.bar([x + c * r * 0.4, y + high - 0.16, z + s * r * 0.4], [x + c * r * 0.92, y, z + s * r * 0.92], 0.028, look, 5); } for (const a of [0.2, 3.34]) m.mesh.bar([x + Math.cos(a) * r * 0.9, y + high + 0.02, z + Math.sin(a) * r * 0.9], [x + Math.cos(a) * r * 1.3, y + high + 0.05, z + Math.sin(a) * r * 1.3], 0.014, look, 5);
 }
+
+// An old teak bench with a broad backboard of two planks, arms on turned front legs and bare grey wood (by the Smith Monument, Tresco, P178, P179). Its middle at u, o, and it looks along +o of the turned frame; wide: over its arms.
+export function backboardBench(m, f, u, o, y, { turn = 0, wide = 1.5, wood = 0x9a958a } = {}) {
+  if (m.level < 1) return; const g = turned(f, u, o, turn), h = wide / 2, near = m.level > 2, P = { back: true, under: true }, W = (s, way = 'u') => timber(g, wood, way, s);
+  const lean = (a, b, y0, y1, d, look) => { const at = (t) => -0.2 - (t - 0.42) * 0.22, q = (s, t, e) => [s, at(t) + e, y + t]; m.flat(g, [q(a, y0, d), q(b, y0, d), q(b, y1, d), q(a, y1, d)], [0, 1, 0.2], look); m.flat(g, [q(a, y0, 0), q(b, y0, 0), q(b, y1, 0), q(a, y1, 0)], [0, -1, -0.2], look); m.flat(g, [q(a, y1, 0), q(b, y1, 0), q(b, y1, d), q(a, y1, d)], [0, 0, 1], look); for (const [s, n] of [[a, -1], [b, 1]]) m.flat(g, [q(s, y0, 0), q(s, y0, d), q(s, y1, d), q(s, y1, 0)], [n, 0, 0], look); };
+  lean(-h + 0.06, h - 0.06, 0.53, 0.72, 0.035, W(1)); lean(-h + 0.06, h - 0.06, 0.727, 0.93, 0.035, W(2)); // the back
+  for (let i = 0; i < 3; i++) m.box(g, -h + 0.03, h - 0.03, -0.2 + i * 0.16, -0.2 + i * 0.16 + 0.152, y + 0.41, y + 0.44, W(3 + i), P);
+  m.box(g, -h + 0.06, h - 0.06, 0.235, 0.265, y + 0.32, y + 0.41, W(7), P);
+  for (const s of [-1, 1]) {
+    const c = s * (h - 0.035), a = c - 0.032, b = c + 0.032; lean(a, b, 0, 0.95, 0.06, W(8 + s, 'y')); m.box(g, a, b, -0.2, 0.24, y + 0.33, y + 0.4, W(10 + s, 'o'), P); m.box(g, a - 0.012, b + 0.012, -0.26, 0.31, y + 0.645, y + 0.68, W(12 + s, 'o'), P);
+    const [x, , z] = g.at(c, 0.25, 0), leg = [[0.02, 0], [0.032, 0.03], [0.022, 0.07], [0.036, 0.12], [0.036, 0.3]], post = [[0.036, 0.42], [0.022, 0.45], [0.034, 0.52], [0.024, 0.6], [0.034, 0.645]]; if (near) for (const r of [leg, post]) m.mesh.lathe({ x, z, rings: r.map(([q, t]) => [q, y + t]), sides: 12, ...W(5 + s, 'y') }); else m.box(g, a, b, 0.22, 0.28, y, y + 0.645, W(5 + s, 'y'), P);
+    m.box(g, a - 0.002, b + 0.002, 0.216, 0.284, y + 0.3, y + 0.43, W(6 + s, 'y'), P);
+  }
+}

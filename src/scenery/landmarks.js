@@ -1,6 +1,11 @@
 // The buildings people steer by, made one at a time. Positions and heights are read off the 1 m survey (EA LiDAR), the
 // shapes from photographs; docs/scenery.md says what is published, measured or judged by eye.
 // Heights are metres above mean sea level. A turned frame `a` has u = x cos a + z sin a, v = -x sin a + z cos a.
+import { BEACON_LANDMARKS } from './made/seamarks.js';
+import { smithMonument } from './made/smithmonument.js';
+import { dishMast, plainMast, tallMast } from './made/telegraphmasts.js';
+import { steelStack } from './kit/round.js';
+import { built } from './kit/basics.js';
 import { Maker } from './parts.js';
 import { oldBlockhouse } from './made/oldblockhouse.js';
 import { samsonRuin } from './made/samsonruin.js';
@@ -56,7 +61,7 @@ import { CHAFFORD_HILL, chaffordHill } from './made/chaffordhill.js';
 import { CARN_ADNIS, carnAdnis } from './made/carnadnis.js';
 
 const paint = (hex, layer = LAYER.render) => ({ layer, color: lin(hex) });
-const WHITE = paint(0xf4f2ec), BLACK = paint(0x1c1d1f), GLASS = paint(0x8fa3ad, LAYER.glasshouse), DARK = paint(0x14171a), LEAD = paint(0x6d7072), STEEL = paint(0x8b9093);
+const WHITE = paint(0xf4f2ec), BLACK = paint(0x1c1d1f), GLASS = paint(0x8fa3ad, LAYER.glasshouse), DARK = paint(0x14171a), LEAD = paint(0x6d7072);
 const GRANITE = WALLS.granite, DRESSED = WALLS.ashlar;
 
 // A block of a building in a turned frame: walls from `foot` to `eave`, roof to `ridge` (roofs.js for the kinds).
@@ -113,20 +118,6 @@ function pane(m, x, z, r, t, y, w, h, frame = WHITE) {
   const c = Math.cos(t), s = Math.sin(t), at = (d) => ({ x: x + (r + d) * c, z: z + (r + d) * s, a: t });
   m.box({ ...at(-0.1), l: 0.26, w: w + 0.16, y0: y - 0.08, y1: y + h + 0.08, ...frame });
   m.box({ ...at(-0.1), l: 0.3, w, y0: y, y1: y + h, ...DARK });
-}
-// A square lattice tower on four legs.
-function lattice(m, { x, z, a = 0, y0, y1, w0, w1, bays, r, look, sides = 4 }) {
-  const P = (i, t) => { const w = (w0 + (w1 - w0) * t) / Math.SQRT2, e = a + Math.PI / 4 + (i * Math.PI) / 2; return [x + w * Math.cos(e), y0 + (y1 - y0) * t, z + w * Math.sin(e)]; };
-  // Bays shorten as the tower narrows, so the bracing keeps its angle.
-  const ts = [0], q = (w1 / w0) ** (1 / bays), sum = q === 1 ? bays : (1 - q ** bays) / (1 - q);
-  for (let k = 0; k < bays; k++) ts.push(ts[k] + q ** k / sum);
-  for (let i = 0; i < sides; i++) {
-    m.bar(P(i, 0), P(i, 1), r, look, 4);
-    for (let k = 0; k < bays; k++) {
-      m.bar(P(i, ts[k]), P(i + 1, ts[k + 1]), r * 0.5, look, 3); m.bar(P(i + 1, ts[k]), P(i, ts[k + 1]), r * 0.5, look, 3);
-      m.bar(P(i, ts[k + 1]), P(i + 1, ts[k + 1]), r * 0.5, look, 3);
-    }
-  }
 }
 function lathe(m, x, z, segments, sides) { // segments: [[r, y], look for the part below it] from the bottom up
   m.lathe({ x, z, sides, rings: segments.map((s) => s[0]), looks: segments.slice(1).map((s) => s[1]), ...segments[1][1] });
@@ -204,16 +195,6 @@ function buzzaTower(m) { // a windmill of 1821 on the hill over Porthcressa, res
   m.box({ x: x - 0.223, z: z - 0.332, a: 1.082, l: 1.86, w: 1.86, y0: 39.1, y1: 39.7, ...paint(0xe9e9e4) }); m.box({ x: 645.48, z: -377.52, l: 0.09, w: 0.09, y0: 38.9, y1: 42.77, ...paint(0xeef0ec) });
 }
 
-function smithMonument(m) { // 1872: rough boulders piled to a point
-  const x = -950.3, z = -4309.8, y = 33, r = (i) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
-  for (let i = 0, h = 0; i < 9; i++) {
-    const step = 0.42 + 0.22 * r(i), w = 2.5 * (1 - i / 11) * (0.92 + 0.16 * r(i + 20)); // 8 ft at the foot, about 15 ft high
-    m.box({ x: x + (r(i + 5) - 0.5) * 0.12, z: z + (r(i + 9) - 0.5) * 0.12, a: r(i + 3) * 0.6, l: w, w: w * 0.95, y0: y + h - (i ? 0.04 : 0.8), y1: y + h + step, taper: 0.13, ...GRANITE });
-    h += step;
-    if (i === 8) { m.box({ x, z, a: 0.5, l: 1.2, w: 0.9, y0: y + h - 0.05, y1: y + h + 0.24, ...GRANITE }); m.box({ x, z, a: 0.2, l: 0.5, w: 0.45, y0: y + h + 0.2, y1: y + h + 1, taper: 0.4, ...GRANITE }); }
-  }
-}
-
 // ---- Churches -------------------------------------------------------------------------------------------------------
 
 const stMarysChurch = (mesh) => MADE_PARISH(mesh, 0, null, Maker); // the new church of 1838, its tower to the harbour: one drawing for near and far
@@ -254,19 +235,7 @@ function oldChurch(m) { // Old Town, what is left of the medieval church: as mad
 
 // ---- Masts ---------------------------------------------------------------------------------------------------------
 
-function powerStationChimney(m) { // about 32 m, measured on photographs against the church tower and Buzza Tower
-  const x = 702.5, z = -414.9, y = 16.5, look = paint(0xdedcd3), top = paint(0x4a4642);
-  lathe(m, x, z, [[[1.32, y]], [[1.2, y + 29.6], look], [[1.42, y + 29.9], look], [[1.42, y + 30.3], look], [[1.2, y + 30.4], look], [[1.2, y + 31.4], look], [[1.05, y + 32], top], [[0, y + 31.6], top]], 20);
-}
-function telegraphMasts(m) { // the first as P409 and P411 have it between them, tall and narrowing; the second is lower than 61 m, or P39 would show it over the bungalows' roof
-  { const [x, z] = [1254.2, -2114.6]; lattice(m, { x, z, a: 0.35, y0: 49, y1: 62, w0: 2.2, w1: 1.5, bays: 7, r: 0.055, look: STEEL }); lattice(m, { x, z, a: 0.35, y0: 62, y1: 78.5, w0: 1.5, w1: 0.5, bays: 18, r: 0.045, look: STEEL });
-    m.bar([x + 0.2, 77.5, z], [x + 0.35, 80.3, z], 0.035, STEEL, 4); for (const [y, t, l, down, up] of [[71, 2.9, 1.6, 0.9, 3.2], [65.9, 2.6, 1.9, 0.4, 0.6], [69.7, 0.1, 1.6, 0.9, 0.9], [78.3, 3, 1.5, 0.1, 0.6]]) { const q = [x + l * Math.cos(t), y, z + l * Math.sin(t)]; m.bar([x, y, z], q, 0.03, STEEL, 4); m.bar([q[0], y - down, q[2]], [q[0], y + up, q[2]], 0.025, STEEL, 4); } }
-  for (const [x, z, y, h] of [[1310.2, -2012, 48.7, 9], [1315.4, -2029, 49.1, 14]]) {
-    lattice(m, { x, z, a: 0.35, y0: y - 0.3, y1: y + h, w0: 1.9, w1: 1.5, bays: 7, r: 0.07, look: STEEL });
-    m.bar([x, y + h - 1, z], [x, y + h + 3, z], 0.05, STEEL, 4);
-    for (const k of [0.5, 0.85]) m.bar([x + 0.9, y + h * k, z + 0.4], [x + 1.4, y + h * k, z + 0.6], 0.75, WHITE, 12);
-  }
-}
+const chimney = built((m) => steelStack(m, { x: 702.95, z: -414.65, y: 16.5, top: 50 }));
 
 // What stands, and from when. A year is given only where a source gives one.
 export const LANDMARKS = [
@@ -296,7 +265,7 @@ export const LANDMARKS = [
   { name: 'Telegraph Tower', from: 1803, at: [1256, -2063], make: telegraphTower, near: MADE_TELEGRAPH },
   { name: 'Buzza Tower', from: 1821, at: [645, -380], make: buzzaTower, near: (...a) => { buzzaTowerNear(...a); buzzaHill(...a); } },
   { name: 'Burial chamber, Buzza Hill', from: 0, at: [601, -377], make: farChamber, near: buzzaChamber },
-  { name: 'Smith Monument', from: 1872, at: [-950, -4310], make: smithMonument },
+  { name: 'Smith Monument', from: 1872, at: [-950, -4310], make: (m) => smithMonument(m, 0), near: smithMonument },
   { name: "St Mary's Church", from: 1838, at: [652, -583], make: stMarysChurch, near: MADE_PARISH },
   { name: "St Mary's Methodist Church", from: 1899, at: [548, -566], make: methodistChurch, near: MADE_CHAPEL },
   { name: "St Martin's Church", from: 0, at: [2843, -5619], make: stMartinsChurch, near: MADE_MARTINS },
@@ -325,15 +294,17 @@ export const LANDMARKS = [
   { name: 'Cove before Carn Adnis', from: 0, at: CARN_ADNIS, make: (m) => carnAdnis(m, 0.5, null, Maker), near: carnAdnis },
   { name: 'Crags behind Chafford, Bryher', from: 0, at: CHAFFORD_HILL, make: (m) => chaffordHill(m, 0.5, null, Maker), near: chaffordHill },
   { name: 'Heath above Halangy Point', from: 0, at: HALANGY_HEATH, make: (m) => halangyHeath(m, 0.5, null, Maker), near: halangyHeath },
-  { name: 'Power station chimney', from: 1973, at: [702, -415], make: powerStationChimney },
-  { name: 'Telegraph masts', from: 1970, at: [1280, -2050], make: telegraphMasts },
+  ...BEACON_LANDMARKS.map(([name, at, from, to, near]) => ({ name, from, to, at, make: (m, year) => near(m, 0.5, null, Maker, year), near })), // beacons, leading marks and poles; the buoys float (scilly/marks.js)
+  { name: 'Power station chimney', from: 1973, at: [702, -415], make: (m) => chimney(m, 0), near: chimney }, // about 33.5 m, its looks and its height from P472, whose camera fits Buzza Tower, the houses below it and the hills behind
+  ...[['Telegraph, the tall mast', [1254, -2115], tallMast], ['Telegraph, the mast with dishes', [1315, -2029], dishMast], ['Telegraph, the third mast', [1310, -2012], plainMast]].map(([name, at, near]) => ({ name, from: 1970, at, make: (m) => near(m, 0), near })),
 ];
 
+const stood = (l, year) => year >= l.from && year <= (l.to ?? Infinity);
 export function addLandmarks(cells, year) {
-  for (const l of LANDMARKS) if (year >= l.from) { const m = cells.at(...l.at); if (!l.near) l.make(m, year); }
+  for (const l of LANDMARKS) if (stood(l, year)) { const m = cells.at(...l.at); if (!l.near) l.make(m, year); }
 }
 // Those made by hand from photographs, `near`, are drawn anew for each level of detail: `make` far off, `near` closer to. here: (x, z) => whether it is in the square being built.
 // sound: Squares' own, for one with a mistake in it.
 export function addNearLandmarks(mesh, year, level, here, sound = (m, what, make) => make()) {
-  for (const l of LANDMARKS) if (l.near && year >= l.from && here(...l.at)) sound(mesh, `landmark at ${l.at}`, () => (level > 0 ? l.near(mesh, level, null, Maker, year) : l.make(mesh, year)), () => l.make(mesh, year));
+  for (const l of LANDMARKS) if (l.near && stood(l, year) && here(...l.at)) sound(mesh, `landmark at ${l.at}`, () => (level > 0 ? l.near(mesh, level, null, Maker, year) : l.make(mesh, year)), () => l.make(mesh, year));
 }

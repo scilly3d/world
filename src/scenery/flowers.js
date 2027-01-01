@@ -127,6 +127,7 @@ function material(env, kind, reach) {
 export async function createFlowers(ctx, heightAt, stands, stones) {
   const pictures = await groundTextures(), group = new THREE.Group(), squares = new Map(), seen = new THREE.Vector3(Infinity), chosen = { finer: 0, p: new THREE.Vector3(), what: '' }; group.name = 'grass'; // the photo (photo/capture.js) takes it as grass
   const sorts = Object.fromEntries([['narcissus', narcissus], ['thrift', cushion]].map(([k, make]) => { const reach = { value: 0 }; return [k, { shapes: [0, 1, 2].map(make), reach, stuff: material(ctx.env, k, reach) }]; }));
+  for (const { shapes, stuff } of Object.values(sorts)) ctx.ahead?.also(new THREE.Mesh(shapes[0], stuff));
   let was = 0, left = [], fresh = true;
   const any = (x, z) => { for (let j = 2; j < SIDE; j += COVER.CELL) for (let i = 2; i < SIDE; i += COVER.CELL) if (pictures.codeAt(x + i, z + j) > 31) return true; return false; };
   const growing = new Growing(), make = function* (i, j) {

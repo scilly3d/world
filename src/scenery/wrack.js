@@ -1,6 +1,7 @@
 // The ropes of dead weed the tides leave along a beach. ground.js paints them and stones.js stands tufts of weed in them, and both ask here, so that the two agree.
 // From P2060, P2137, P2146 and P2074: two to four dark ropes side by side, each half a metre to a metre across and a stride or two apart, running on for tens of metres;
-// on other stretches of sand only thin broken ones, or scraps. Which beach has how much is made up.
+// on other stretches of sand only thin broken ones, or scraps. P2060 and P2137 show beaches with much of it, P2138 and P2146
+// with some, P2043, P2070 and P2110 with hardly any: the sum for a beach's share is set to come out so there, and is made up everywhere else.
 
 /** Where a tide turned, in metres above mean sea level. */
 export const HIGH = [1.32, 1.75, 2.2];
@@ -10,7 +11,8 @@ export const SPREAD = 2.9;
 // off: metres up the beach, along the ground, from mean sea level; rise: how steep it is. How thick the weed lies there, 0 to 1.
 const rope = (high, aside, width, share, n) => `rope = smoothstep(${share} - 0.34 * full, ${share} + 0.14 - 0.34 * full, ${n}); lines = max(lines, rope * (1.0 - smoothstep(0.25, 1.6, abs(off - ${high.toFixed(2)} / rise - (${aside.toFixed(1)})) / (${width} * (0.55 + 0.75 * full) * (0.7 + 0.6 * close.r)))));`;
 export const WRACK_GLSL = `
-  float wrackFull(vec4 mid, vec4 broad) { return smoothstep(0.40, 0.62, broad.g * 0.6 + mid.g * 0.4); } // how much weed this stretch of beach gets
+  // how much weed this stretch of beach gets: some beaches are roped with it and others nearly bare, and the amount comes and goes along each
+  float wrackFull(vec4 mid, vec4 broad, vec2 xz) { float beach = 0.5 + 0.5 * sin(xz.x * 0.01182 + 1.7 * sin(xz.y * 0.003036 + 6.123)) * cos(xz.y * 0.00981 + 1.7 * sin(xz.x * 0.003643 + 1.78)); return smoothstep(0.60, 0.90, broad.g * 0.6 + mid.g * 0.4 + 0.5 * (beach - 0.5)); }
   float wrackOff(float high, float rise, vec4 close, vec4 mid) { return high / rise + (mid.b - 0.5) * 1.5 + (close.r - 0.5) * 0.25; } // each rope wanders a little up and down the beach
   float wrack(float off, float rise, float full, vec4 close, vec4 mid) {
     float lines = 0.0, rope;

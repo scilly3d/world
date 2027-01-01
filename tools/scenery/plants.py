@@ -43,7 +43,7 @@ tall[built > 0] = 0
 # Cranes, boats and boulders are not plants: keep only what stands on ground that grows (cover.py runs first).
 cover = np.kron(np.array(Image.open(f"{OUT}/cover.png")), np.ones((CELL, CELL), "u1"))
 grows = np.zeros((N, N), bool)
-grows[Z0C - Z0:Z0C - Z0 + SIZE, X0C - X0:X0C - X0 + SIZE] = np.isin(cover, [CLASSES.index(c) for c in ("heath", "rough", "grass", "field", "wood", "garden", "marsh", "bracken", "dune")])
+grows[Z0C - Z0:Z0C - Z0 + SIZE, X0C - X0:X0C - X0 + SIZE] = np.isin(cover, [CLASSES.index(c) for c in ("heath", "rough", "grass", "turf", "field", "wood", "garden", "marsh", "bracken", "dune")])
 for q in json.load(open(f"{OUT}/quays.json"))["quays"]:
     ring = [((x - X0), (z - Z0)) for x, z, _ in q["ring"]]
     grows &= rasterize([(Polygon(ring).buffer(6), 0)], (N, N), fill=1, dtype="u1") > 0

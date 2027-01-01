@@ -1,4 +1,5 @@
 // One square of the islands, in full: everything the browser's code builds there, at its finest level, as triangles sorted by material.
+import { tells } from './stuff.mjs';
 import { addBuilding, unpack } from '../../src/scenery/buildings.js';
 import { addNearLandmarks } from '../../src/scenery/landmarks.js';
 import { Mesh } from '../../src/scenery/mesh.js';
@@ -6,17 +7,26 @@ import { FINE, Squares } from '../../src/scenery/squares.js';
 import { addWall } from '../../src/scenery/walls.js';
 import { setGarden } from '../../src/scenery/season.js';
 import { LAYER } from '../../src/scenery/textures.js';
-import { LAYERS, NAMES, agesOn, hash1, openings, shade, woodOf } from './look.mjs';
+import { LAYERS, NAMES, agesOn, hash1, levelOf, openings, shade, woodOf } from './look.mjs';
 import { PANES, hueOf, plainUv } from './pictures.mjs';
 
-// A Mesh that also keeps what each point was said to be made of (`stuff` in a look), which the browser has no use for.
+// A Mesh that also keeps what each point was said to be made of (stuff.mjs), which the browser has no use for.
 export class Told extends Mesh {
   constructor() { super(0); this.stuff = []; }
-  say(look) { const s = look?.stuff ?? null; for (let i = this.stuff.length, n = this.vertices; i < n; i++) this.stuff.push(s); }
+  say(look) { const s = look?.stuff ?? this.made ?? null; for (let i = this.stuff.length, n = this.vertices; i < n; i++) this.stuff.push(s); }
   poly(p, look) { super.poly(p, look); this.say(look); }
   blade(p, n, look, ...more) { super.blade(p, n, look, ...more); this.say(look); }
   patch(...a) { super.patch(...a); this.say(null); }
   lathe(a) { super.lathe(a); this.say(a); }
+  // The coat of a garden's bush, as big and as green as the one leaves.js hangs on it (plants.js, `beds`), but every leaf a leaf.
+  leaves(x, y, z, size) {
+    const R = size * 0.78, H = size * 0.86, v = 0.8 + 0.5 * hash1(x), tint = (hash1(z) < 0.3 ? [0.095, 0.125, 0.05] : [0.05, 0.085, 0.032]).map((c, i) => (c * v * 255) / levelOf(LAYER.render)[i]), many = Math.round(3600 * size * size);
+    for (let i = 0; i < many; i++) {
+      const r = (k) => hash1(i * 1.37 + k * 17.1 + x), u = 1 - ((i + 0.5) / many) * 1.02, a = i * 2.39996, e = Math.sqrt(Math.max(0, 1 - u * u)), d = [Math.cos(a) * e, u, Math.sin(a) * e], deep = 1 - 0.34 * r(1) ** 1.5, lump = (0.9 + 0.1 * Math.sin(a * 5 + x) * Math.cos(u * 7 + z)) * deep;
+      const foot = [x + d[0] * R * lump, y - 0.1 + Math.max(0, d[1]) * H * lump, z + d[2] * R * lump], out = unit([d[0] * 0.5 + 2 * (r(2) - 0.5), d[1] * 0.4 + 0.3 + 1.2 * (r(3) - 0.5), d[2] * 0.5 + 2 * (r(4) - 0.5)]), side = unit(cross(out, [r(5) - 0.5, r(6) - 0.5, r(7) - 0.5])), l = 0.05 + 0.035 * r(8), w = l * 0.24, k = (0.75 + 0.5 * r(9)) * (1.15 - 0.3 * (1 - deep) / 0.34);
+      const at = (f, s) => foot.map((c, j) => c + out[j] * l * f + side[j] * w * s); this.blade([at(0, 0), at(0.45, 1), at(1, 0), at(0.45, -1)], unit([d[0], d[1] + 0.35, d[2]]), { layer: LAYER.render, color: tint.map((c) => c * k) });
+    }
+  }
 }
 
 const stands = (r, year) => !((r[1] && year < r[1]) || (r[2] && year >= r[2]));
@@ -38,17 +48,23 @@ export const reader = (read) => new Squares({ buildings: read('buildings'), quay
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], half = (a, b) => a.map((v, i) => (v + b[i]) / 2);
 
-const LONGEST = 0.6, LEAST = 0.03; // m: an edge longer than the first is halved where stone ages, so that its stains have corners to hang on; none shorter than the second ever is
-const STEP = 0.09, HUE = 0.14; // how far apart two colours of one surface may be in brightness, and in red or blue against green, before they are two materials: as shares
+const LONGEST = 0.6, LEAST = 0.03, SMALL = 0.3; // m: an edge longer than the first is halved where stone ages, so that its stains have corners to hang on; none shorter than the second ever is; and a face no further across than the third is one stone, and not cut so finely
+const STEP = 0.035, HUE = 0.06, APART = 0.07; // how far apart two colours of one surface may be in brightness, and in red or blue against green, before they are two materials, and two ends of one piece: as shares
 
+// Numbers on end, growing: a town's are too many for plain arrays.
+class Row {
+  constructor(Type) { this.a = new Type(96); this.length = 0; }
+  push(...v) { if (this.length + v.length > this.a.length) { const b = new this.a.constructor(this.a.length * 2); b.set(this.a); this.a = b; } for (const n of v) this.a[this.length++] = n; }
+  done() { return this.a.slice(0, this.length); }
+}
 // Triangles of one material, growing.
 class Part {
-  constructor(material, tangents) { Object.assign(this, { material, position: [], normal: [], tangent: tangents ? [] : null, uv: [], index: [], seen: new Map() }); }
+  constructor(material, tangents) { Object.assign(this, { material, position: new Row(Float32Array), normal: new Row(Float32Array), tangent: tangents ? new Row(Float32Array) : null, uv: new Row(Float32Array), index: new Row(Uint32Array), seen: new Map() }); }
   point(key, p, n, uv, t) {
     const old = key !== null && this.seen.get(key); if (old !== false && old !== undefined) return old;
     const at = this.position.length / 3; this.position.push(...p); this.normal.push(...n); this.uv.push(uv[0], uv[1]); if (this.tangent) this.tangent.push(...t); if (key !== null) this.seen.set(key, at); return at;
   }
-  done() { const f = (a) => new Float32Array(a); return { material: this.material, position: f(this.position), normal: f(this.normal), ...(this.tangent && { tangent: f(this.tangent) }), uv: f(this.uv), index: new Uint32Array(this.index) }; }
+  done() { return { material: this.material, position: this.position.done(), normal: this.normal.done(), ...(this.tangent && { tangent: this.tangent.done() }), uv: this.uv.done(), index: this.index.done() }; }
 }
 
 // at: what places are counted from. white, sizes: each picture's own (pictures.mjs, scans.json). Returns { parts, materials: [{ name, surface, tint?, rough? }] }
@@ -59,7 +75,7 @@ export function sortOut(m, { at, white, sizes, longest = LONGEST }) {
   const vec = (a, i, n) => a.slice(i * n, i * n + n), place = (i) => [P[i * 3] - at[0], P[i * 3 + 1] - at[1], P[i * 3 + 2] - at[2]];
   const plain = (name, rough, corners, keys) => { // corners: [place, normal, colour]
     const p = part(`plain ${name} ${rough}`, () => ({ name: `${name}.r${String(Math.round(rough * 100)).padStart(2, '0')}`, surface: name, picture: 'plain', rough })), mean = [0, 1, 2].map((k) => (corners[0][2][k] + corners[1][2][k] + corners[2][2][k]) / 3), hue = hueOf(mean);
-    corners.forEach(([q, n, c], i) => p.index.push(p.point(keys && keys[i] * 4096 + hue[0] * 64 + hue[1], q, n, plainUv(c, hue))));
+    corners.forEach(([q, n, c], i) => p.index.push(p.point(keys ? keys[i] * 4096 + hue[0] * 64 + hue[1] : null, q, n, plainUv(c, hue))));
   };
   const pane = (q, n, uvs, seed) => { // uvs: across and up the pane, 0 to 1
     const p = part('window glass', () => ({ name: 'window glass', surface: 'window glass', picture: 'window', rough: 0.03 })), c = seed % PANES, lean = [hash1(seed + 1.3) - 0.5, hash1(seed + 2.9) - 0.5, hash1(seed + 4.7) - 0.5].map((v) => v * 0.02), k = unit(n.map((v, i) => v + lean[i]));
@@ -68,18 +84,19 @@ export function sortOut(m, { at, white, sizes, longest = LONGEST }) {
   };
 
   // One triangle of a surface with a picture; its colour is worked out at every corner, and it is cut until each piece has nearly one.
-  const surface = (layer, kind, stuff, corners, n0) => {
+  const surface = (layer, kind, stuff, corners, n0, small) => {
     const name = stuff ?? NAMES[LAYERS[layer]], size = sizes[LAYERS[layer]] ?? [4, 4], ages = agesOn(kind), [a, b, c] = corners, e1 = sub(b.p, a.p), e2 = sub(c.p, a.p), du1 = b.t[0] - a.t[0], dv1 = b.t[1] - a.t[1], du2 = c.t[0] - a.t[0], dv2 = c.t[1] - a.t[1], det = du1 * dv2 - du2 * dv1;
     const T = Math.abs(det) > 1e-12 ? e1.map((v, i) => (v * dv2 - e2[i] * dv1) / det) : Math.abs(n0[1]) > 0.9 ? [1, 0, 0] : cross([0, 1, 0], n0), B = Math.abs(det) > 1e-12 ? e1.map((v, i) => (e2[i] * du1 - v * du2) / det) : cross(n0, T);
     const tangent = (n) => { const d = dot(T, n), t = unit(T.map((v, i) => v - n[i] * d)); return [...t, dot(cross(n, t), B) > 0 ? -1 : 1]; }; // a glTF picture runs down as v grows, and its normals up
     const own = (q) => { q.own ??= shade(q.c, kind, q.t[0], q.t[1], q.n[1]); return q.own; };
     const between = (p, q) => { const k = Math.min(p.id, q.id) * 2 ** 26 + Math.max(p.id, q.id); let r = halves.get(k); if (!r) halves.set(k, r = { id: ++made, p: half(p.p, q.p), n: unit(half(p.n, q.n)), c: half(p.c, q.c), t: half(p.t, q.t) }); return r; };
     const far = (p, q) => { const x = own(p), y = own(q), s = Math.max(0.02, (x[0] + x[1] + x[2] + y[0] + y[1] + y[2]) / 6); return Math.max(Math.abs(x[0] - y[0]), Math.abs(x[1] - y[1]), Math.abs(x[2] - y[2])) / s; };
-    const long = (p, q) => { const l = Math.hypot(p.p[0] - q.p[0], p.p[1] - q.p[1], p.p[2] - q.p[2]); return l > LEAST && ((ages && l > longest) || far(p, q) > STEP * 1.5); }; // by its two ends alone, so that both its triangles cut it or neither does
+    const long = (p, q) => { const l = Math.hypot(p.p[0] - q.p[0], p.p[1] - q.p[1], p.p[2] - q.p[2]); return l > LEAST && ((ages && l > longest) || far(p, q) > (small ? 0.3 : APART)); }; // by its two ends alone, so that both its triangles cut it or neither does
     const lay = (x, y, z) => {
       const k = white[LAYERS[layer]], mean = [0, 1, 2].map((i) => Math.min(1, Math.max(0.0015, ((own(x)[i] + own(y)[i] + own(z)[i]) / 3) * k)));
-      const L = Math.round(Math.log(mean[1]) / STEP), r = Math.round(Math.log(mean[0] / mean[1]) / HUE), v = Math.round(Math.log(mean[2] / mean[1]) / HUE), id = `scan ${layer} ${name} ${L} ${r} ${v}`;
-      const p = part(id, () => { const g = Math.exp(L * STEP); return { name: `${name}.${[L, r, v].map((w) => (w < 0 ? `m${-w}` : w)).join('_')}`, surface: name, picture: LAYERS[layer], tint: [g * Math.exp(r * HUE), g, g * Math.exp(v * HUE)].map((w) => +Math.min(1, w).toFixed(4)) }; });
+      const tiny = small ? [3, 2] : [1, 1]; // one stone's own shade need not be so exact
+      const L = tiny[0] * Math.round(Math.log(mean[1]) / STEP / tiny[0]), r = tiny[1] * Math.round(Math.log(mean[0] / mean[1]) / HUE / tiny[1]), v = tiny[1] * Math.round(Math.log(mean[2] / mean[1]) / HUE / tiny[1]), id = `scan ${layer} ${name} ${L} ${r} ${v}`;
+      const p = part(id, () => { const g = Math.exp(L * STEP); return { name: `${name}.${stuff ? `${LAYERS[layer]}.` : ''}${[L, r, v].map((w) => (w < 0 ? `m${-w}` : w)).join('_')}`, surface: name, picture: LAYERS[layer], tint: [g * Math.exp(r * HUE), g, g * Math.exp(v * HUE)].map((w) => +Math.min(1, w).toFixed(4)) }; });
       [x, y, z].forEach((q, i) => p.index.push(p.point(q.id, q.p, q.n, [q.t[0] / size[0], q.t[1] / size[1]], tangent(q.n))));
     };
     const go = (x, y, z, deep) => {
@@ -114,10 +131,10 @@ export function sortOut(m, { at, white, sizes, longest = LONGEST }) {
     }
   };
 
-  let before = '', first = -1; const I = m.index;
+  let before = '', first = -1, small = false; const I = m.index;
   for (let i = 0; i < I.length; i += 3) {
-    const ids = [I[i], I[i + 1], I[i + 2]], [a] = ids, layer = K[a * 4], open = K[a * 4 + 1], seed = K[a * 4 + 2], door = K[a * 4 + 3], stuff = m.stuff[a], q = ids.map(place), g = cross(sub(q[1], q[0]), sub(q[2], q[0])), area = Math.hypot(...g);
-    if (open > 0 && open < 6 && ids[1] === a + 1) { const ring = [a]; let j = i; while (j < I.length && I[j] === a) { if (j === i) ring.push(I[j + 1]); ring.push(I[j + 2]); j += 3; } drawn(ring, open, seed, door); }
+    const ids = [I[i], I[i + 1], I[i + 2]], [a] = ids, layer = K[a * 4], open = K[a * 4 + 1], seed = K[a * 4 + 2], door = K[a * 4 + 3], stuff = tells(LAYERS[layer]) ? m.stuff[a] : null, q = ids.map(place), g = cross(sub(q[1], q[0]), sub(q[2], q[0])), area = Math.hypot(...g);
+    if (open > 0 && open < 6 && layer !== LAYER.glasshouse && ids[1] === a + 1) { const ring = [a]; let j = i; while (j < I.length && I[j] === a) { if (j === i) ring.push(I[j + 1]); ring.push(I[j + 2]); j += 3; } drawn(ring, open, seed, door); }
     if (area < 1e-10) continue;
     const leaf = open === 11 && layer === LAYER.render, flat = unit(g);
     if (open === 11) { const key = ids.slice().sort((x, y) => x - y).join(); if (key === before) continue; before = key; } // a leaf is made twice, once for each side; here its material has both
@@ -128,8 +145,31 @@ export function sortOut(m, { at, white, sizes, longest = LONGEST }) {
       const name = stuff ?? (leaf ? 'foliage' : open === 8 ? 'paint' : 'cloth'), rough = leaf ? 0.6 : open === 8 ? Math.max(0.05, Math.round((door / 255) * 20) / 20) : 0.9, l = open === 8 ? 1 : 1;
       plain(name, rough, q.map((v, k) => [v, leaf || open > 8 ? flat : n[k], shade(c[k], kind, t[k][0], t[k][1], n[k][1]).map((w) => w * l)]), ids); continue;
     }
-    if (a !== first) { first = a; halves = new Map(); corner = new Map(); } // the pieces of one flat face share their corners
-    surface(layer, kind, stuff, ids.map((v, k) => { let r = corner.get(v); if (!r) corner.set(v, r = { id: ++made, p: q[k], n: n[k], c: c[k], t: t[k] }); return r; }), flat);
+    if (a !== first) { first = a; halves = new Map(); corner = new Map(); small = true; for (let j = i; j < I.length && I[j] === a && small; j += 3) for (const k of [1, 2]) if (Math.hypot(P[a * 3] - P[I[j + k] * 3], P[a * 3 + 1] - P[I[j + k] * 3 + 1], P[a * 3 + 2] - P[I[j + k] * 3 + 2]) > SMALL) small = false; } // the pieces of one flat face share their corners
+    surface(layer, kind, stuff, ids.map((v, k) => { let r = corner.get(v); if (!r) corner.set(v, r = { id: ++made, p: q[k], n: n[k], c: c[k], t: t[k] }); return r; }), flat, small);
   }
   return [...parts.values()].map((p) => p.done());
+}
+
+// Parts of a few triangles in a tint of their own are given the nearest tint that more has: a garden wall can hold hundreds of them, and every material costs whoever draws it.
+// few: triangles; near: how far the tint may be off, as a share of it, and for the fewest of all.
+export function fewer(parts, { few = 400, near = 0.16, rare = 24, off = 0.4 } = {}) {
+  const kinds = new Map(), out = []; for (const p of parts) { if (!p.material.tint) { out.push(p); continue; } const k = `${p.material.surface} ${p.material.picture}`; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(p); }
+  for (const list of kinds.values()) {
+    const kept = []; list.sort((a, b) => b.index.length - a.index.length || (a.material.name < b.material.name ? -1 : 1));
+    for (const p of list) {
+      const n = p.index.length / 3; let best = null, d = n < rare ? off : near;
+      if (n < few) for (const q of kept) { const e = Math.max(...p.material.tint.map((v, i) => Math.abs(Math.log(v / q.part.material.tint[i])))); if (e < d) { d = e; best = q; } }
+      if (best) best.more.push(p); else kept.push({ part: p, more: [] });
+    }
+    for (const { part, more } of kept) out.push(joined([part, ...more]));
+  }
+  return out;
+}
+// Parts as one, of the first one's material.
+export function joined(list) {
+  if (list.length === 1) return list[0]; if (list[0].bytes) return { material: list[0].material, bytes: list.reduce((s, p) => s + p.bytes, 0), index: { length: list.reduce((s, p) => s + p.index.length, 0) } }; // only measured
+  const index = new Uint32Array(list.reduce((s, p) => s + p.index.length, 0)), all = (k) => { const a = new Float32Array(list.reduce((s, p) => s + p[k].length, 0)); let o = 0; for (const p of list) { a.set(p[k], o); o += p[k].length; } return a; };
+  let o = 0, v = 0; for (const p of list) { for (const i of p.index) index[o++] = i + v; v += p.position.length / 3; }
+  return { material: list[0].material, position: all('position'), normal: all('normal'), ...(list[0].tangent && { tangent: all('tangent') }), uv: all('uv'), index };
 }

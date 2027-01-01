@@ -48,6 +48,7 @@ import { createWorld } from '@scilly3d/world/src/app/world.js';
 | `src/debug/`, `src/photo/` | flying, comments, timing, and the photo button | [debug-tools.md](docs/debug-tools.md) |
 | `public/scenery/` | where buildings, paths, walls, trees and rocks are, and the ground's colour | [scenery.md](docs/scenery.md) |
 | `tools/` | what makes the land, the scenery, the models and the sounds | the page of each |
+| `tools/export/` | writes the islands in full detail as plain files, for programs outside the browser | [export.md](docs/export.md) |
 
 Start with [docs/conventions.md](docs/conventions.md): the axes, the units, and how the parts fit together.
 

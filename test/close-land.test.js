@@ -153,3 +153,10 @@ test('several workers share the squares out, and one that fails is noticed', () 
   assert.deepEqual(asked, [[0, 3, 6], [1, 4], [2, 5]]); assert.equal(pool.n, 3); assert.equal(pool.works, true);
   made[1].works = false; assert.equal(pool.works, false);
 });
+
+test('a floor that is `only` its own ring leaves the land beside it alone; another lets it down', () => {
+  const hill = (x, z) => 10 - 0.1 * Math.hypot(x, z), ring = [[-1, -1], [1, -1], [1, 1], [-1, 1]], at = (q, x) => carver([{ ring, floor: 9, ...q }], hill)(x, 0, hill(x, 0), 1);
+  assert.equal(at({ only: true }, 0), 9); assert.equal(at({}, 0), 9);
+  assert.equal(at({ only: true }, 2), hill(2, 0)); assert.ok(at({}, 2) < hill(2, 0) - 0.3);
+  assert.equal(carver([{ ring, floor: 9, only: true }], hill).rings[0].only, true); // the worker is told too
+});

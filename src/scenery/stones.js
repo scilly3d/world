@@ -10,6 +10,7 @@ import { CAST, MAT, LINE, BED, LOOSE, PLACED } from '../scilly/blocks.js';
 import { mirror } from './close.js';
 import { loadScans } from './scans.js';
 import { WASH_GLSL } from '../sea/wash.js';
+import { WRACK_GLSL } from './wrack.js';
 
 const LEVELS = [[5, 3], [2, 2], [1, 1], [1, 0]]; // each drawing of a block: pieces across the middle of a side, and round each edge
 const BIG = [35, 110, 420], SMALL = [14, 45, 90]; // m, times the detail: how far each of the first three serves
@@ -157,7 +158,7 @@ function weedMaterial(env, noise, kinds, bed, reach) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { uNoise: { value: noise }, uKinds: { value: kinds }, uBed: { value: bed }, uReach: reach, uTide: env.uniforms.uTide, uTime: env.uniforms.uTime, uSkyHorizon: env.uniforms.uSkyHorizon });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 at; attribute vec4 look; attribute vec4 lie; attribute vec3 leaf; uniform sampler2D uNoise, uKinds, uBed; uniform float uReach, uTide, uTime; varying vec4 vStrap; varying vec3 vHue; ${KIND_GLSL}`)
+      attribute vec4 at; attribute vec4 look; attribute vec4 lie; attribute vec3 leaf; uniform sampler2D uNoise, uKinds, uBed; uniform float uReach, uTide, uTime; varying vec4 vStrap; varying vec3 vHue; ${KIND_GLSL} ${WRACK_GLSL}`)
       .replace('#include <beginnormal_vertex>', `
         vec3 root = vec3(at.x, at.z, at.y) * 0.01; vec3 there = (modelMatrix * vec4(root, 1.0)).xyz; float far = distance(there, cameraPosition), a = look.w / 255.0 * 6.2831853, c = cos(a), s = sin(a), size = at.w * 0.01 * (1.0 + 0.5 * smoothstep(0.35, 1.0, far / uReach)) * (1.0 - smoothstep(0.88, 1.0, far / uReach));
         vec2 lean = (look.xy - 128.0) / 127.0 * 1.2;
@@ -167,10 +168,7 @@ function weedMaterial(env, noise, kinds, bed, reach) {
           if (look.z > ${BED - 0.5}) on = kind == 15.0 || kind == 3.0 ? smoothstep(-0.02, 0.05, close.b * 0.45 + mid.b * 0.35 + mid.r * 0.3 - ${WEEDY('(xz - vec2(' + COVER.X0 + '.0, ' + COVER.Z0 + '.0)) / ' + COVER.SIZE + '.0')}) : 0.0; // as ground.js does
           else if (look.z > ${MAT - 0.5} && look.z < ${LINE - 0.5}) on = 1.0; // photographs have it there
           else if (look.z > ${LINE - 0.5}) {
-            float rise = max(0.02, look.y / 1020.0), off = (0.5 + look.x * 0.01) / rise + (mid.b - 0.5) * 2.6 + (close.r - 0.5) * 1.1, lines = 0.0; lean = vec2(0.0);
-            lines = max(lines, (1.0 - smoothstep(0.25, 0.95, abs(off - 1.32 / rise))) * smoothstep(0.36, 0.5, close.b * 0.6 + mid.r * 0.4));
-            lines = max(lines, (1.0 - smoothstep(0.1, 0.45, abs(off - 1.75 / rise))) * smoothstep(0.48, 0.6, close.b * 0.5 + mid.g * 0.5));
-            lines = max(lines, (1.0 - smoothstep(0.1, 0.5, abs(off - 2.2 / rise))) * smoothstep(0.46, 0.58, close.g * 0.5 + mid.r * 0.5));
+            float rise = max(0.02, look.y / 1020.0), lines = wrack(wrackOff(0.5 + look.x * 0.01, rise, close, mid), rise, wrackFull(mid, broad), close, mid); lean = vec2(0.0);
             on *= step(0.06 + 0.4 * lie.x / 255.0, lines);
           }
           size *= on;
@@ -196,13 +194,14 @@ function weedMaterial(env, noise, kinds, bed, reach) {
         #endif
         float mid = textureLod(uNoise, there.xz * 0.031 + 0.3, 0.0).b, broad = textureLod(uNoise, there.xz * 0.0071, 0.0).r, green = smoothstep(0.54, 0.62, mid * 0.6 + broad * 0.4) * step(0.45, look.w / 255.0);
         vec3 dark = vec3(0.022, 0.014, 0.007), gold = vec3(0.105, 0.062, 0.014), olive = vec3(0.046, 0.034, 0.012); /* as dark as P2060, P2086 and P2091 have it beside sand and turf */ float pick = look.z > ${BED - 0.5} ? 0.1 + 0.4 * lie.x / 255.0 : look.z > 199.0 ? 0.35 * fract(look.z * 0.37) : look.z > 150.0 ? 0.25 : look.z / 90.0; // spiral wrack above, serrated and knotted below
-        vHue = mix(mix(dark, olive, smoothstep(0.0, 0.6, pick)), gold, smoothstep(0.55, 1.0, pick * 0.7 + 0.45 * leaf.z)); vHue = mix(vHue, vec3(0.052, 0.070, 0.013), green * (look.z > 199.0 ? 0.2 : 0.55)); if (look.z > ${MAT - 0.5} && look.z < ${LINE - 0.5}) vHue = mix(vec3(0.036, 0.072, 0.006), mix(vec3(0.115, 0.180, 0.013), vec3(0.19, 0.225, 0.022), step(${MAT + 7}.0, look.z)), 0.3 + 0.7 * fract(leaf.z * 3.1 + mid * 2.0)); vHue *= 0.7 + 0.6 * leaf.z; vHue *= mix(0.45, 1.25, smoothstep(0.0, 0.8, leaf.y));
-        vStrap = vec4(leaf.xy, far, green);`);
+        vHue = mix(mix(dark, olive, smoothstep(0.0, 0.6, pick)), gold, smoothstep(0.55, 1.0, pick * 0.7 + 0.45 * leaf.z)); vHue = mix(vHue, vec3(0.052, 0.070, 0.013), green * (look.z > 199.0 ? 0.2 : 0.55)); if (look.z > ${MAT - 0.5} && look.z < ${LINE - 0.5}) vHue = mix(vec3(0.036, 0.072, 0.006), mix(vec3(0.115, 0.180, 0.013), vec3(0.19, 0.225, 0.022), step(${MAT + 7}.0, look.z)), 0.3 + 0.7 * fract(leaf.z * 3.1 + mid * 2.0)); if (look.z > ${LINE - 0.5} && look.z < ${BED - 0.5}) vHue *= 0.55; /* the ropes are blacker than what grows */ vHue *= 0.7 + 0.6 * leaf.z; vHue *= mix(0.45, 1.25, smoothstep(0.0, 0.8, leaf.y));
+        vStrap = vec4(leaf.xy, far, look.z > ${LINE - 0.5} && look.z < ${BED - 0.5} ? 1.0 : 0.0);`);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal;') // the same from either side
       .replace('#include <common>', '#include <common>\nvarying vec4 vStrap; varying vec3 vHue; uniform vec3 uSkyHorizon;')
       .replace('#include <color_fragment>', `
         if (vStrap.z < 25.0) { float cut = abs(vStrap.x); if (cut > 0.84 + 0.18 * sin(vStrap.y * 34.0 + sign(vStrap.x))) discard; }
         diffuseColor.rgb = vHue * (1.0 - 0.35 * smoothstep(0.25, 0.0, abs(vStrap.x)));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.92, vStrap.w);') // dried out in the ropes
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * dot(uSkyHorizon, vec3(0.333)) * 0.25;\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => 'wrack'; return m;

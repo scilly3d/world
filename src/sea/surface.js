@@ -79,7 +79,7 @@ const FRAG = /* glsl */ `
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
 in vec3 vP; in vec2 vQ; out vec4 o;
 uniform sampler2D uScene; uniform sampler2D uDepth; uniform sampler2D uRipple; uniform sampler2D uFoamTex;
-uniform vec2 uRes, uDrift, uWind; uniform float uTide; uniform highp sampler2DShadow uShadeNear, uShadeFar; uniform mat4 uShadeNearAt, uShadeFarAt; uniform vec2 uShadeOn; uniform mat4 uProj, uProjInv, uView; uniform vec3 uSunDir, uSunColor, uFogColor, uSkyE, uAbsorb, uBack; uniform float uFogDensity, uTime, uMilk, uAllMss; uniform sampler2D uShore;
+uniform vec2 uRes, uDrift, uWind; uniform vec3 uAt; uniform float uTide; uniform highp sampler2DShadow uShadeNear, uShadeFar; uniform mat4 uShadeNearAt, uShadeFarAt; uniform vec2 uShadeOn; uniform mat4 uProj, uProjInv, uView; uniform vec3 uSunDir, uSunColor, uFogColor, uSkyE, uAbsorb, uBack; uniform float uFogDensity, uTime, uMilk, uAllMss; uniform sampler2D uShore;
 ${SKY_GLSL}${WINDOW_GLSL}${BEACH_GLSL.replaceAll('WIDE_', `${GROUND_AREA.n}.0`)}
 ${STREAKS_GLSL}
 float viewZ(vec2 uv) { float d = textureLod(uDepth, uv, 0.0).r * 2.0 - 1.0; return uProj[3][2] / (d + uProj[2][2]); } // metres ahead of the eye
@@ -110,10 +110,12 @@ void main() {
 #else
   vec4 s = win(uSurf, vQ, lv);
 #endif
-  float sand = clamp(s.z, 0.0, 1.0);
   vec3 sun = uSunColor * sunAt(vP); float var = unseen(lv);
   // Beyond where even the coarsest window's waves are smaller than a pixel, let them go into the unseen roughness.
-  float lost = smoothstep(5.0, 22.0, foot); s.xy *= 1.0 - lost; var = mix(var, uAllMss, lost);
+  float lost = smoothstep(5.0, 22.0, foot);
+  // Nor does it go on past its edge, where the last of its water would be drawn out over the sea in long lines: from high up they show.
+  vec2 off = abs(vQ - uWin[${LEVELS - 1}].xy) * uWin[${LEVELS - 1}].z; float past = smoothstep(0.42, 0.49, max(off.x, off.y)); s.zw *= 1.0 - past; lost = max(lost, past);
+  s.xy *= 1.0 - lost; var = mix(var, uAllMss, lost); float sand = clamp(s.z, 0.0, 1.0);
 
   // Ripples: one patch at its own size and once more turned and larger, stirred by gusts moving down the wind.
   const mat2 M = mat2(0.819, 0.574, -0.574, 0.819); float fl = log2(max(foot, 1e-3) * 256.0);
@@ -139,6 +141,7 @@ void main() {
 
   // What is under the surface, through it.
   vec2 uv = gl_FragCoord.xy / uRes; float here = dot(vP - cameraPosition, -vec3(uView[0][2], uView[1][2], uView[2][2]));
+  here += dFdx(here) * uAt.x + dFdy(here) * uAt.y; // where in the pixel the depth below was taken: see sample.js
   float z0 = viewZ(uv);
 #ifdef SMOOTH
   // On the edge of a boat the pixel's one depth may be hers, nearer than this water: what lies under it is seen from the pixel beside.
@@ -327,7 +330,7 @@ export class Surface {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     this.uniforms = {
       ...env.uniforms, ...sky.uniforms, ...gpu.uniforms, ...gpu.beach.uniforms,
-      uScene: { value: null }, uDepth: { value: null }, uFoamTex: { value: foamTexture() }, uRes: { value: new THREE.Vector2() },
+      uScene: { value: null }, uDepth: { value: null }, uFoamTex: { value: foamTexture() }, uRes: { value: new THREE.Vector2() }, uAt: { value: new THREE.Vector3() },
       uDrift: { value: new THREE.Vector2() }, uWind: { value: new THREE.Vector2() }, uSkyE: { value: new THREE.Vector3() }, uMilk: { value: 0 },
       uProj: { value: new THREE.Matrix4() }, uProjInv: { value: new THREE.Matrix4() }, uView: { value: new THREE.Matrix4() },
       uAbsorb: { value: new THREE.Vector3(0.30, 0.060, 0.046) }, uBack: { value: new THREE.Vector3(0.0085, 0.0145, 0.0185) },

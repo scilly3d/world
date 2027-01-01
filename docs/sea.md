@@ -44,6 +44,7 @@ simulation of a breaker.
 
 **From high up** (`high.js`) the near plane goes out and the haze thins with the eye's height, or sea and seabed show as streaks. The bent ray below is only
 followed from under 16 m, and fades to the straight look between 55 and 90 m: a hard change there drew a line across the sea on one machine.
+A pixel's one depth is taken to one side of its middle, which from high up makes metres of height: `sample.js` measures where, and the surface is compared there. Above 500 m the land's patches have no skirts (`src/scilly/mesh.js`), which showed as rows of dots on the sea.
 
 **Looking into the water** within 90 m, the bent ray is followed through the picture's depth (`surface.js`). It never runs
 flatter than 41 degrees, so from a boat only a narrow strip of a hull shows below her waterline.

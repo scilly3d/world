@@ -162,6 +162,10 @@ On Windows a program is finished only when something is first drawn with it, 50 
 What is known from the start is done behind the loading card: a page calls `await world.prepare()` before `world.run()`, and takes its card down after.
 A group that lists only what shows, or makes its meshes as it goes, names one of each sort with `ctx.ahead?.also(mesh)`, so that they are ready before they come into sight, with `castShadow` and `customDepthMaterial` as the real ones have them. What is drawn outside the world's own scene goes in `apart` (src/sea/pass.js).
 
+## Many of one thing
+
+Each thing drawn by itself costs the script about 10 µs a frame on a fast PC, whatever its size, and script is what holds the PC back. So what stands in more than one place is drawn many at once (`THREE.InstancedMesh`), and not at all where the whole of it is under a dot. The modelled things of `close.js` were 6 of 13 ms until they were (1 January 2027). To find what costs most, count draws by name as well as triangles.
+
 ## Phone, licences and honesty
 
 - The target is a powerful Android phone in Chrome (WebGL2). No arrays local to a function in a shader: Andy's

@@ -129,7 +129,7 @@ ground throws back, into a light probe (`env.around`): a wall in shade gets abou
 the ground's green kinds are darkened, and `LIFT_MOST`, by which their shade is opened less than a wall's. The photo button's leaves take the same (`photo/build.js`). A clipped hedge is one
 kind of shrub from end to end, and what shows between its leaves is more leaves in shade, not black.
 
-**Leaves close to** (`leaves.js`). Crowns over about 3 m wear two to four coats of leaves, as leaves do not grow with the tree. Every `bush` in `gardens.gen.js` is drawn there leaf by leaf too, over a small dark middle from
+**Leaves close to** (`leaves.js`). Crowns over about 3 m wear two to four coats of leaves, as leaves do not grow with the tree. Every `bush` in `gardens.gen.js` is drawn there leaf by leaf too, round the stems from
 `garden.js`; one planted any other way must pass `bare` to `plant`, or it stays bare.
 
 ## Years
@@ -501,8 +501,10 @@ Needs Python with shapely, pyproj, rasterio, scipy, numpy and pillow. The raster
 
 ## Leaves close to (`src/scenery/leaves.js`)
 
-Trees, bushes and hedges within 90 m, and the bushes in the Karma hotel's garden, are drawn as cards of leaves hung on lobes round a dark middle,
-with a trunk and limbs. Farther off they stay the lumps of `plants.js`, which fold away inside that distance but still cast the shadows. A plant
+Trees, bushes and hedges within 90 m, and the bushes in the Karma hotel's garden, are drawn as cards of leaves hung on lobes, with larger ones in
+shade all through them, on a trunk and limbs or a bush's own stems. Farther off they stay the lumps of `plants.js`, which fold away inside that distance (the long mesh of a hedge is left out up to there) but still cast the shadows.
+**No plant has a dark filling close to** (Andy, 2027-01-01): what shows between its leaves is its stems, deeper leaves, and then whatever stands behind. Garden plants, `leafMound`, `thicket` and
+`clippedHedge` get theirs from `src/scenery/within.js`; use it for a new shrub too. From afar they are still plain shapes. How many leaves sit inside is judged by eye. A plant
 more than 16 times its own radius away has fewer, bigger cards. At most 1,100 are drawn, times `finer` (`src/app/detail.js`). It adds up to about
 2 million triangles where hedges and trees are thick. Bushes grow in upright shoots with dark hollows between, and each bush of a hedge is silvery, dark or yellow-green
 by chance (`shrub()` in `plants.js`), in shares judged from the photograph of Par Beach. Hedges are clipped walls (`wall()`), dark on their flat sides and lit along the top, where the

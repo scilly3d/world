@@ -5,10 +5,12 @@
 //
 // It serves the world's small files (public/scenery) beside the page and puts them in the build, and says where the big ones are (../data, or the published copy).
 //   data: their address in a build. '/data/' is where they are on scilly3d.github.io; './' for a build that carries its own.
+// A page that fetches them from '/data/' also keeps them on the device between visits (src/store/).
 import { execSync } from 'node:child_process';
 import { cpSync, createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { keepBetweenVisits } from './src/store/build.js';
 
 const WORLD = import.meta.dirname, BESIDE = resolve(WORLD, '..'), HERE = join(BESIDE, 'data/public'), PUBLISHED = 'https://scilly3d.github.io/data/';
 const TYPES = { '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary' };
@@ -42,6 +44,9 @@ export function scilly({ data = '/data/' } = {}) {
     configResolved(c) { out = resolve(c.root, c.build.outDir); root = c.root; },
     configureServer(s) { s.middlewares.use(...serve('/data', HERE, PUBLISHED)); if (root !== WORLD) s.middlewares.use(...serve('/scenery', join(WORLD, 'public/scenery'))); },
     configurePreviewServer(s) { s.middlewares.use(...serve('/data', HERE)); },
-    writeBundle() { if (root !== WORLD) cpSync(join(WORLD, 'public/scenery'), join(out, 'scenery'), { recursive: true, filter: (f) => basename(f) !== 'scans' }); },
+    writeBundle() {
+      if (root !== WORLD) cpSync(join(WORLD, 'public/scenery'), join(out, 'scenery'), { recursive: true, filter: (f) => basename(f) !== 'scans' });
+      if (root !== WORLD && data === '/data/') keepBetweenVisits(out);
+    },
   };
 }

@@ -21,7 +21,7 @@ export const KINDS = {
 };
 
 // Where each launch lies at home, as the middle of her with her bow to `bow` (degrees true of the compass, by the grid). sure: 'seen', she is in a photograph there; 'likely', a boat like
-// her is; 'told', the harbour is known but not the spot; 'guess', only the island is known.
+// her is; 'told', the harbour is known but not the spot; 'guess', only the island is known. dries: she lies where the tide leaves her, upright on her legs, and does not swing.
 const mary = (x, z, sure) => ({ at: 'mary', x, z, bow: 209, sure });
 export const HOMES = {
   'sea-king': [{ ...mary(505, -942.7, 'seen'), from: 1998 }, { ...mary(505, -942.7, 'guess'), to: 1997 }], 'guiding-star': [mary(336.5, -949.1, 'likely')], seahorse: [mary(475.5, -958.7, 'likely')], 'golden-spray': [mary(384, -1003.4, 'likely')],
@@ -29,7 +29,7 @@ export const HOMES = {
   meridian: [mary(479, -990, 'guess')], osprey: [mary(509, -977, 'guess')], britannia: [{ ...mary(494, -906, 'likely'), from: 1998 }, { ...mary(494, -906, 'guess'), to: 1997 }], surprise: [mary(362, -978, 'guess')],
   calypso: [mary(375.2, -937.6, 'guess')], seaquest: [mary(403, -936, 'guess')], 'swordfish-ii': [mary(421, -940, 'guess')], 'lily-of-laguna': [mary(430.2, -913.2, 'guess')], 'southern-queen': [mary(509, -977, 'guess')],
   'kingsley-ii': [mary(403, -936, 'guess')], buccaneer: [mary(375.2, -937.6, 'guess')], 'black-swan': [mary(444.7, -932, 'guess')], nemo: [mary(444.7, -932, 'guess')], gondolier: [mary(479, -990, 'guess')],
-  pegasus: [mary(352, -925, 'told')], gallos: [mary(387.2, -919.9, 'guess')], 'green-ketch': [mary(440, -850, 'guess')],
+  pegasus: [mary(352, -925, 'told')], gallos: [mary(387.2, -919.9, 'guess')], 'green-ketch': [mary(440, -850, 'guess')], 'red-boat': [{ at: 'mary', x: 208.1, z: -701.5, bow: 264.5, sure: 'seen', dries: true }],
   karenza: [{ at: 'grimsby', x: -1322, z: -5290, bow: 200, sure: 'guess' }], sc169: [{ at: 'grimsby', x: -1352, z: -5300, bow: 200, sure: 'guess' }],
   voyager: [{ at: 'tean', x: 1338, z: -6150, bow: 209, sure: 'told' }], lightning: [{ at: 'tean', x: 1310, z: -6040, bow: 209, sure: 'told' }], commodore: [{ at: 'tean', x: 1330, z: -6112, bow: 209, sure: 'told' }], 'commodore-brown': [{ at: 'tean', x: 1330, z: -6112, bow: 209, sure: 'told' }],
   enterprise: [{ at: 'tean', x: 1322, z: -6076, bow: 209, sure: 'told', to: 2007 }, { at: 'agnes', x: -1530, z: 1360, bow: 240, sure: 'guess', from: 2008 }],

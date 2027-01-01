@@ -13,7 +13,8 @@ const NAMES = { twinotter: 'Skybus Twin Otter', islander: 'Skybus Islander', hel
 export function createAircraft(ctx, sea) {
   const group = new THREE.Group(); group.name = 'aircraft'; const asked = ctx.query?.get('air') ?? null, off = asked === 'off' || ctx.year < FIRST, fixed = /^\d\d?:\d\d$/.test(asked ?? '') ? AT(asked) : null;
   const pool = { twinotter: [], islander: [], helicopter: [] }, taken = new Map(); let plan = null, planned = null, from = null, said = null, clock = 0, last = null, shown = null, standing = [];
-  const craftFor = (key, kind) => { if (!taken.has(key)) { const c = pool[kind].pop() ?? new Craft(kind, ctx); c.fresh = true; if (!c.group.parent) group.add(c.group); taken.set(key, c); } return taken.get(key); };
+  const free = (key) => { const c = taken.get(key); c.hide(); pool[c.kind].push(c); taken.delete(key); };
+  const craftFor = (key, kind) => { if (taken.has(key) && taken.get(key).kind !== kind) free(key); if (!taken.has(key)) { const c = pool[kind].pop() ?? new Craft(kind, ctx); c.fresh = true; if (!c.group.parent) group.add(c.group); taken.set(key, c); } return taken.get(key); };
   const turned = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 
   // The day is worked out again when the day changes, or the wind comes to favour another runway or has gone well round. What is in the air then moves to where the new day has it.
@@ -30,7 +31,7 @@ export function createAircraft(ctx, sea) {
     for (const [i, f] of plan.flights.entries()) { const pose = f.at(clock); if (!pose || (shown && (f.kind === shown.kind && (pose !== f.parked || f.stand === shown.stand)))) continue; put(i, f.kind, f.reg, pose); }
     if (shown) put('shown', shown.kind, shown.reg, shown.pose(shown.t));
     ctx.env.aloft = standing.reduce((d, { c }) => Math.min(d, c.group.position.distanceTo(eye) - 14), Infinity); // 14 m: to her wing tip or the end of her tail, and a little over
-    for (const [key, c] of taken) if (!now.has(key)) { c.hide(); pool[c.kind].push(c); taken.delete(key); }
+    for (const key of [...taken.keys()]) if (!now.has(key)) free(key);
   };
 
   // One flight to watch, whatever the hour: her last kilometres in, a short stop, and out again. While it is shown no other of its kind moves. kind: 'twinotter' or 'helicopter'; null ends it.

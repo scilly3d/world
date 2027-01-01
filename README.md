@@ -38,6 +38,7 @@ import { createWorld } from '@scilly3d/world/src/app/world.js';
 | Folder | What | Read |
 |---|---|---|
 | `src/app/` | the world put together, light and air, the address, the address of the data | [conventions.md](docs/conventions.md) |
+| `src/store/` | keeps the files on the device between visits | [conventions.md](docs/conventions.md) |
 | `src/scilly/` | land, seabed, tide heights, sea marks, race courses | [scilly-map.md](docs/scilly-map.md) |
 | `src/scenery/` | buildings, quays, walls, plants, rocks, animals, birds, people | [scenery.md](docs/scenery.md), [building-kit.md](docs/building-kit.md) |
 | `src/sea/` | waves, sky, light, weather, live forecasts, what the water does to a hull | [sea.md](docs/sea.md) |

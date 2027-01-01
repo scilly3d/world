@@ -8,6 +8,7 @@ import { STREAKS_GLSL } from './streaks.js';
 import * as THREE from 'three';
 import { SKY_GLSL } from './sky.js';
 import { LEVELS, RIPPLE } from './gpu.js';
+import { seaTo } from './high.js';
 import { GROUND_AREA } from './areas.js';
 import { BEACH_GLSL } from './beach.js';
 
@@ -166,7 +167,9 @@ void main() {
   // of the bed is looked for again in one step: where the bent ray has got to when it has gone as far across as the straight one did. The two agree, so nothing
   // shows where one takes over from the other (a hard change at 90 m once drew a line across the sea).
   float bent = (1.0 - smoothstep(55.0, 90.0, here)) * (1.0 - smoothstep(8.0, 16.0, cameraPosition.y - uTide));
-  if (bent < 1.0 && !deep) {
+  // Only where the coarsest window tells how deep the bed is: past its edge every shallow would pass for a hull. From 200 m up a hull is seen from above.
+  vec2 in_ = abs(B.xz - uWin[${LEVELS - 1}].xy) * uWin[${LEVELS - 1}].z;
+  if (bent < 1.0 && !deep && uAt.z < 1.0 && max(in_.x, in_.y) < 0.48) {
     float stands = win(uShape, B.xz, max(lv, reach(B.xz))).w, clear = 0.35 + stands * 0.1;
     if (stands - down > clear) {
       vec3 L = refract(-V, normalize(vec3(-s.x, 1.0, -s.y)), 0.75), a = (uView * vec4(vP, 1.0)).xyz; float t = length(B.xz - vP.xz) / max(length(L.xz), 0.02);
@@ -397,7 +400,7 @@ export class Surface {
     const near = Math.max(1.5, h * 0.8);
     // Widen for the look down: near the eye's feet the view takes in more bearings.
     const wide = steep ? Math.PI : Math.min(Math.PI, Math.atan(Math.tan(half) / Math.max(0.05, Math.cos(Math.abs(pitch) + v))) + 0.12);
-    u.uFan.value.set(Math.atan2(d.x, d.z), wide, near, Math.log(34000 / near + 1));
+    u.uFan.value.set(Math.atan2(d.x, d.z), wide, near, Math.log(seaTo(h) / near + 1));
     u.uProj.value.copy(camera.projectionMatrix); u.uProjInv.value.copy(camera.projectionMatrixInverse); u.uView.value.copy(camera.matrixWorldInverse);
   }
 }

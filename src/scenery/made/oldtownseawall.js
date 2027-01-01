@@ -72,6 +72,6 @@ function boulders(m) {
 
 // What they stand on, for the grass to keep off: along each stretch, from the road's edge over the wall.
 export const WALL_GROUND = [[ROAD, -0.8, 1.1], [BAY, -0.5, 0.9], [GREEN, 0, 0.35], [ACROSS, 0.7, 1.0]].flatMap(([line, o, b]) => line.slice(1).map((q, i) => { const { f, long } = between(line[i], q), [x, , z] = f.at(long / 2, o, 0); return { x, z, u: f.t, a: long / 2, b }; }));
-export const OLD_TOWN_SEA_WALL = [1346, -213.2], OLD_TOWN_WEST_WALL = [1157, -93];
+export const OLD_TOWN_SEA_WALL = [1313.5, -184], OLD_TOWN_WEST_WALL = [1157, -93];
 export const oldTownSeaWall = (mesh, level, b, Make = Maker) => { const m = new Make(mesh, level); road(m); verge(m); stone(m, BAY, 11); stone(m, GREEN, 17, false); corner(m); };
 export const oldTownWestWall = (mesh, level, b, Make = Maker) => { const m = new Make(mesh, level); across(m); boulders(m); };

@@ -314,7 +314,7 @@ Porthcressa promenade wall, wooden steps to the beach, a run of pastel cottages 
 ## How the built things are drawn
 
 `stream.js` keeps the whole of Scilly in squares of 1 km at the far level, and swaps each for its 250 m squares when a metre there is more than about a pixel
-(from 700 m to 6 km, by the screen's height and the lens): at the light level, which leaves out what is narrower than 25 cm and draws a garden as lumps of colour, then at the plain one where 25 cm is more than a pixel. A worker builds them (`squares-worker.js`), so the frame never waits. Field walls come within 2.2 km.
+(from 700 m to 6 km, by the screen's height and the lens): at the light level, which leaves out what is narrower than 25 cm and draws a garden as lumps of colour, then at the plain one where 25 cm is more than a pixel. A worker builds them (`squares-worker.js`), so the frame never waits. Field walls come within 2.2 km, and their stones nearer than that (below).
 Round the eye those give way to squares of 62.5 m, in detail where 10 cm is more than a pixel.
 `addBuilding(mesh, b, level)`: 0 has no dormers, chimneys or openings read off photographs, 1 has everything known, drawn flat, and 2 is the detail: windows and doors from
 `fronts.json` stand 12 cm in from the wall (**judged**, no photograph gives the depth). A new `ctx.year` rebuilds the lot and swaps it in whole.
@@ -503,6 +503,20 @@ not three.js's own can read them from `env.shade.lights`: `shadow.map.depthTextu
 `shadow.camera.right` for the half width. Phones get maps of half the size. Rowing past, they are drawn again about 20 times in 100 m, never two in a frame (it was 100 before 28 December 2026: leaves and boulders coming and going counted as a change). A phone has not been timed.
 What comes in late (a house in detail in place of its plain form) is in them within a second or two. A still taken sooner shows the plain form's shadows: thin dark lines
 over roofs where two houses meet, and dormers without shade. So `scenery.settle` has them drawn afresh for the next frame (`shade.again`).
+
+## Field walls close to (`src/scenery/fieldwalls.js`, `fieldstones.js`)
+
+The 87 km of field walls are laid stone by stone near the eye, where they were strips with a picture of stone on them.
+
+- **Measured:** the line, and the height where the survey saw the wall (the table at the top). **From photographs:** what they are made of. In the fields, rounded granite boulders 0.3 to 0.8 m long laid dry in two to five uneven courses, the joints
+  dark and open, big ones along the top and no line level (P952, P745, P820, P513); a wall under 0.8 m is one stone thick (P745, P797). Beside houses, flatter and squarer stones laid closer (P834, P1816, P828). Grey, under
+  pale grey-green lichen, the granite's white crystals showing (P952). **Made up:** which stone lies where; and by rule, that a wall counts as beside houses when half its posts are within some 15 m of a building's corner.
+- `layStones` always puts the next stone in the lowest gap, so that each rests on those below; the wall's own start is its seed, so it is the same each time. `squares-worker.js` lays them by squares of 62.5 m.
+- Each is one of the shore's blocks (`form()` in `stones.js`) at 16 bytes, shaped on the graphics card, so nothing is fetched or built again for another level of detail. A square's stones are sorted by quarters of quarters: near by, pieces of 8 m have a level of their
+  own; further off the whole square is one thing to draw.
+- The strip of `walls.js` is always there. Out to `uWalls` metres (75 at most on a phone, 260 on a strong machine) it draws in behind the stones and darkens, and is what shows between them; about that distance they grow out of it, so nothing pops.
+- `stoneshape.js` makes the same stones as plain triangles for programs that cannot run the shaders.
+- Walls drawn by their own files (`made/`, `close.js`) and kinds 1 and 2 of `walls.json` are not touched by this.
 
 ## Rock close to
 

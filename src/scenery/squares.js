@@ -4,6 +4,7 @@ import { DataUtils } from 'three/src/extras/DataUtils.js';
 import { addBuilding, unpack } from './buildings.js';
 import { addLandmarks, addNearLandmarks } from './landmarks.js';
 import { Mesh } from './mesh.js';
+import { FieldWalls } from './fieldwalls.js';
 import { addQuays, quaysOf } from './quays.js';
 import { setGarden } from './season.js';
 import { addWall } from './walls.js';
@@ -25,7 +26,15 @@ export class Squares {
     this.faced = walls.walls.filter((w) => w[0] >= 1);
     for (const side of [CLOSE, NEAR, WIDE]) this.rows[side] = sort(buildings.buildings, side, corner);
     this.fields = sort(walls.walls.filter((w) => w[0] === 0), WIDE, post);
+    this.stones = new FieldWalls([...this.fields.values()].flat(), (x, z) => this.beside(x, z));
     this.set = {};
+  }
+
+  // Whether a building's corner is within some 15 m: a wall there is a garden's or a yard's.
+  beside(x, z) {
+    this.corners ??= new Set(this.all.map((r) => keyOf((r[3] + r[11][0]) / 10, (r[4] + r[11][1]) / 10, 10)));
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (this.corners.has(keyOf(x + i * 10, z + j * 10, 10))) return true;
+    return false;
   }
 
   // Landmarks, quays and faced walls: few, and the same at every level but for the landmarks made by hand (addNearLandmarks).
@@ -43,15 +52,16 @@ export class Squares {
   keys(year, season = '') {
     setGarden(season);
     const on = (side) => [...new Set([...this.special(side, year, season).keys(), ...[...this.rows[side]].filter(([, rows]) => rows.some((r) => stands(r, year))).map(([k]) => k)])];
-    return { built: { [CLOSE]: on(CLOSE), [NEAR]: on(NEAR), [WIDE]: on(WIDE) }, field: [...this.fields.keys()] };
+    return { built: { [CLOSE]: on(CLOSE), [NEAR]: on(NEAR), [WIDE]: on(WIDE) }, field: [...this.fields.keys()], stones: this.stones.keys() };
   }
 
   // Every window of a year (windows.js), for the light out of them.
   windows(year) { return windowsOf(this.all, year); }
 
-  // kind 'built' or 'field'
+  // kind 'built', 'field' or 'stones' (the field walls' own stones: fieldwalls.js)
   // season: what flowers in the gardens (season.js, gardenState), '' as modelled.
   build({ kind, key, side, level, year, season = '' }) {
+    if (kind === 'stones') return this.stones.build(key);
     setGarden(season);
     const m = new Mesh(LEAST[level]); m.bare = true; // the washing is hung out elsewhere, on washing days (washing.js)
     if (kind === 'field') for (const w of this.fields.get(key) ?? []) addWall(m, w);
@@ -101,4 +111,4 @@ export function pack(m) {
   }
   return { middle, scale, tops: n ? [lo[1], hi[1]] : null, radius: Math.sqrt(radius), position, normal, color, face, uv: new Float32Array(m.uv), kind: new Uint8Array(m.kind), index: n > 65535 ? new Uint32Array(m.index) : new Uint16Array(m.index) };
 }
-export const buffers = (a) => ['position', 'normal', 'color', 'face', 'uv', 'kind', 'index'].map((k) => a[k].buffer);
+export const buffers = (a) => ['position', 'normal', 'color', 'face', 'uv', 'kind', 'index', 'at', 'look'].filter((k) => a[k]).map((k) => a[k].buffer);

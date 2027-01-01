@@ -18,6 +18,7 @@ export function makeEnv(scene) {
     uNight: { value: 0 }, // 0 by day to 1 by night, as lamps are lit: by the sun's height alone, whichever of sun and moon uSunDir points to
     uDark: { value: 0 }, // 0 to 1 as the eye loses its colours, later than lamps are lit
     uLit: { value: new THREE.Vector4() }, // lit windows: x the share of them, y how bright, z night (app/lamps.js)
+    uWalls: { value: 0 }, // m out to which field walls have their stones drawn (scenery/fieldstones.js)
     uTide: { value: 0 }, // m above mean sea level; the sea sets this and the next two
     uSurge: { value: null }, uSurgeAt: { value: [new THREE.Vector4(), new THREE.Vector4()] }, // how high the water stands on the rocks (src/sea/wash.js)
   };

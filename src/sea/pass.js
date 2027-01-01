@@ -5,6 +5,9 @@ const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const tri = new THREE.BufferGeometry();
 tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 
+// What is drawn outside the world's own scene. world.js has each of them made ready before the first frame (app/ahead.js).
+export const apart = [];
+
 export class Pass {
   constructor(fragmentShader, uniforms, extra = {}) {
     this.material = new THREE.ShaderMaterial({
@@ -16,7 +19,7 @@ export class Pass {
     this.scene = new THREE.Scene();
     const mesh = new THREE.Mesh(tri, this.material);
     mesh.frustumCulled = false;
-    this.scene.add(mesh);
+    this.scene.add(mesh); apart.push(mesh);
   }
   get uniforms() { return this.material.uniforms; }
   render(renderer, target, layer = 0) {

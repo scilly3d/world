@@ -25,6 +25,12 @@ export function workers(n, make = worker) {
   return { n, ask: (what) => all[turn++ % n].ask(what), get works() { return all.every((w) => w.works); } };
 }
 
+// The sorts of square there are, with nothing in them, to get the graphics card ready for the rest (app/ahead.js)
+export const blanks = (material) => [false, true].map((under) => {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(4), 4)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(4), 4, true));
+  if (under) g.setAttribute('under', new THREE.BufferAttribute(new Uint8Array(4), 4, true)); return Object.assign(new THREE.Mesh(g, material), { castShadow: true, receiveShadow: true });
+});
+
 export class CloseLand {
   // list: close.json. dir: where the files are. tall(): the picture's height in pixels.
   constructor({ list, dir, tall, group, finer = () => 1, maker = worker() }) {

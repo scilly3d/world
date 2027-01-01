@@ -144,6 +144,7 @@ const inRing = (ring, x, z) => ring.reduce((is, [a, b], i) => { const [c, d] = r
 
 export async function createBracken(ctx, heightAt, stands, stones, quays = []) {
   const pictures = await groundTextures(), shapes = { bracken: [clump(5, 11), clump(5, 5), clump(4, 1)], tussock: [tussock(46, 4, 0.006), tussock(26, 2, 0.016), tussock(12, 2, 0.045)] }, reach = { value: 0 }, stuff = material(ctx.env, pictures, reach);
+  ctx.ahead?.also(new THREE.Mesh(shapes.bracken[0], stuff));
   const group = new THREE.Group(), squares = new Map(), seen = new THREE.Vector3(Infinity), growing = new Growing(); let was = 0, left = []; group.name = 'grass'; // the photo (photo/capture.js) takes it as grass
   const make = function* (i, j) {
     const x = i * SIDE, z = j * SIDE, stand = yield* planting(x, z, { ...pictures, heightAt, stands, onRock: (x, z) => stones?.on(x, z) || onDeck(quays, x, z) }), n = (stand.bracken.place.length + stand.tussock.place.length) / 4; if (!n) return { n };

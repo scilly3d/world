@@ -36,7 +36,7 @@ export function createAnimals(ctx, heightAt) {
   const phone = globalThis.matchMedia?.('(pointer: coarse)').matches, still = query?.has('shot'), luck = still ? steady(7) : Math.random, kinds = {}, asked = {};
   const sites = [...HERDS.map((h, i) => ({ h, i, kind: h.kind, x: h.x + h.w, z: h.z + h.h, r: Math.hypot(h.w, h.h) })), ...SEALS.map((h, i) => ({ h, i: 100 + i, kind: 'seal', x: h.x, z: h.z, r: h.r }))];
   const room = { cow: 0, horse: 0, seal: 0 }; for (const s of sites) { s.first = room[s.kind]; room[s.kind] += s.kind === 'seal' ? s.h.spots.length + s.h.swim.length : s.h.n; }
-  const want = (name) => (asked[name] ??= createKind(name, room[name], env, { lite: phone }).then((k) => { kinds[name] = k; group.add(...k.levels); stands.add(k.stand); }, (e) => console.warn(`animals: no ${name}`, e)));
+  const want = (name) => (asked[name] ??= createKind(name, room[name], env, { lite: phone }).then(async (k) => { for (const l of k.levels) await ctx.ahead?.ready(l); kinds[name] = k; group.add(...k.levels); stands.add(k.stand); }, (e) => console.warn(`animals: no ${name}`, e)));
   let frame = 0, month = null, focus = null, stirs = 0; const eye = new THREE.Vector3(), way = new THREE.Vector3(), lists = {}, aim = new THREE.Vector3(), sight = new THREE.Matrix4(), view = new THREE.Frustum(), ball = new THREE.Sphere();
   const fill = (s, kind, level) => {
     const coats = steady(s.i * 31 + 5), coat = (i) => COATS[s.kind === 'seal' ? 'seal' : s.h.coat](i, coats); s.group = s.kind === 'seal' ? new Colony(s.h, kind, heightAt, luck, coat, level) : new Herd(s.h, kind, heightAt, luck, coat);

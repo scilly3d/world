@@ -60,8 +60,8 @@ export function makeShade(scene, env) {
   // three.js draws shadow maps only on the way to a picture: one of nothing, of just these.
   const paint = (renderer, list, first) => {
     things.children = [...list, painter]; painter.shadow.needsUpdate = true;
-    const old = renderer.getRenderTarget(), clear = renderer.clear; if (!first) renderer.clear = noClear;
-    try { renderer.setRenderTarget(nowhere); renderer.render(things, blind); } finally { renderer.clear = clear; renderer.setRenderTarget(old); }
+    const old = renderer.getRenderTarget(), clear = renderer.clear, layers = blind.layers.mask; if (!first) renderer.clear = noClear;
+    try { renderer.setRenderTarget(nowhere); renderer.render(things, blind); } finally { renderer.clear = clear; renderer.setRenderTarget(old); blind.layers.mask = layers; }
   };
   const aim = (shadow, { half, mid, dir }) => {
     lx.crossVectors(up, dir).normalize(); ly.crossVectors(dir, lx).normalize();
@@ -87,6 +87,7 @@ export function makeShade(scene, env) {
   const lone = new THREE.Layers(), shorten = (shadows) => {
     const draw = shadows.render.bind(shadows);
     shadows.render = (casters, into, camera) => {
+      if (into === things) { draw(casters, into, camera); camera.layers.mask = 0; return; } // the map is all that is wanted: what is never culled would be drawn into the picture too, with programs of its own for it
       if (into !== scene || !still || !shadows.autoUpdate) { draw(casters, into, camera); return; }
       near(); const all = scene.children; scene.children = [...all.filter((o) => !still.includes(o)), ...close.filter(there)];
       try { draw(casters, into, camera); } finally { scene.children = all; }

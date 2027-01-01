@@ -29,6 +29,7 @@ import { woolpackBattery } from './made/woolpackbattery.js';
 import { mountingBlockGarrison, garrisonCypress } from './made/mountingblock.js';
 import { RUNWAY_MARKINGS } from './made/runways.js';
 import { APRON_PAINT } from './made/apron.js';
+import { HIGHER_TOWN_QUAY, higherTownQuay } from './made/highertownquay.js';
 import { QUAY_SEA_WALL } from './made/quayseawall.js';
 import { GARRISON_WALLS } from './made/garrisonwalls.js';
 import { buzzaTowerNear } from './made/buzzatower.js';
@@ -43,6 +44,9 @@ import { VINEYARD, vineyard } from './made/vineyard.js';
 import { porthlooYard } from './made/porthlooterrace.js';
 import { addBuilding, COVERS, lin, WALLS } from './buildings.js';
 import { LAYER } from './textures.js';
+import { roundIslandLight } from './made/roundislandlight.js';
+import { bishopRock } from './made/bishoprock.js';
+import { peninnisLight } from './made/peninnis.js';
 import { halangyMast } from './made/halangymast.js';
 import { porthmellonBank } from './made/porthmellonbank.js';
 import { busShelterRoad } from './made/busshelterroad.js';
@@ -103,11 +107,6 @@ function rail(m, x, z, r, y, look, n = 16, high = 1.05) {
     m.bar(p, up(p, high), 0.03, look, 3);
     for (const h of [high, high / 2]) m.bar(up(p, h), up(q, h), 0.025, look, 3);
   });
-}
-// Lantern bars that cross in diamonds.
-function diamonds(m, x, z, r, y0, y1, n, look, thick = 0.05, tiers = 1) {
-  const P = (t, y) => [x + r * Math.cos(t), y, z + r * Math.sin(t)], step = (y1 - y0) / tiers;
-  for (let k = 0; k < tiers; k++) round(n, (t, e) => { const y = y0 + k * step; m.bar(P(t, y), P(e, y + step), thick, look, 3); m.bar(P(e, y), P(t, y + step), thick, look, 3); });
 }
 // A window on a round wall.
 function pane(m, x, z, r, t, y, w, h, frame = WHITE) {
@@ -170,30 +169,6 @@ function daymarkRuin(m) {
 
 function smallRuin(m) { ragged(m, [[4228.9, -6048.4, 42.5], [4231.1, -6049.8, 42.5]], [[1.5, 1.2, 1.2]]); ragged(m, [[4231.9, -6050.3, 42.5], [4233.9, -6051.5, 42.5], [4235.4, -6052.4, 42.4]], [[1.2, 1.3], [0.8, 1.1]]); }
 
-function bishopRock(m, year) {
-  const x = -9293.6, z = 3558.1, stone = paint(0xbdb6a6, LAYER.ashlar), wet = paint(0x5d5a50, LAYER.ashlar);
-  lathe(m, x, z, [[[9.5, -4]], [[7.6, 0.8], paint(0x6a5f50, LAYER.concrete)], [[6.45, 1.2], wet]], 14); // the rock's top, under the drum
-  lathe(m, x, z, [[[6.45, 0]], [[6.45, 6.4], wet], [[6.45, 9.6], stone], [[5.05, 9.7], stone], [[4.45, 15], stone], [[3.85, 22], stone], [[3.4, 30], stone], [[3.15, 38], stone], [[3.1, 41.6], stone], [[3.75, 42.4], stone], [[3.75, 43], stone]], 32);
-  for (const [t, y] of [[0.4, 14.5], [0.9, 19], [0.4, 23.5], [0.9, 28], [0.4, 32.5], [0.9, 37]]) for (const s of [0, Math.PI]) pane(m, x, z, 4.45 - (y - 14.5) * 0.058, t + s, y, 0.6, 1.1, stone);
-  rail(m, x, z, 3.6, 43, WHITE, 18);
-  lathe(m, x, z, [[[2.3, 43]], [[2.3, 44.4], WHITE], [[2.15, 44.4], WHITE], [[2.15, 48.4], GLASS], [[2.35, 48.5], WHITE], [[1.5, 49.5], WHITE], [[0.35, 49.9], WHITE], [[0.3, 50.3], WHITE]], 20);
-  if (year < HELIDECK) return;
-  diamonds(m, x, z, 3.35, 43, 50.4, 14, WHITE, 0.09, 3);
-  round(14, (t) => { m.bar([x + 3.35 * Math.cos(t), 50.4, z + 3.35 * Math.sin(t)], [x + 5.9 * Math.cos(t), 51.2, z + 5.9 * Math.sin(t)], 0.07, WHITE, 3); });
-  lathe(m, x, z, [[[3.3, 50.35]], [[4.7, 50.7], STEEL], [[4.7, 50.95], STEEL]], 24);
-  round(28, (t, k) => m.bar([x + 5.9 * Math.cos(t), 51.2, z + 5.9 * Math.sin(t)], [x + 5.9 * Math.cos(k), 51.2, z + 5.9 * Math.sin(k)], 0.05, WHITE, 3));
-}
-const HELIDECK = 1976; // docs/scenery.md
-
-function roundIsland(m) {
-  const x = 183.4, z = -7718.6;
-  lathe(m, x, z, [[[3.35, 38]], [[3.35, 41], WHITE], [[3.1, 41.2], WHITE], [[2.75, 52.4], WHITE], [[3.05, 52.8], WHITE], [[3.05, 53.2], WHITE], [[3.35, 53.5], WHITE], [[3.35, 53.8], WHITE]], 28);
-  rail(m, x, z, 3.25, 53.8, WHITE, 18);
-  lathe(m, x, z, [[[2.15, 53.8]], [[2.15, 55.3], WHITE], [[1.95, 55.3], WHITE], [[1.95, 59.6], GLASS], [[2.2, 59.7], WHITE], [[1.5, 60.8], WHITE], [[0.5, 61.4], WHITE], [[0.5, 61.9], WHITE], [[0.1, 62.4], WHITE]], 20);
-  diamonds(m, x, z, 2, 55.3, 59.6, 12, WHITE, 0.05, 2);
-  for (const t of [Math.PI / 2, -Math.PI / 2]) for (const y of [44, 49.5]) pane(m, x, z, 3.05 - (y - 41) * 0.03, t, y, 0.75, 1.1);
-}
-
 function stAgnesLight(m) { // from far off; near to it stands made/agneslight.js, of the same sizes
   const x = -1979.94, z = 1798.13;
   lathe(m, x, z, [[[4.3, 26.5]], [[4.18, 29.5], WHITE], [[4.0, 33.1], WHITE], [[3.79, 37.6], WHITE], [[3.42, 42.05], WHITE], [[3.85, 42.45], WHITE], [[3.85, 42.75], WHITE]], 32);
@@ -201,16 +176,6 @@ function stAgnesLight(m) { // from far off; near to it stands made/agneslight.js
   lathe(m, x, z, [[[2.07, 42.7]], [[2.07, 43.25], WHITE], [[2.0, 43.25], WHITE], [[2.0, 45.9], GLASS], [[2.24, 45.95], WHITE], [[1.8, 46.5], WHITE], [[1.12, 47], WHITE], [[1.1, 47.7], WHITE], [[0.7, 47.95], WHITE], [[0.1, 48.05], WHITE]], 24);
   round(16, (t) => m.bar([x + 2.07 * Math.cos(t), 43.2, z + 2.07 * Math.sin(t)], [x + 2.07 * Math.cos(t), 45.95, z + 2.07 * Math.sin(t)], 0.04, WHITE, 3));
   for (const [d, y, w, h] of [[50, 39.9, 0.65, 0.9], [32, 36.85, 0.68, 1], [17, 33.6, 1, 0.7], [146, 39.9, 0.65, 0.9], [140, 36.85, 0.68, 1], [156, 33.6, 1, 0.7], [228, 33.6, 1, 0.7]]) pane(m, x, z, y > 38 ? 3.55 : y > 35 ? 3.84 : 4.0, (d * Math.PI) / 180, y, w, h);
-}
-
-function peninnis(m) { // 1911; an iron frame with the white tank high in it
-  const x = 1106, z = 628.6, y = 24.8;
-  lattice(m, { x, z, a: 0.5, y0: y - 0.5, y1: y + 6.6, w0: 3.5, w1: 2.6, bays: 2, r: 0.11, look: BLACK });
-  lathe(m, x, z, [[[0.45, y - 0.5]], [[0.45, y + 6.4], BLACK]], 10);
-  lathe(m, x, z, [[[1.75, y + 6.3]], [[1.75, y + 6.6], BLACK], [[1.5, y + 6.6], WHITE], [[1.3, y + 9.6], WHITE], [[1.9, y + 9.8], WHITE], [[1.9, y + 9.95], WHITE]], 20);
-  rail(m, x, z, 1.85, y + 9.95, WHITE, 12, 0.95);
-  lathe(m, x, z, [[[1.15, y + 9.9]], [[1.15, y + 12.6], WHITE], [[1.1, y + 12.6], WHITE], [[1.1, y + 14.1], GLASS], [[1.3, y + 14.15], BLACK], [[1.05, y + 14.8], BLACK], [[0.4, y + 15.1], BLACK], [[0.35, y + 15.5], BLACK]], 18);
-  hall(m, { a: -0.506, u: [659.1, 663.4], v: [1072.6, 1082.4], foot: 24.5, eave: 28.35, roof: 0, wall: 'render', cover: 'felt', open: 2 });
 }
 
 // ---- Castles and towers --------------------------------------------------------------------------------------------
@@ -309,10 +274,10 @@ export const LANDMARKS = [
   { name: 'Trig pillar by the Daymark', from: 1936, at: [4192, -6087], make: trigPillar, near: DAYMARK.pillar },
   { name: 'Ruin by the Daymark', from: 0, at: [4216, -6078], make: daymarkRuin, near: DAYMARK.ruin },
   { name: 'Smaller ruin by the Daymark', from: 0, at: [4232, -6050], make: smallRuin, near: DAYMARK.secondRuin },
-  { name: 'Bishop Rock Lighthouse', from: 1887, at: [-9294, 3558], make: bishopRock },
-  { name: 'Round Island Lighthouse', from: 1887, at: [183, -7718], make: roundIsland },
+  { name: 'Bishop Rock Lighthouse', from: 1887, at: [-9294, 3558], make: (m, year) => bishopRock(m, 0, null, undefined, year), near: bishopRock },
+  { name: 'Round Island Lighthouse', from: 1887, at: [183, -7718], make: (m) => roundIslandLight(m, 0), near: roundIslandLight },
   { name: 'St Agnes Lighthouse', from: 1680, at: [-1980, 1798], make: stAgnesLight, near: MADE_LIGHT },
-  { name: 'Peninnis Lighthouse', from: 1911, at: [1106, 628], make: peninnis },
+  { name: 'Peninnis Lighthouse', from: 1911, at: [1106, 628], make: (m) => peninnisLight(m, 0), near: peninnisLight },
   { name: 'Star Castle', from: 1593, at: [-81, -642], make: (m) => MADE_STAR(m, 0.5, null, Maker), near: MADE_STAR },
   { name: 'Old Blockhouse', from: 1552, at: [-266, -5466], make: (m) => oldBlockhouse(m, 0.5, null, Maker), near: oldBlockhouse },
   { name: 'Ruined house, Samson', from: 1855, at: [-2343, -2597], make: (m) => samsonRuin(m, 0.5, null, Maker), near: samsonRuin },
@@ -322,6 +287,7 @@ export const LANDMARKS = [
   ...[...RUNWAY_MARKINGS, ...APRON_PAINT].map(([name, at, near]) => ({ name, from: 1939, at, make: (m) => near(m, 0.5, null, Maker), near })), // St Mary's Airport
   ...GARRISON_WALLS.map(([name, at, near]) => ({ name, from: 1746, at, make: (m) => near(m, 0.5, null, Maker), near })),
   ...QUAY_SEA_WALL.map(([name, at, near]) => ({ name, from: 0, at, make: (m, year) => near(m, 0.5, null, Maker, year), near })),
+  { name: 'Higher Town Quay', from: 2008, at: HIGHER_TOWN_QUAY, make: (m) => higherTownQuay(m, 0.5, null, Maker), near: higherTownQuay },
   { name: 'Garrison Tower', from: 0, at: [-197, -334], make: (m) => garrisonTowerNear(m, 0, null, Maker), near: garrisonTowerNear },
   { name: 'Mounting block on the Garrison road', from: 0, at: [74, -569], make: (m) => mountingBlockGarrison(m, 0.5, null, Maker), near: mountingBlockGarrison },
   { name: 'Great cypress on the Garrison road', from: 0, at: [70, -555], make: (m) => garrisonCypress(m, 0.5, null, Maker), near: garrisonCypress },

@@ -212,8 +212,8 @@ const STOOD = [
   { name: 'bagtrailer', x: 1455.2, z: -6182.4, turn: 0.342, y: 2.956, rise: 0.096, lean: -0.027, pale: 0.3, since: 1987 },
   { name: 'bags', x: 1455.2, z: -6182.4, turn: 0.342, y: 2.956, rise: 0.096, lean: -0.027, pale: 0.3, since: 1987 },
   // The campsite's Fordson Super Dexta with her trailer full of campers' bags, on Higher Town Quay as in a photograph of 2011, heading for the campsite. Just where on the quay is judged.
-  { name: 'dexta', x: 3058, z: -5138.3, turn: 2.805, y: 3.451, rise: 0.0434, lean: 0 },
-  ...['dextacart', 'dextabags'].map((name) => ({ name, x: 3061.342, z: -5139.022, turn: 2.929, y: 3.296, rise: 0.041, lean: 0 })),
+  { name: 'dexta', x: 3058, z: -5138.3, turn: 2.805, y: 3.449, rise: 0.0434, lean: 0 },
+  ...['dextacart', 'dextabags'].map((name) => ({ name, x: 3061.342, z: -5139.022, turn: 2.929, y: 3.293, rise: 0.041, lean: 0 })),
   // The Kawasaki Mule ambulances of 2026, one to each off island, outside the emergency station it is kept at: St Martin's, St Agnes, Tresco, Bryher (docs/mule.md). Just where each
   // stands in its yard, and which way it faces, is judged.
   ...[[2779.2, -5735.8, 2.786, 29.252, -0.017, 0.010], [-1857, 1780.2, 0.384, 14.819, 0.041, 0.026], [-1082, -5310.95, 2.239, 5.824, -0.014, 0.008], [-2116.9, -4965.3, -1.5708, 19.297, -0.040, -0.036]].map(([x, z, turn, y, rise, lean]) => ({ name: 'mule', x, z, turn, y, rise, lean, since: 2026 })),
@@ -230,8 +230,8 @@ const MOVES = [
   ['trailer', 2997.4, [{ x: 3007, z: -5268.6, turn: -1.5 }, { x: 3032.4, z: -5269.6, turn: -1.2 }]], // by the Par Beach sheds: behind the blue boat, or past the big shed
   ['trailer', 3030.61, [{ x: 3040, z: -5316.5, turn: -0.3 }]], // the cricket field: pulled out from the row of boats
   ['trailer', 1960.1, [{ x: 1955, z: -6041.5, turn: 0.3 }]], // St Martin's campsite: further up the lower field
-  ['dexta', 3058, [{ x: 3070.6, z: -5142.3, turn: 2.72, y: 2.893, rise: 0.0427 }, { x: 3047.8, z: -5132.6, turn: 2.62, y: 3.949, rise: 0.0426 }]], // further out on Higher Town Quay, or nearer its root, her trailer behind her as in the photograph
-  ...['dextacart', 'dextabags'].map((name) => [name, 3061.342, [{ x: 3073.869, z: -5143.303, turn: 2.844, y: 2.736, rise: 0.0421 }, { x: 3050.952, z: -5133.924, turn: 2.744, y: 3.79, rise: 0.0426 }], 'dexta']),
+  ['dexta', 3058, [{ x: 3070.6, z: -5142.3, turn: 2.72, y: 2.845, rise: 0.0427 }, { x: 3047.8, z: -5132.6, turn: 2.62, y: 3.971, rise: 0.0426 }]], // further out on Higher Town Quay, or nearer its root, her trailer behind her as in the photograph
+  ...['dextacart', 'dextabags'].map((name) => [name, 3061.342, [{ x: 3073.869, z: -5143.303, turn: 2.844, y: 2.689, rise: 0.0421 }, { x: 3050.952, z: -5133.924, turn: 2.744, y: 3.816, rise: 0.0426 }], 'dexta']),
 ];
 // Which of `n` places a thing stands in on a day, 'YYYY-MM-DD'.
 export function spotOn(what, n, date) { if (!date) return 0; const k = Math.round(Date.parse(`${date}T00:00Z`) / 864e5) % 9973, s = Math.sin(k * 12.9898 + [...what].reduce((a, c) => a * 3.1 + c.charCodeAt(0), 1) % 977) * 43758.5453; return Math.floor((s - Math.floor(s)) * n); }
@@ -363,7 +363,7 @@ export async function createClose(ctx, heightAt) {
     for (const t of things) {
       const d = Math.hypot(camera.position.x - t.x, camera.position.y - t.matrix.elements[13], camera.position.z - t.z), here = (ctx.year ?? 9999) >= (t.since ?? 0) && (!t.spot || spotOn(t.spot[0], t.spot[1], date) === t.spot[2]);
       const want = !here || finer < LEAST ? null : finer >= FINE ? (d < REACH * finer ? 'full' : null) : d < ((t.size && t.dye === undefined) || t.tint !== undefined ? BY : MIDDLE) * finer ? 'mid' : null;
-      if (want && !t[want]) waits.push(t.asked[want] ??= load(want === 'full' ? t.name : `${t.name}-mid`).then((s) => { t[want] = place(s, t.matrix, t); t[want].visible = false; }, (e) => { console.warn(`${t.name}: the ${want} model did not load`, e); }));
+      if (want && !t[want]) waits.push(t.asked[want] ??= load(want === 'full' ? t.name : `${t.name}-mid`).then(async (s) => { const o = place(s, t.matrix, t); o.visible = false; await ctx.ahead?.ready(o); t[want] = o; }, (e) => { console.warn(`${t.name}: the ${want} model did not load`, e); }));
       const show = want && t[want] ? want : null;
       for (const k of ['mid', 'full']) if (t[k]) t[k].visible = k === show;
       t.lite.visible = here && d < (t.size && t.dye === undefined ? SMALL : SEEN) && !show;

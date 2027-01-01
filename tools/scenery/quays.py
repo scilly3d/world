@@ -68,8 +68,11 @@ def st_marys(head, piles, drawn, **more):
 QUAYS = [
     st_marys(old_head, [16, 17], [], to=2015),
     st_marys(new_head, [16], range(17, 23), since=2015),
+    # Since the works of 2006 to 2008 (P711, P844, P868): drawn by made/highertownquay.js, so this is only where its deck lies, for the ground, the plants and the birds.
+    dict(name="Higher Town Quay", walls="concrete", made=True, since=2008, ring=[(3046.0, -5140.3), (3085.95, -5152.61), (3090.3, -5138.5), (3088.3, -5137.9), (3086.2, -5144.7), (3084.25, -5143.6), (3062.0, -5128.4), (3059.3, -5125.95), (3054.2, -5125.1), (3050.3, -5124.1), (3044.3, -5123.0), (3041.0, -5122.9), (3035.0, -5123.5), (3035.3, -5136.9), (3039.6, -5138.3)],
+         deck=[3.95, 2.04, -1.0, -1.0, 2.13, 2.23, 3.41, 3.56, 3.79, 3.98, 4.25, 4.4, 4.57, 4.46, 4.25]),
     dict(name="Higher Town Quay", walls="concrete", ring=[(3041, -5138.5), (3084.5, -5152), (3088, -5146), (3080, -5141.5), (3062, -5128), (3049, -5124.5), (3036, -5126.5)],
-         parapet=[1], piles=[2, 3]),
+         parapet=[1], piles=[2, 3], to=2008),
     # Straight-edged and ribbed, as two photographs show it (P859, P863); its line, slope and length are the laser survey's, and its width between that and the photographs'.
     # clear: how much lower the tide's weed and stain lie on it than on other quays. ribs: from and to along it, m between grooves, and where the ribs change their slant. across: its two edges are joined point by point, so that nothing creases it.
     dict(name="Lower Town Quay", walls="concrete", deck=[2.98, 2.73, 2.11, 1.5, 0.86, 0.14, -0.6, -0.92, -0.93, -1.0, -1.0, -0.93, -0.92, -0.6, 0.14, 0.86, 1.5, 2.11, 2.73, 2.98], colour=0xc9c1b2, clear=2.0, ribs=dict(along=[1456, -6181.8, 1390, -6210], apart=0.17, turn=42.5, slant=[18, -12.7]),

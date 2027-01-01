@@ -79,7 +79,7 @@ test('a landmark made by hand stands where its far shape does, in few triangles 
 
 test('years leave out what was not there', () => {
   assert.ok(made('Bishop Rock Lighthouse', 1970).index.length < made('Bishop Rock Lighthouse', 1980).index.length);
-  const count = (year) => { const cells = meshCells(); addLandmarks(cells, year); let n = 0; for (const m of cells.all()) n += m.index.length; return n; };
+  const count = (year) => { const cells = meshCells(); addLandmarks(cells, year); let n = 0; for (const m of cells.all()) n += m.index.length; const near = new Mesh(LEAST[0.5]); addNearLandmarks(near, year, 0.5, () => true); return n + near.index.length; };
   assert.ok(count(1900) < count(1920) && count(1920) < count(1975));
 });
 
@@ -125,7 +125,7 @@ test('quays stand, reach the Scillonian, and take the place of the land', async 
 
 test('a quay whose deck slopes down to the beach has no gap between its deck and its walls', () => {
   const quays = JSON.parse(readFileSync(new URL('../public/scenery/quays.json', import.meta.url)));
-  for (const q of quaysOf(quays, 2026).filter((q) => q.ring[0].length > 2 && Math.min(...q.ring.map((p) => p[2])) < 1)) {
+  for (const q of quaysOf(quays, 2026).filter((q) => !q.made && q.ring[0].length > 2 && Math.min(...q.ring.map((p) => p[2])) < 1)) {
     const cells = meshCells(); addQuays(cells, [q], 2026);
     const faces = []; for (const m of cells.all()) for (let i = 0; i < m.index.length; i += 3) faces.push([0, 1, 2].map((j) => m.position.slice(m.index[i + j] * 3, m.index[i + j] * 3 + 3)));
     const area = q.ring.reduce((s, a, i) => { const b = q.ring[(i + 1) % q.ring.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
@@ -273,4 +273,13 @@ test('what stands on a hill is as near to the eye beside it as by the shore', ()
   assert.ok(Math.abs(gap({ ...at, up: { tops: [44, 60] } }, eye) - 10) < 1e-9); // not built yet: the square it is in knows
   const daymark = new Squares({ buildings: { buildings: [] }, quays: { quays: [] }, walls: { walls: [] } }).build({ kind: 'built', key: '67,-98', side: 62.5, level: 1, year: 2026 });
   assert.ok(daymark.tops[0] > 40 && Math.abs(daymark.tops[1] - 60.1) < 0.2, `${daymark.tops}`);
+});
+
+test('nothing stands over the steps let into Higher Town Quay', () => {
+  const l = LANDMARKS.find((k) => k.name === 'Higher Town Quay'), t = [-0.95554, 0.29485], n = [-0.29485, -0.95554];
+  for (const level of [1, 3]) { const m = new Mesh(); l.near(m, level);
+    for (let i = 0; i < m.index.length; i += 3) { // where each triangle standing just behind the face crosses the middle of the steps
+      const p = [0, 1, 2].map((j) => { const k = m.index[i + j] * 3, x = m.position[k] - 3085.95, z = m.position[k + 2] + 5152.61; return [x * t[0] + z * t[1], x * n[0] + z * n[1], m.position[k + 1]]; }); if (p.some((q) => q[1] < -0.06 || q[1] > 0.05)) continue;
+      const ys = p.flatMap((a, j) => { const b = p[(j + 1) % 3], s = (6 - a[0]) / (b[0] - a[0]); return s >= 0 && s <= 1 ? [a[2] + (b[2] - a[2]) * s] : []; }); for (const y of ys) assert.ok(y < 0.2, `level ${level}: ${y.toFixed(2)} m over the sixth metre of the steps`);
+    } }
 });

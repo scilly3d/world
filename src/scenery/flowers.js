@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { greenery } from '../app/air.js';
 import { WIND, windUniforms } from '../app/wind.js';
+import { onDeck } from './bracken.js';
 import { standNear } from './close.js';
 import { Growing } from './growing.js';
 import { ROW, SEASON_GLSL, STRIDE, codes, fieldCode, salty, season, wayOf } from './flowerland.js';
@@ -124,14 +125,15 @@ function material(env, kind, reach) {
   return m;
 }
 
-export async function createFlowers(ctx, heightAt, stands, stones) {
+export async function createFlowers(ctx, heightAt, stands, stones, quays = []) {
   const pictures = await groundTextures(), group = new THREE.Group(), squares = new Map(), seen = new THREE.Vector3(Infinity), chosen = { finer: 0, p: new THREE.Vector3(), what: '' }; group.name = 'grass'; // the photo (photo/capture.js) takes it as grass
   const sorts = Object.fromEntries([['narcissus', narcissus], ['thrift', cushion]].map(([k, make]) => { const reach = { value: 0 }; return [k, { shapes: [0, 1, 2].map(make), reach, stuff: material(ctx.env, k, reach) }]; }));
+  for (const { shapes, stuff } of Object.values(sorts)) ctx.ahead?.also(new THREE.Mesh(shapes[0], stuff));
   let was = 0, left = [], fresh = true;
   const any = (x, z) => { for (let j = 2; j < SIDE; j += COVER.CELL) for (let i = 2; i < SIDE; i += COVER.CELL) if (pictures.codeAt(x + i, z + j) > 31) return true; return false; };
   const growing = new Growing(), make = function* (i, j) {
     const x = i * SIDE, z = j * SIDE, none = { ground: heightAt(x + SIDE / 2, z + SIDE / 2), meshes: [] }; if (!any(x, z)) return none;
-    for (const [kind, { place, look }] of Object.entries(yield* plantingFlowers(x, z, { ...pictures, heightAt, stands, onRock: (x, z) => stones?.on(x, z) }))) {
+    for (const [kind, { place, look }] of Object.entries(yield* plantingFlowers(x, z, { ...pictures, heightAt, stands, onRock: (x, z) => stones?.on(x, z) || onDeck(quays, x, z) }))) {
       const many = place.length / 4; if (!many) continue; let low = Infinity, high = -Infinity; for (let k = 1; k < place.length; k += 4) { low = Math.min(low, place[k]); high = Math.max(high, place[k]); }
       const a = new THREE.InstancedBufferAttribute(place, 4), b = new THREE.InstancedBufferAttribute(look, 3), ball = new THREE.Sphere(new THREE.Vector3(x + SIDE / 2, (low + high) / 2, z + SIDE / 2), Math.hypot(SIDE * 0.75, (high - low) / 2 + 1));
       sorts[kind].shapes.forEach((s, level) => {

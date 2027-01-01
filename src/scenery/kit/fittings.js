@@ -798,3 +798,12 @@ export function wallLantern(m, f, u, y, { o = 0, size = 1, look = gloss(0x1f2022
   for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.2832, p = (r, h) => [x + Math.cos(a) * r * k, y + h * k, z + Math.sin(a) * r * k]; m.mesh.bar(p(0.056, -0.12), p(0.078, 0.09), 0.006 * k, look, 4); }
   m.box(f, u - 0.03 * k, u + 0.03 * k, o, o + 0.02, y - 0.1 * k, y + 0.16 * k, look, { under: true }); m.mesh.bar(f.at(u, o, y - 0.05 * k), f.at(u, c, y - 0.17 * k), 0.009 * k, look, 5); m.mesh.bar(f.at(u, o, y + 0.13 * k), f.at(u, c, y + 0.2 * k), 0.008 * k, look, 5);
 }
+
+// The iron a hanging sign is hung from when it is bolted to the wall by a strap with crossed ends: an arm, a stay down to its end from above, and a thin rod between them that curls up at both ends (the Bourdeaux Shop on the Parade). o1: how far out it reaches; y: the arm; high: from the arm up to the top of the stay; hooks: [o, how far it drops] to the board.
+export function strapBracket(m, f, u, { o1, y, high = 0.5, hooks = [], look = gloss(0xa9abaa, 'grey') }) {
+  if (m.level < 1) return; const top = y + high, flat = (a, b, p, q, d = 0.012) => m.box(f, a, b, 0, d, p, q, look, { under: true }); flat(u - 0.022, u + 0.022, y - 0.06, top + 0.1); for (const h of [y, top]) flat(u - 0.09, u + 0.09, h - 0.024, h + 0.024, 0.018);
+  const bar = (a, b, r, n = 4) => m.mesh.bar(f.at(u, a[0], a[1]), f.at(u, b[0], b[1]), r, look, n); bar([0.01, y], [o1, y], 0.014); bar([0.01, top], [o1, y + 0.01], 0.014); if (m.level < 2) return;
+  for (const [o, d] of hooks) bar([o, y], [o, y - d], 0.008); if (m.level < 3) return;
+  const g = { at: (s, k, h) => f.at(u + k, s, h) }, curl = (cx, cy, r, from, turns, way) => { let last = null; for (let i = 0; i <= 14; i++) { const a = from + way * turns * 6.2832 * (i / 14), k = r * (1 - 0.7 * (i / 14)), p = [cx + k * Math.cos(a), 0, cy + k * Math.sin(a)]; if (last) m.mesh.bar(g.at(...last), g.at(...p), 0.005, look, 4); last = p; } }, H = high;
+  bar([o1 * 0.72, y + 0.02], [o1 * 0.2, y + H * 0.74], 0.005); curl(o1 * 0.13, y + H * 0.56, H * 0.19, 1.3, 1.25, 1); curl(o1 * 0.76, y + H * 0.13, H * 0.1, -1.6, 1.1, 1);
+}

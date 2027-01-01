@@ -109,6 +109,10 @@ crystals of 3 to 8 mm, broken faces and pits of 1 to 4 cm, and, from a second br
 scanned material, lets the lumps shade each other; it is fainter in mortar, and under paint or limewash only the lumps are left. Sizes are after Geograph 5393908 and 6176138; how deep it is was **judged by eye**. Which faces get it goes by
 their layer. Stones that `kit.js` makes in the plain `concrete` layer say so with `door: GRIT`; what has a stone's layer and is none (brick, bark) says `door: FINE`. Real concrete stays smooth.
 
+Rock has the same grain (Andy, 2027-01-01: "roughen the shore rocks too"): `stones.js` lays it on each stone from three sides, in its own frame, `ground.js` on the boulders of `rocks.js` and on the rock it paints itself. Less of it
+shows under wrack and where the sea is white, and it fades out by 200 to 260 m, so shores keep their colour from afar. The ground's shader has no room for one more picture, so there the grain is the layer behind the sand's (`rocky` in `sand.js`).
+It works without the scans, on a phone too. Lichen breaks along the grain, and orange is in spots, not washes (P2077, P2094).
+
 The ground has the same two (`ground.js`): the scanned one lays the grain of turf, tarmac and grit over the colours the light one works out, and lets wet sand shine,
 but nothing under the tide, as the sea has that reflection. Which ground is where, and its colour, are unchanged. `node tools/scenery/time.mjs` times the scans on the machine it runs on.
 

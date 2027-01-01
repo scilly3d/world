@@ -45,8 +45,8 @@ export class LandMesh {
   }
 
   // Rebuilds the patches that need another level, nearest first, a few a frame. budget = Infinity does them all.
-  update(eye, budget = 3, fov = 55, finer = 1) {
-    const { close, heights: h } = this, k = Math.min(1.5, Math.max(0.6, finer)); // how much further each level reaches
+  update(eye, budget = 3, fov = 55, finer = 1, reach = 0) {
+    const { close, heights: h } = this, k = reach || Math.min(1.5, Math.max(0.6, finer)); // how much further each level reaches
     close?.begin(fov); this.aloft = eye.y > ALOFT;
     const jobs = [], choose = (p) => {
       const d = Math.hypot(Math.max(p.x - eye.x, 0, eye.x - p.x - p.size), Math.max(p.z - eye.z, 0, eye.z - p.z - p.size));

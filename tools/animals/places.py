@@ -8,7 +8,7 @@ from scipy import ndimage
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'); sys.path.insert(0, f'{ROOT}/tools/scenery'); from cover_grid import X0 as CX, Z0 as CZ, CELL, CLASSES
 DTM, DSM = (tifffile.memmap(p) if False else tifffile.imread(p) for p in sys.argv[1:3]); F = json.load(open(sys.argv[3])); cover = np.array(Image.open(f'{ROOT}/public/scenery/cover.png')); X0 = Z0 = -10000; rng = np.random.default_rng(11)
 hedges = np.fromfile(f'{ROOT}/public/scenery/hedges.bin', '<i2'); walls = json.load(open(f'{ROOT}/public/scenery/walls.json'))['walls']
-GRASS, HEATH = ('grass', 'field', 'rough'), ('grass', 'field', 'rough', 'heath', 'dune')
+GRASS, HEATH = ('grass', 'turf', 'field', 'rough'), ('grass', 'turf', 'field', 'rough', 'heath', 'dune')
 # name, x, z, how far they may go, m; the ground they keep to; kind, how many, coats; the months they are there, if not all year
 HERDS = [
     ('Bryher, west side', -2420, -5120, 130, HEATH, 'cow', 7, 'ruby', None), ('Bryher, Shipman Head Down', -2200, -5700, 170, HEATH, 'cow', 6, 'ruby', (11, 12, 1, 2, 3)),

@@ -34,9 +34,9 @@
 // After that, the head of Tins Walbert, St Agnes, where the survey has the concrete daymark itself for a crag 16 m high: the boulders in front of it by their outlines in a view from the bay; those behind and beside it are made with it (made/seamarks.js). `down`: no higher there than the photographs have the ground.
 // The last is the turf south-west of it, where the survey's rock is thrift and heath in the view along the head (2016).
 // And the head of the cove under Burnt Hill, St Martin's: a bank of dark earth over pale cobbles, which the survey has for a ridge of boulders (P2140). tools/scilly/earth.py draws the bank. After it, the back of the beach under St Martin's Head, the same (P2141).
-// Then the turf on the slope facing High Rock, Bryher, and High Rock itself (P2014).
 // And Newford Island off Porthloo, whose belt of bushes the survey has for rock (P1993); the bank of pale stones below the path north-east of St Mary's (P2132); the turf under the Garrison wall near Morning Point (P2113); and the slope of bracken behind the crag on Hangman's Island.
 // Last, that crag, by the outlines of its stones in P1983 and the laser survey: the side that faces Bryher. The small stones between them, and those that hold the others up behind, are fitted to the survey. `let` in a carn: how far its ground is let down between the stones, m (5 if left out).
+// After it, The Chair on Peninnis, St Mary's, by the ribs and blocks of its landward side in P1992; then the turf on the slope facing High Rock, Bryher, and High Rock itself by its blocks in P2014. The far side of each is the survey's, in made-up stones.
 export default [{
   "clear": [[1397, -6209], [1397, -6212], [1402, -6214], [1408, -6210], [1412, -6208.3], [1416, -6206.3], [1421, -6204], [1428, -6201], [1435, -6198], [1441, -6196], [1446, -6193.5], [1450, -6193], [1454, -6195], [1457, -6200], [1457.5, -6203], [1461, -6202], [1461, -6185], [1456.5, -6183.3], [1442.6, -6189.4], [1428.3, -6195.5], [1415.3, -6201]],
   "stones": [[1448.4, -6190.3, 1.45, 0.85, 0.5, 0.2]],

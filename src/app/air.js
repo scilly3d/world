@@ -66,7 +66,7 @@ vec3 seaTurf( vec4 broad, vec4 mid, vec4 close ) {
 vec3 heather( vec4 broad, vec4 mid, vec4 close ) {
   vec3 c = mix( vec3( 0.042, 0.039, 0.015 ), vec3( 0.092, 0.054, 0.027 ), smoothstep( 0.36, 0.64, mid.r * 0.5 + broad.b * 0.5 ) ) * ( 0.45 + 1.1 * close.b );
   c = mix( c, vec3( 0.064, 0.060, 0.022 ) * ( 0.5 + 0.9 * close.a ), 0.6 * smoothstep( 0.54, 0.66, mid.g * 0.5 + close.r * 0.3 + broad.r * 0.2 ) );
-  return mix( c, vec3( 0.165, 0.125, 0.062 ) * ( 0.55 + 0.8 * close.b ), 0.6 * smoothstep( 0.56, 0.7, mid.a * 0.45 + close.g * 0.35 + broad.g * 0.2 ) );
+  return mix( c, vec3( 0.165, 0.125, 0.062 ) * ( 0.55 + 0.8 * close.b ), 0.45 * smoothstep( 0.58, 0.72, mid.a * 0.45 + close.g * 0.35 + broad.g * 0.2 ) );
 }
 // Turf camped on all summer (kind 16): straw and thin brown grass, green tufts here and there, bare sandy places (P960, P961).
 float tufted( vec4 broad, vec4 mid, vec4 close ) { return smoothstep( 0.54, 0.62, mid.g * 0.3 + close.a * 0.35 + close.b * 0.35 ); }

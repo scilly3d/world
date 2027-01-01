@@ -14,6 +14,7 @@ from PIL import Image
 from rasterio.features import rasterize
 from rasterio.windows import Window
 from scipy import ndimage
+from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Polygon
 
 from cover_grid import CELL, CLASSES, SIZE, X0, Z0
@@ -33,7 +34,7 @@ heath = np.isin(cover, [CLASSES.index("heath"), CLASSES.index("bracken")])
 heather = cover == CLASSES.index("heath")
 cells = lambda x, z: (np.clip((z - Z0).astype(int), 0, SIZE - 1), np.clip((x - X0).astype(int), 0, SIZE - 1))
 
-# What else stands that high: stones, field walls and hedges, houses.
+# What else stands that high: stones, field walls and hedges.
 taken = np.zeros((SIZE, SIZE), bool)
 stones = np.fromfile(f"{OUT}/rocks.bin", "<i2").reshape(-1, 5)
 yy, xx = np.mgrid[-6:7, -6:7]
@@ -49,6 +50,8 @@ while k < len(d):
     k += 1 + n * 5
 lines += [np.array(w[1:]).reshape(-1, 5)[:, :2] / 10 for w in json.load(open(f"{OUT}/walls.json"))["walls"]]
 taken |= rasterize([(LineString([(x - X0, z - Z0) for x, z in l]).buffer(2), 1) for l in lines if len(l) > 1], taken.shape, dtype="u1") > 0
+# Nor on a path, and not so near that the leaves would hang over it.
+taken |= rasterize([(LineString(np.array(w[2:]).reshape(-1, 2) / 10 - [X0, Z0]).buffer(w[1] / 10 + 1.2), 1) for w in json.load(open(f"{OUT}/paths.json"))["paths"] if w[0] != 5 and len(w) > 5], taken.shape, dtype="u1") > 0
 
 low = np.where(heath & ~taken, tall, 0)
 # A lone knob is as likely a boulder: bushes come in patches. The laser sees some way into gorse, and what P2040 shows waist high it has at
@@ -75,6 +78,8 @@ new = np.column_stack([(i + 0.5 + X0) * 2, (j + 0.5 + Z0) * 2, (dtm[j, i] - 29) 
 
 old = np.fromfile(TREES, "<i2").reshape(-1, 6)
 old = old[~((old[:, 5] == GORSE) & (old[:, 3] < TALL))]
+apart = cKDTree(old[:, :2] / 2).query(new[:, :2] / 2)[0]  # nor where plants.py has one already
+new = new[apart > 1.2]
 j, i = cells(old[:, 0] / 2, old[:, 1] / 2)
 bush = np.isin(old[:, 5], (BUSH, GORSE)) & (old[:, 3] >= TALL)  # shorter ones were put there by hand
 old[bush, 5] = np.where(heath[j, i], GORSE, BUSH)[bush]

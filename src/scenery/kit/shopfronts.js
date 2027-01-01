@@ -135,10 +135,10 @@ export function shopConsole(m, f, u0, u1, y0, y1, { out = 0.3, look = SHOPWHITE,
   m.box(f, u0 - 0.02, u1 + 0.02, 0, 0.06, y0 - 0.035, y0, look, { under: true });
 }
 
-// A flat pilaster at the end of a shop front, three reeds down it and a small round-headed panel at its foot (P311).
-export function reededPilaster(m, f, u0, u1, y0, y1, { out = 0.06, look = SHOPWHITE, split = y0 + (y1 - y0) * 0.34 } = {}) {
+// A flat pilaster at the end of a shop front, three reeds down it and a small round-headed panel at its foot (P311); panel: false runs the reeds down to the foot.
+export function reededPilaster(m, f, u0, u1, y0, y1, { out = 0.06, look = SHOPWHITE, panel = true, split = panel ? y0 + (y1 - y0) * 0.34 : y0 - 0.08 } = {}) {
   m.box(f, u0, u1, 0, out, y0, y1, look, { under: true }); if (m.level < 3) return; const c = (u0 + u1) / 2, w = (u1 - u0) * 0.2, shade = { ...look, color: look.color.map((v) => v * 0.72) };
-  for (const s of [-1, 0, 1]) { block(m, f, c + s * w - w * 0.33, c + s * w + w * 0.33, out - 0.002, out + 0.012, split + 0.12, y1 - 0.12, look, { c: 0.006 }); } ribbon(m, f, out + 0.002, [[c - w, split - 0.5], [c - w, split - 0.06], ...[0.75, 0.5, 0.25].map((t) => [c + w * Math.cos(Math.PI * t), split - 0.06 + w * Math.sin(Math.PI * t)]), [c + w, split - 0.06], [c + w, split - 0.5]], 0.008, shade);
+  for (const s of [-1, 0, 1]) { block(m, f, c + s * w - w * 0.33, c + s * w + w * 0.33, out - 0.002, out + 0.012, split + 0.12, y1 - 0.12, look, { c: 0.006 }); } if (panel) ribbon(m, f, out + 0.002, [[c - w, split - 0.5], [c - w, split - 0.06], ...[0.75, 0.5, 0.25].map((t) => [c + w * Math.cos(Math.PI * t), split - 0.06 + w * Math.sin(Math.PI * t)]), [c + w, split - 0.06], [c + w, split - 0.5]], 0.008, shade);
 }
 
 // A cellar's light let into the pavement: thick panes of green glass in an iron grid, in frames side by side (P311, P196). [u0, u1] by [o0, o1], lying at y(u, o) or y; frames: how many; n: panes across and along each.
@@ -177,4 +177,59 @@ export function panedShopWindow(m, f, { u0, u1, y0, y1, grid = [6, 4], out = 0.1
   const on = { under: true }; m.box(f, u0, u1, 0, out, y0 - 0.02, y1 + 0.02, paint, on); m.window(f, out + 0.005, { u0: u0 + 0.02, u1: u1 - 0.02, y0, y1, style: { split: [], grid, curtains: false }, make: 'casement', frame: 0.05, paint }, seed);
   m.box(f, u0 - 0.04, u1 + 0.04, 0, out + 0.02, y1 + 0.01, y1 + 0.11, paint, on); m.box(f, u0 - 0.1, u1 + 0.1, 0, out + 0.05, y1 + 0.11, y1 + 0.19, head, on); m.box(f, u0 - 0.16, u1 + 0.16, 0, out + 0.1, y1 + 0.19, y1 + 0.25, head, on); m.box(f, u0 - 0.16, u1 + 0.16, 0, out + 0.09, y0 - 0.08, y0 - 0.02, head, on);
   if (m.level > 1) for (const u of [u0 + 0.2, u1 - 0.2]) m.box(f, u - 0.025, u + 0.025, 0, 0.1, y0 - 0.18, y0 - 0.08, head, on);
+}
+
+// A shop window of old thin bars that follows a line of places [u, o] out from the wall and back (the Bourdeaux Shop on the Parade): glass between posts, rails right across, a painted sill round it all and a low base under that. plan: from left to right; bars: how many lights each side has; foot: the pavement; base: the base's top; y0, y1: the glass;
+// goods(g, o, L, k): what stands behind one side's glass, drawn just before it at o in that side's own frame, L long, k counted from 0.
+export function barredShopWindow(m, f, plan, { foot, base, y0, y1, rails = [], bars = [], look = SHOPWHITE, stone = gloss(0x232427, 'black', 190), w = 0.032, post = 0.05, goods = null }) {
+  for (let k = 1; k < plan.length; k++) {
+    const [g, L] = ring(f, plan[k - 1], plan[k]), n = bars[k - 1] ?? 1; m.flat(g, [[0, -0.03, foot], [L, -0.03, foot], [L, -0.03, base], [0, -0.03, base]], [0, 1, 0], stone);
+    if (m.level < 2) { m.window(g, 0, { u0: 0, u1: L, y0, y1, style: { split: Array.from({ length: n - 1 }, (_, i) => (i + 1) / n), curtains: false }, make: 'casement', paint: look, ajar: false }); continue; }
+    glazing(m, g, -0.02, { u0: 0, u1: L, y0, top: [[0, y1], [L, y1]], at: Array.from({ length: n - 1 }, (_, i) => (L * (i + 1)) / n), rails, look, w, bare: true }); if (goods && m.level > 2) goods(g, -0.045, L, k - 1);
+  }
+  plan.forEach(([u, o]) => m.box(f, u - post / 2, u + post / 2, o - post, o + 0.008, y0, y1, look)); moulding(m, f, plan, [[-0.05, base], [0.03, base], [0.035, base + (y0 - base) * 0.4], [0.055, base + (y0 - base) * 0.5], [0.055, y0 - 0.02], [0.03, y0], [-0.05, y0]], look);
+}
+
+// A painted door with its glass in small panes over sunk panels, for a front whose doors are not alike (the Bourdeaux Shop): the leaf from u0 to u1, y0 to y1, its face at o; sill: where the glass begins; grid: panes across and up; arch: how far the glass's head drops towards its corners; panels: how many side by side below;
+// stile: the width of its edges; curtain: a colour for curtains behind it; lock: 1 for a handle on the right, -1 on the left, 0 for none; slot: a letter plate under the glass.
+export function smallPanedDoor(m, f, o, { u0, u1, y0, y1, sill, grid = [3, 3], arch = 0, panels = 2, stile = 0.1, bar = 0.026, look = SHOPWHITE, curtain = null, lock = 1, slot = false }) {
+  if (m.level < 2) { m.window(f, o, { u0, u1, y0, y1, style: 'door', leaf: 'glazed', paint: look }); return; }
+  const a = u0 + stile, b = u1 - stile, t = y1 - stile, c = (a + b) / 2, W = b - a, near = m.level > 2, dim = { ...look, color: look.color.map((v) => v * 0.72) }, flat = (p, d, l) => m.flat(f, p.map(([u, y]) => [u, o + d, y]), [0, 1, 0], l), part = (p, q, r, s) => m.box(f, p, q, o - 0.04, o, r, s, look, { under: true });
+  part(u0, a, y0, y1); part(b, u1, y0, y1); part(a, b, t, y1); part(a, b, sill - 0.09, sill); part(a, b, y0, y0 + 0.15);
+  glazing(m, f, o - 0.02, { u0: a, u1: b, y0: sill, top: [[a, t], [b, t]], at: Array.from({ length: grid[0] - 1 }, (_, i) => a + (W * (i + 1)) / grid[0]), rails: Array.from({ length: grid[1] - 1 }, (_, i) => sill + ((t - sill) * (i + 1)) / grid[1]), look, w: bar, bare: true });
+  if (curtain !== null && near) for (let i = 0, n = Math.round(W / 0.035); i < n; i++) { const l = of('render', dimmedHex(curtain, 0.84 + 0.16 * Math.abs(Math.sin(i * 1.9)))); flat([[a + (W * i) / n, sill], [a + (W * (i + 1)) / n, sill], [a + (W * (i + 1)) / n, t], [a + (W * i) / n, t]], -0.047, l); }
+  if (arch && near) for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const x = (j) => j / 6, y = (q) => t - arch * q * q, p = [[c + (s * W * x(i)) / 2, y(x(i))], [c + (s * W * x(i + 1)) / 2, y(x(i + 1))], [c + (s * W * x(i + 1)) / 2, t], [c + (s * W * x(i)) / 2, t]]; flat(p, 0, look); }
+  const p0 = y0 + 0.15, p1 = sill - 0.09, n = Math.max(1, panels), gap = 0.07, w = (W - gap * (n - 1)) / n; for (let i = 0; i < n; i++) { const p = a + i * (w + gap), q = p + w; flat([[p, p0], [q, p0], [q, p1], [p, p1]], -0.012, dim); flat([[p + 0.014, p0 + 0.014], [q - 0.014, p0 + 0.014], [q - 0.014, p1 - 0.014], [p + 0.014, p1 - 0.014]], -0.009, look); if (i) part(p - gap, p, p0, p1); }
+  if (!near) return; const metal = gloss(0x6f7274, 'grey'); if (lock) { const u = lock > 0 ? u1 - stile * 0.45 : u0 + stile * 0.45, y = sill - 0.13; m.box(f, u - 0.016, u + 0.016, o, o + 0.008, y - 0.07, y + 0.07, metal); m.mesh.bar(f.at(u, o + 0.04, y + 0.02), f.at(u - lock * 0.1, o + 0.04, y + 0.015), 0.008, metal, 5); }
+  if (slot) { m.box(f, c - 0.13, c + 0.13, o, o + 0.012, sill - 0.085, sill - 0.015, gloss(0xa8a9a4, 'grey')); m.box(f, c - 0.1, c + 0.1, o + 0.012, o + 0.014, sill - 0.065, sill - 0.035, gloss(0x3a3b3c, 'black')); }
+}
+
+const SWIRL = [[0.015, 0.03], [0.04, 0.035], [0.07, 0.045], [0.115, 0.05], [0.125, 0.05], [0.14, 0.06], [0.22, 0.1], [0.245, 0.11], [0.26, 0.08], [0.29, 0.045], [0.335, 0]];
+// A painted swirl like a breaking wave, a broad band that winds out from its middle and thins to a tail (the Bourdeaux Shop's sign): its middle at u, y; r: to the end of its tail; look, tail: its colour and what it fades to at the end.
+export function swirl(m, f, u, y, o, r, look, tail = look) {
+  if (m.level < 2) return; const n = (SWIRL.length - 1) * (m.level > 2 ? 7 : 3), k = r / 0.335, at = (t) => { const s = t * (SWIRL.length - 1), i = Math.min(SWIRL.length - 2, Math.floor(s)), e = s - i, v = [0, 1].map((j) => SWIRL[i][j] + (SWIRL[i + 1][j] - SWIRL[i][j]) * e), a = Math.PI * (1 + s / 2) + (s > 9 ? (s - 9) * -0.9 : 0); return [v[0] + v[1] / 2, v[0] - v[1] / 2].map((q) => [u + k * Math.max(0, q) * Math.cos(a), o, y + k * Math.max(0, q) * Math.sin(a)]); };
+  for (let i = 0; i < n; i++) { const [a, b] = at(i / n), [c, d] = at((i + 1) / n), fade = Math.max(0, (i / n - 0.6) / 0.4); m.flat(f, [a, c, d, b], [0, 1, 0], { ...look, color: look.color.map((v, j) => v + (tail.color[j] - v) * fade * 0.8) }); }
+}
+
+const round = (u, y, a, b, n = 10) => Array.from({ length: n }, (_, i) => [u + a * Math.cos((i / n) * 6.2832), y + b * Math.sin((i / n) * 6.2832)]);
+const shape = (m, f, o) => (pts, hex, d = 0) => m.flat(f, pts.map(([u, y]) => [u, o + d, y]), [0, 1, 0], of('render', hex));
+// The wall of grooved wooden board goods hang on, seen behind a shop's glass: pale wood with a dark groove every `gap` metres.
+export function groovedBoard(m, f, u0, u1, y0, y1, o, { gap = 0.1, hex = 0xb98d4f } = {}) {
+  if (m.level < 3) return; const p = shape(m, f, o), n = Math.max(1, Math.round((y1 - y0) / gap)), h = (y1 - y0) / n; for (let i = 0; i < n; i++) { const a = y0 + h * i; p([[u0, a], [u1, a], [u1, a + h - 0.012], [u0, a + h - 0.012]], dimmedHex(hex, 0.94 + 0.1 * ((i * 5) % 3) / 2)); p([[u0, a + h - 0.012], [u1, a + h - 0.012], [u1, a + h], [u0, a + h]], 0x3a2c1c); }
+}
+// A soft toy sat in a shop window, `high` tall, its foot at u, y: kind 'bear' (hex: its fur, coat: what it wears), 'gull', 'puffin' or 'panda'.
+export function shownToy(m, f, u, y, o, kind, { high = 0.16, hex = 0x8a5f3a, coat = 0x2f4f8f } = {}) {
+  if (m.level < 3) return; const q = shape(m, f, o), p = (pts, c, d) => q(pts.map(([a, b]) => [u + a * high, y + b * high]), c, d), bird = kind === 'gull' || kind === 'puffin', dark = kind === 'puffin' || kind === 'panda' ? 0x1d1e22 : hex, pale = bird || kind === 'panda' ? 0xeeece6 : hex;
+  if (kind === 'gull') { for (const s of [-0.1, 0.1]) p([[s - 0.07, 0], [s + 0.07, 0], [s + 0.03, 0.28], [s - 0.03, 0.28]], 0xe0a62a); p(round(0, 0.45, 0.27, 0.25), pale, 0.001); p(round(0.14, 0.44, 0.13, 0.2), 0x9a9da0, 0.002); p(round(0, 0.8, 0.17, 0.17), pale, 0.002); p([[0.1, 0.72], [0.34, 0.74], [0.1, 0.83]], 0xe0a62a, 0.003); p(round(0.05, 0.85, 0.03, 0.03, 6), 0x111111, 0.003); return; }
+  for (const s of [-1, 1]) { p(round(s * 0.2, 0.1, 0.16, 0.1), bird ? 0xd9722c : dark, 0); p(round(s * 0.3, 0.38, 0.1, 0.2), dark, 0); if (!bird) p(round(s * 0.18, 0.93, 0.08, 0.08, 8), dark, 0); }
+  p(round(0, 0.34, 0.27, 0.3), kind === 'bear' ? coat : bird ? dark : pale, 0.001); if (bird) p(round(0, 0.3, 0.18, 0.24), pale, 0.002); p(round(0, 0.76, 0.22, 0.2), bird ? dark : pale, 0.002); if (bird) p(round(0.03, 0.75, 0.15, 0.14), pale, 0.003); else p(round(0, 0.7, 0.1, 0.08), kind === 'bear' ? dimmedHex(hex, 1.35) : 0xe6e3da, 0.003);
+  for (const s of [-1, 1]) p(round(s * 0.08, 0.8, kind === 'panda' ? 0.05 : 0.022, kind === 'panda' ? 0.06 : 0.025, 6), 0x111111, 0.004); if (bird) p([[-0.06, 0.74], [0, 0.6], [0.06, 0.74]], 0xd9622c, 0.005); else p(round(0, 0.73, 0.035, 0.025, 6), 0x1a1512, 0.005);
+}
+// A bottle stood in a shop window, `high` tall, its foot at u, y; hex: its glass; label: the colour of its paper.
+export function shownBottle(m, f, u, y, o, { high = 0.2, hex = 0x2a1710, label = 0xb7477a } = {}) {
+  if (m.level < 3) return; const q = shape(m, f, o), w = high * 0.15; q([[u - w, y], [u + w, y], [u + w, y + high * 0.58], [u + w * 0.42, y + high * 0.74], [u + w * 0.42, y + high], [u - w * 0.42, y + high], [u - w * 0.42, y + high * 0.74], [u - w, y + high * 0.58]], hex); q([[u - w, y + high * 0.12], [u + w, y + high * 0.12], [u + w, y + high * 0.46], [u - w, y + high * 0.46]], label, 0.0015);
+}
+// A white lifebelt shown flat behind a shop's glass, its middle at u, y, with its four darker lashings.
+export function shownLifebelt(m, f, u, y, o, { r = 0.19, hex = 0xe9e5da } = {}) {
+  if (m.level < 3) return; const q = shape(m, f, o), n = 20, at = (i, k) => [u + r * k * Math.cos((i / n) * 6.2832), y + r * k * Math.sin((i / n) * 6.2832)]; for (let i = 0; i < n; i++) q([at(i, 0.6), at(i, 1), at(i + 1, 1), at(i + 1, 0.6)], dimmedHex(hex, i % 5 === 2 ? 0.72 : 1 - 0.1 * (at(i, 1)[1] < y)));
 }

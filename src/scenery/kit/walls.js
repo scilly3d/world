@@ -906,3 +906,19 @@ export function valleyBlock(m, f, { u0, u1, ridges: [A, B], valley, front, back,
 export function partyWall(m, f, u, way, { foot, ridge: [om, ym], front: [p, yp], back: [q, yq], look, short = 0.25, under = 0.22 }) {
   const { g, s } = outward(f, u, way), y = (o) => (o > om ? ym - ((ym - yp) * (o - om)) / (p - om) : ym - ((ym - yq) * (om - o)) / (om - q)) - under, [a, b] = [q + short, p - short], line = [[a, y(a)], [om, ym - under], [b, y(b)]].map(([o, h]) => [s * o, h]).sort((i, j) => i[0] - j[0]); m.wall(g, { u0: line[0][0], u1: line[2][0], y0: foot, top: line, look });
 }
+
+// Big squared blocks laid level, their faces flat, with the pointing standing out from them in thin raised ribbons (the granite house beside the Bourdeaux Shop, P2170): a wall as `wallFace` takes it, straight or inside `roundedCorner`. tones: the blocks' colours; ribbon: the pointing's; high, long: from, to; w, out: how wide and how proud the ribbons are; far: the wall from further off.
+export function ribbonPointed(m, f, { u0, u1, o = 0, y0, top, holes = [] }, { tones, ribbon, far, high = [0.31, 0.36], long = [0.5, 1.15], w = 0.02, out = 0.012, vary = 0.16, seed = 1 }) {
+  m.wall(f, { u0, u1, o, y0, top, holes, look: far }); if (m.level < 3) return; const roof = lineAt(top), most = Math.max(...top.map((t) => t[1])), P = o + 0.004, Q = P + out, h = w / 2;
+  const free = (a, b, p, q) => holes.reduce((list, k) => (k.y0 >= q || k.y1 <= p ? list : list.flatMap(([c, d]) => (k.u1 <= c || k.u0 >= d ? [[c, d]] : [[c, k.u0], [k.u1, d]].filter(([x, y]) => y - x > 0.01)))), [[a, b]]), flat = (pts, n, l) => m.flat(f, pts, n, l);
+  for (let y = y0, i = 0; y < most - 0.03; i++) {
+    const t = y + high[0] + (high[1] - high[0]) * chance(seed + i * 7.3);
+    if (i) for (const [a, b] of free(u0, u1, y - h, y + h)) for (let c = a; c < b - 1e-6; c += 0.5) { const d = Math.min(b, c + 0.5); if (Math.min(roof(c), roof(d)) < y + h) continue; flat([[c, Q, y - h], [d, Q, y - h], [d, Q, y + h], [c, Q, y + h]], [0, 1, 0], ribbon); for (const s of [-1, 1]) flat([[c, P, y + s * h], [d, P, y + s * h], [d, Q, y + s * h], [c, Q, y + s * h]], [0, 0, s], ribbon); }
+    for (let u = u0 - long[1] * chance(seed + i * 3.1), k = 0; u < u1; k++) {
+      const n = seed + i * 19.7 + k * 5.3, a = u, b = (u += long[0] + (long[1] - long[0]) * chance(n)), c = tones[Math.floor(chance(n + 1) * tones.length)], v = 1 - vary / 2 + vary * chance(n + 2), look = { ...of('concrete', 0), color: c.map((x) => x * v) };
+      for (const [p, q] of free(Math.max(a, u0), Math.min(b, u1), y + 0.02, t - 0.02)) { const l = Math.min(t, roof(p)), r = Math.min(t, roof(q)); if (q > p && Math.max(l, r) > y + 0.02) flat([[p, P, y], [q, P, y], [q, P, Math.max(y, r)], [p, P, Math.max(y, l)]], [0, 1, 0], look); }
+      if (b < u1 - 0.05 && roof(b) > t && free(b - h, b + h, y + 0.02, t - 0.02).some(([p, q]) => q - p > w * 0.9)) { flat([[b - h, Q, y], [b + h, Q, y], [b + h, Q, t], [b - h, Q, t]], [0, 1, 0], ribbon); for (const s of [-1, 1]) flat([[b + s * h, P, y], [b + s * h, Q, y], [b + s * h, Q, t], [b + s * h, P, t]], [s, 0, 0], ribbon); }
+    }
+    y = t;
+  }
+}

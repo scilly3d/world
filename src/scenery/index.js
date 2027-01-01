@@ -25,6 +25,7 @@ import { createTents } from './tents.js';
 import { createWashing } from './washing.js';
 import { createGrass } from './grass.js';
 import { GROUND_SCANS, groundMaterial } from './ground.js';
+import { sandBytes } from './sand.js';
 import { createHarbour } from './harbour.js';
 import { createKayakers } from './kayakers.js';
 import { createBirds } from './birds.js';
@@ -37,7 +38,7 @@ import { quaysOf, skin } from './quays.js';
 import { carver } from '../scilly/carve.js';
 import { FEET } from './made/feet.js';
 import { createRocks } from './rocks.js';
-import { lighten, loadScans } from './scans.js';
+import { SIDE, lighten, loadScans } from './scans.js';
 import { dateFor, gardenState } from './season.js';
 import { createSlabs } from './slabs.js';
 import { createStones } from './stones.js';
@@ -105,7 +106,7 @@ export async function createScenery(ctx, geography) {
       const m = sceneryMaterial(ctx.env, marks, scans), probe = new THREE.Mesh(geometry(new Mesh().arrays()), m); probe.receiveShadow = true;
       await ctx.renderer?.compileAsync?.(probe, ctx.camera, ctx.scene); rich = m;
     }).then(async () => {
-      const m = await groundMaterial(ctx.env, false, await loadScans(GROUND_SCANS)), probe = new THREE.Mesh(new THREE.PlaneGeometry(), m); probe.receiveShadow = true;
+      const m = await groundMaterial(ctx.env, false, await loadScans(GROUND_SCANS, await sandBytes(SIDE))), probe = new THREE.Mesh(new THREE.PlaneGeometry(), m); probe.receiveShadow = true;
       await ctx.renderer?.compileAsync?.(probe, ctx.camera, ctx.scene); richGround = m;
     }).catch((e) => { console.warn('scenery: no scanned surfaces, so the light ones stay', e); });
     const now = rich && (want || (built.material === rich && finer >= 1)) ? rich : stuff;

@@ -92,8 +92,15 @@ relief is. Slates are laid larger than scanned, to be nearer those in the photog
 stone in `granite.py`, after photographs of real walls on the islands (Geograph 5777266, 6143055, 6176154, 5438141), from scanned grit, crystals, mortar and lichen: sizes, colours
 and how much lichen are **judged by eye**. Field walls (`dry`) are a scan of a rough stone wall. Greenhouse glass is still drawn by rule.
 
-The ground has the same two (`ground.js`): the scanned one lays the grain of sand, turf, tarmac and grit over the colours the light one works out, and lets wet sand shine,
+The ground has the same two (`ground.js`): the scanned one lays the grain of turf, tarmac and grit over the colours the light one works out, and lets wet sand shine,
 but nothing under the tide, as the sea has that reflection. Which ground is where, and its colour, are unchanged. `node tools/scenery/time.mjs` times the scans on the machine it runs on.
+
+**Sand** (`sand.js`) is the same on every machine. Three pictures are worked out in a worker as the game starts, with nothing to fetch: the grain, in the mix photo mode uses (milky quartz, amber,
+pink feldspar, shell, a few dark grains), dry sand walked over, with scraps of weed, and the ripples the tide leaves. The grain is laid at whatever size shows, twice as large for each doubling of the
+distance, so sand is uneven from a hand's breadth to a mile off, as it is in photographs. Dry sand above the tides has the footprints; damp sand is smooth; what the sea has just left is darker, by the tide of
+the moment, and has the sky in it. Colours and unevenness were held against P1963 (Old Town) and Geograph 3677153 (Pentle Bay), 2735274 (Great Bay) and 6285515 (Tresco); the amounts are **by eye**. Where the
+ripples and footprints lie is made up. The scanned ground uses 16 pictures in its shader, which is all some graphics cards allow, so there the sand's are further layers of the scans' own array: a new picture has to
+go in an array too.
 
 **Light in the shade** (2026-12-29, after a review against P726, P765, P785 and P786 found shaded walls nearly black). `sea/sky.js` adds up what comes from each part of the sky, and what the sunlit
 ground throws back, into a light probe (`env.around`): a wall in shade gets about as much from the ground as from the sky, and it is warm, not blue. All ground is taken to throw back

@@ -6,6 +6,7 @@ import { Mesh } from '../../src/scenery/mesh.js';
 import { FINE, Squares } from '../../src/scenery/squares.js';
 import { addHeart } from '../../src/scenery/stoneshape.js';
 import { setGarden } from '../../src/scenery/season.js';
+import { buoy } from '../../src/scenery/made/seamarks.js';
 import { LAYER } from '../../src/scenery/textures.js';
 import { LAYERS, NAMES, agesOn, hash1, levelOf, openings, shade, woodOf } from './look.mjs';
 import { PANES, hueOf, plainUv } from './pictures.mjs';
@@ -37,6 +38,7 @@ const PARTS = ['position', 'normal', 'color', 'uv', 'face', 'kind'];
 export function gather(squares, { kind, key, side, year, season = '' }) {
   setGarden(season); const m = new Told(); m.bare = true;
   if (kind === 'field') { for (const w of squares.fields.get(key) ?? []) addHeart(m, w); m.say(null); return m; } // what is behind their stones, which are stones.mjs's
+  if (kind === 'buoy') { buoy(key)(m, FINE); return m; } // key: one of BUOYS; about 0, 0, its water line at 0
   const special = squares.special(side, year, season).get(key);
   if (special) { for (const k of PARTS) for (const v of special[k]) m[k].push(v); for (const i of special.index) m.index.push(i); m.say(null); }
   addNearLandmarks(m, year, FINE, (x, z) => keyOf(x, z, side) === key);

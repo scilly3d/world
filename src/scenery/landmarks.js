@@ -38,6 +38,7 @@ import { HIGHER_TOWN_QUAY, higherTownQuay } from './made/highertownquay.js';
 import { ST_AGNES_QUAY, stAgnesQuay } from './made/stagnesquay.js';
 import { NEW_GRIMSBY_QUAY, newGrimsbyQuay } from './made/newgrimsbyquay.js';
 import { QUAY_SEA_WALL } from './made/quayseawall.js';
+import { GARRISON_WALLS } from './made/garrisonwalls.js';
 import { buzzaTowerNear } from './made/buzzatower.js';
 import { cromwellsCastleNear } from './made/cromwellscastle.js';
 import { buzzaChamber, buzzaHill, farChamber } from './made/buzzahill.js';
@@ -255,6 +256,7 @@ export const LANDMARKS = [
   { name: "Wall below St Martin's Church", from: 0, at: [2816, -5650], make: (m) => stMartinsRoad(m, 0.5, null, Maker), near: stMartinsRoad },
   { name: "Cromwell's Castle", from: 1652, at: [-1820, -5968], make: cromwellsCastle, near: cromwellsCastleNear },
   ...[...RUNWAY_MARKINGS, ...APRON_PAINT].map(([name, at, near]) => ({ name, from: 1939, at, make: (m) => near(m, 0.5, null, Maker), near })), // St Mary's Airport
+  ...GARRISON_WALLS.map(([name, at, near]) => ({ name, from: 1746, at, make: (m) => near(m, 0.5, null, Maker), near })),
   ...QUAY_SEA_WALL.map(([name, at, near]) => ({ name, from: 0, at, make: (m, year) => near(m, 0.5, null, Maker, year), near })),
   { name: 'Higher Town Quay', from: 2008, at: HIGHER_TOWN_QUAY, make: (m) => higherTownQuay(m, 0.5, null, Maker), near: higherTownQuay },
   { name: 'St Agnes Quay', from: 2008, at: ST_AGNES_QUAY, make: (m) => stAgnesQuay(m, 0.5, null, Maker), near: stAgnesQuay },

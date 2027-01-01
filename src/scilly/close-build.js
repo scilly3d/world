@@ -39,6 +39,22 @@ export function widen(h, around) {
 // Where rock shows in the square itself, a byte a metre.
 export function inner(h) { const N = across(h), out = new Uint8Array(SIDE * SIDE); for (let j = 0; j < SIDE; j++) out.set(h.stony.subarray((j + h.spare) * N + h.spare, (j + h.spare) * N + h.spare + SIDE), j * SIDE); return out; }
 
+// Cobbles lie in a sheet that the survey finds rough, and so takes for rock: but at a metre it is even, where bedrock and boulders are not. beds: the kinds of ground
+// of stones.js. Returns the square with no rock there, and `cobbles`: 1 where they are pale from the air, so moved about too much to grow weed, 2 where they are dark with it; `rough`: how far the
+// survey strays from a plane there, m, which goes with the size of the stones: 0.05 where they are a foot long (P2163), 0.14 where they are two (P2052).
+const EVEN = [0.2, 0.1], REACH = 2; // m: the most the survey may stray from a plane, root mean square over the cells round about, for each sort
+export function settle(h, beds) {
+  const N = across(h), B = Math.sqrt(beds.length), off = (B - SIDE / 4) / 2, kind = (i) => Math.min(B - 1, Math.max(0, Math.floor((i - h.spare) / 4) + off));
+  const out = h.slice(), S = h.stony.slice(), C = new Uint8Array(N * N), R = new Float32Array(N * N); Object.assign(out, { rough: R, spare: h.spare, sharp: h.sharp, stony: S, cobbles: C });
+  for (let j = REACH; j < N - REACH; j++) for (let i = REACH; i < N - REACH; i++) {
+    const k = j * N + i, sort = [0, 0, 1, 2][beds[kind(j) * B + kind(i)]] ?? 0; if (!sort || h[k] > (sort === 1 ? 7 : 3)) continue;
+    let m = 0, x = 0, z = 0, q = 0; for (let b = -REACH; b <= REACH; b++) for (let a = -REACH; a <= REACH; a++) { const y = h[k + b * N + a] - h[k]; m += y; x += a * y; z += b * y; q += y * y; }
+    const off = q / 25 - (m / 25) ** 2 - (x * x + z * z) / 1250, slope = Math.hypot(x, z) / 50;
+    if (off < EVEN[sort - 1] ** 2 && slope < 0.45) { C[k] = sort; S[k] = 0; R[k] = Math.sqrt(Math.max(0, off)); }
+  }
+  return out;
+}
+
 // The ground let down under the rock, to lie out of sight behind the blocks that stand in for it (blocks.js).
 export function letDown(h) {
   const out = h.slice(), S = h.stony, N = across(h); out.down = S; out.spare = h.spare; out.sharp = h.sharp;

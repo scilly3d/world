@@ -63,3 +63,8 @@ test('every stone of a field wall is one of those made, put where the browser ha
   }
   assert.equal(SKIN.length, 3); assert.ok(drawSkins(5, 192)[0].pictures[0].some((v) => v > 60));
 });
+
+test('a buoy is made about its own middle, half in the water', async () => {
+  const { BUOYS } = await import('../src/scilly/marks-data.js');
+  for (const b of BUOYS) { const m = gather(squares, { kind: 'buoy', key: b, year: 2027 }), y = m.position.filter((_, i) => i % 3 === 1), x = m.position.filter((_, i) => i % 3 === 0); assert.ok(Math.min(...y) < 0 && Math.max(...y) > 0.3, b.id); assert.ok(Math.max(...x.map(Math.abs)) < 6, b.id); assert.equal(m.stuff.length, m.vertices); }
+});

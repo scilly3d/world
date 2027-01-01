@@ -16,8 +16,8 @@ from scipy import ndimage
 GUIDES = {
     # The east end of Campsite beach, St Martin's: unbroken from the end of the dune to the point (P1021), turf over its south end (a family photograph).
     'campsite': [(2131, -5905), (2140, -5898), (2150, -5887.5), (2158, -5880.5), (2164.5, -5872), (2167, -5864), (2165.5, -5857), (2166, -5848), (2166, -5840), (2166, -5832), (2169.5, -5822), (2172, -5812)],
-    # The head of the cove under Burnt Hill, St Martin's: dark earth over pale cobbles, turf to its edge (P2140). Its east end runs into rock.
-    'burnthill': [(3753, -5858.8), (3746, -5859.5), (3733, -5859.6), (3722, -5864.7), (3712, -5872.3), (3703, -5879.8), (3696, -5890), (3690.6, -5900.5), (3687.4, -5912), (3687, -5918), (3689.4, -5924.3)],
+    # The head of the cove under Burnt Hill, St Martin's: dark earth over pale cobbles, turf to its edge (P2140). Its two ends run into rock.
+    'burnthill': [(3753, -5858.8), (3746, -5859.5), (3733, -5859.6), (3722, -5864.7), (3712, -5872.3), (3703, -5879.8), (3696, -5890), (3690.6, -5900.5), (3687.4, -5912), (3687, -5918), (3689, -5924), (3691.4, -5930.3), (3692.6, -5936), (3692.3, -5942)],
     # The back of the beach under St Martin's Head: bare earth under bracken, white stones at its foot (P2141).
     'martinshead': [(4025.5, -5952), (4027, -5935), (4027.5, -5920), (4027.5, -5905), (4026.5, -5893), (4022, -5883), (4014, -5874), (4007, -5866), (4001, -5860.5), (3996, -5857), (3990, -5854.5), (3983.5, -5853.5)],
 }

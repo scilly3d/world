@@ -55,15 +55,15 @@ export async function createGeography(ctx) {
     update(_, dt, sea, time) {
       const p = camera.position;
       if (eye.distanceToSquared(p) > 900 || heights.pending.size) { eye.copy(p); heights.want(p.x, p.z, FINE_REACH); }
-      land.update(p, first ? Infinity : 3, camera.fov, finer());
+      land.update(p, first ? Infinity : 3, camera.fov, finer(), ctx.reach);
       first = false;
       if (ctx.year !== marked) mark();
       marks.update(camera, sea, time);
     },
-    // For tools: everything near a point at full detail before a still is taken.
+    // For tools: everything near a point at full detail before a still is taken. For films from far off they may set ctx.reach, how many times further each level of the land goes.
     async settle(p = camera.position, fov = camera.fov) {
       for (let i = 0; i < 12; i++) { await heights.want(p.x, p.z, FINE_REACH); await Promise.all(heights.pending.values()); } // those asked for from where the eye was before are waited for too, or they hold up these
-      while (land.update(p, Infinity, fov, finer()) + land.close.wanted.length) await new Promise((r) => { setTimeout(r, 10); });
+      while (land.update(p, Infinity, fov, finer(), ctx.reach) + land.close.wanted.length) await new Promise((r) => { setTimeout(r, 10); });
     },
   };
 }

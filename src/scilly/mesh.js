@@ -10,6 +10,10 @@ const SPLIT = { 1024: REACH[3], 512: REACH[2] }; // m within which a patch gives
 const HOLD = 1.15; // a finer level is held this much past its reach, so patches do not flicker between two
 const HIDDEN = -45; // m: a patch with nothing above this is too deep to see
 
+// From this height up, in metres, the patches are drawn without their skirts. Seen along their steep sides with several samples to a pixel they came out as
+// bright dots on the sea, one to a pixel, along the edge of every patch; and the cracks they hide are by then too thin to see.
+const ALOFT = 500;
+
 export class LandMesh {
   constructor(heights, material) {
     this.heights = heights; this.material = material;
@@ -41,9 +45,9 @@ export class LandMesh {
   }
 
   // Rebuilds the patches that need another level, nearest first, a few a frame. budget = Infinity does them all.
-  update(eye, budget = 3, fov = 55, finer = 1) {
-    const { close, heights: h } = this, k = Math.min(1.5, Math.max(0.6, finer)); // how much further each level reaches
-    close?.begin(fov);
+  update(eye, budget = 3, fov = 55, finer = 1, reach = 0) {
+    const { close, heights: h } = this, k = reach || Math.min(1.5, Math.max(0.6, finer)); // how much further each level reaches
+    close?.begin(fov); this.aloft = eye.y > ALOFT;
     const jobs = [], choose = (p) => {
       const d = Math.hypot(Math.max(p.x - eye.x, 0, eye.x - p.x - p.size), Math.max(p.z - eye.z, 0, eye.z - p.z - p.size));
       p.split = !!p.kids && d / k < SPLIT[p.size] * (p.split ? HOLD : 1);
@@ -67,7 +71,7 @@ export class LandMesh {
   show(p) {
     const own = p.mesh && !(p.split && p.kids.every(ready));
     const close = !!(own && p.close?.on && p.close.mesh);
-    if (p.mesh) p.mesh.visible = !!own && !close;
+    if (p.mesh) { p.mesh.visible = !!own && !close; p.mesh.geometry.setDrawRange(0, this.aloft && p.level ? p.mesh.geometry.userData.top : Infinity); }
     if (p.close?.mesh) { p.close.mesh.visible = close; this.close.stones?.show(p.close.name, close && !!p.close.rocks); }
     if (!p.kids) return;
     if (own) { for (const k of p.kids) each(k, (q) => { if (p.split) { if (q.mesh) q.mesh.visible = false; if (q.close?.mesh) { q.close.mesh.visible = false; this.close.stones?.show(q.close.name, false); } } else this.drop(q); }); } else p.kids.forEach((k) => this.show(k));
@@ -119,7 +123,7 @@ export class LandMesh {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
     if (!this.index.has(n)) this.index.set(n, skirted(n));
-    g.setIndex(this.index.get(n));
+    g.setIndex(this.index.get(n)); g.userData.top = n * n * 6;
     if (level === 0 && this.carve?.any?.(p.x, p.z, p.size)) this.finer(g, p, n, c);
     g.boundingBox = new THREE.Box3(new THREE.Vector3(-out, p.lo - 60, -out), new THREE.Vector3(p.size + out, p.hi + 15, p.size + out));
     g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());

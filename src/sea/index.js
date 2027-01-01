@@ -14,6 +14,7 @@ import { Wakes } from './wake.js';
 import { NearWater } from './near.js';
 import { Spray } from './spray.js';
 import { fromHigh } from './high.js';
+import { depthSample } from './sample.js';
 import { Tides } from './tides.js';
 
 export { CONDITIONS, seaFrom, seaWord } from './conditions.js';
@@ -39,7 +40,7 @@ void main() {
 // Plain: the solid world onto the canvas, with its depth. Where a boat's edge is smoothed against the seabed behind her, the
 // seabed's share would show as a bright rim round the hull once the water covers the rest: there the hull's own colour
 // is taken from the next pixel in.
-const COPY = `in vec2 vUv; out vec4 o; uniform sampler2D uScene; uniform sampler2D uDepth; uniform mat4 uProj; uniform float uEyeY, uTide; uniform vec3 uUp;
+const COPY = `in vec2 vUv; out vec4 o; uniform sampler2D uScene; uniform sampler2D uDepth; uniform mat4 uProj; uniform float uEyeY, uTide; uniform vec3 uUp; uniform vec3 uAt;
 float far(ivec2 c) { return uProj[3][2] / (texelFetch(uDepth, clamp(c, ivec2(0), textureSize(uDepth, 0) - 1), 0).r * 2.0 - 1.0 + uProj[2][2]); }
 void main() {
   ivec2 c = ivec2(gl_FragCoord.xy), n = c; float z = far(c), lo = z, hi = z, q;
@@ -56,6 +57,8 @@ void main() {
       o.rgb = p.rgb; }
   }
   gl_FragDepth = texelFetch(uDepth, c, 0).r;
+  // From high up one depth for a whole pixel of ground is metres out at its edges, and would hold the water off parts of it: what is under water there keeps clear of it.
+  if (uAt.z > 0.0 && uEyeY + z * dot(uUp, vec3(((vUv + uAt.xy / vec2(textureSize(uDepth, 0))) * 2.0 - 1.0) / vec2(uProj[0][0], uProj[1][1]), -1.0)) < uTide) gl_FragDepth = 1.0;
 #ifdef TONE_MAPPING
   o.rgb = toneMapping(o.rgb);
 #endif
@@ -95,8 +98,9 @@ export async function createSea({ renderer, scene, env, bathymetry = () => -20, 
   if (query?.has('near')) begin();
   const smooth = !gl.getContextAttributes().antialias, surface = new Surface(env, sky, gpu, { ...d, smooth });
   const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: d.fine, minFilter: d.fine ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+  const at = depthSample(renderer, target.samples), off = surface.uniforms.uAt.value; // see sample.js
   const onto = { depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth };
-  const copy = smooth ? new Pass(SHOW, { uScene: { value: target.texture }, uDepth: { value: target.depthTexture } }, onto) : new Pass(COPY, { uScene: { value: target.texture }, uDepth: { value: target.depthTexture }, uProj: { value: new THREE.Matrix4() }, uEyeY: { value: 0 }, uTide: { value: 0 }, uUp: { value: new THREE.Vector3() } }, onto);
+  const copy = smooth ? new Pass(SHOW, { uScene: { value: target.texture }, uDepth: { value: target.depthTexture } }, onto) : new Pass(COPY, { uScene: { value: target.texture }, uDepth: { value: target.depthTexture }, uProj: { value: new THREE.Matrix4() }, uEyeY: { value: 0 }, uTide: { value: 0 }, uAt: { value: off }, uUp: { value: new THREE.Vector3() } }, onto);
   surface.uniforms.uScene.value = target.texture; surface.uniforms.uDepth.value = target.depthTexture;
   const streaks = new Streaks(env, surface.uniforms);
   const over = new THREE.Scene(); // drawn after the water, with its own tone mapping: spray and the like
@@ -164,6 +168,7 @@ export async function createSea({ renderer, scene, env, bathymetry = () => -20, 
       surface.uniforms.uDrift.value.set(gpu.drift[0], gpu.drift[1]);
       owed = 0;
       renderer.getDrawingBufferSize(size);
+      const aloft = THREE.MathUtils.smoothstep(y - surface.uniforms.uTide.value, 60, 200); off.set(at[0] * aloft, at[1] * aloft, aloft); // near the sea it makes no difference that shows
       if (target.width !== size.x || target.height !== size.y) { target.setSize(size.x, size.y); surface.uniforms.uRes.value.copy(size); }
       if (frame++ % 60 === 0) { masks = []; world.traverse((o) => { if (o.isMesh && /^water_?mask/i.test(o.name)) { o.layers.set(7); o.material = dry; o.renderOrder = -1; masks.push(o); } }); }
       camera.updateMatrixWorld();

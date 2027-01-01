@@ -16,6 +16,7 @@ import { BOATS, Shout } from './shout.js';
 import { fling } from '../boats/spray.js';
 import { BUOY, CLEAR as OFF_AMBULANCE } from '../boats/ambulance/calls.js';
 import { Risers } from './risers.js';
+import { DATA } from '../app/data.js';
 
 export const MOORING = { x: 408.1, z: -1045.1 }; // OpenStreetMap node "RNLI", an orange buoy, placed from the air
 export const LONG = 17.3, LEAD = 2.5, CLEAR = 42; // m: the boat; from her stem to the middle of the buoy; what others keep from the buoy
@@ -52,7 +53,7 @@ const DRESS = { coat: '#e8c21c', legs: '#e8c21c', hair: '#e9e9e6' }, OLD = { coa
 ABOARD.cunard = { up: true, seats: [[2.95, 0.42, 0.12], [2.5, 0.42, 0.55], [3.95, 0.42, -0.5], [5.9, 1.08, 1.32], [7.45, 1.02, 1.35], [8.9, 1.15, -1.2], [10.75, 0.62, 0.35], [10.8, 0.62, -0.4]] };
 ABOARD.guyclare = { up: true, wear: DRESS, seats: [[4.75, 1.0, 0.1], [4.4, 1.0, -0.55], [1.05, 0.63, 0.25], [1.0, 0.63, -0.3], [9.75, 1.24, 1.0], [11.4, 1.42, -0.75]] };
 ABOARD.elsie = { up: true, seats: [[2.75, 0.42, 0.1], [2.6, 0.42, 0.7], [4.5, 0.42, -0.85], [4.45, 0.42, 0.8], [7.9, 0.42, -0.6], [7.75, 0.42, 0.7], [9.5, 0.42, 0.35], [10.5, 0.42, -0.3]] };
-const base = import.meta.env?.BASE_URL ?? './';
+const base = DATA;
 
 // Which way she points, as an angle from +x towards +z: up into the wind, sheering slowly from side to side.
 export const heading = (windFrom, t) => (windFrom * Math.PI) / 180 - Math.PI / 2 + 0.09 * Math.sin(t * 0.067) + 0.04 * Math.sin(t * 0.171 + 1);

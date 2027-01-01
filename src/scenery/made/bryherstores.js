@@ -1,5 +1,5 @@
 // The old Bryher Stores above the shore on the east side of Bryher (OpenStreetMap 232244563), closed, as Andy asked (2026-12-31). Shop and post office were here in 2010 and a new shop opened elsewhere in 2011:
-// up to ?islands=2010 the shop stands open, with its signs, awning and goods, as P1676 and P270 show it. Its history is in src/history/places/bryher-stores.json.
+// up to ?islands=2010 the shop stands open, with its signs, awning and goods, as P1676 and P270 show it. Its history is in data's histories/places/bryher-stores.json.
 // From P1676 and P270 before the shop and P148 from the water to the south-east, solved together with the laser survey; P906, P626 and P537 from further off. A limewashed rubble house under two slate roofs side by side,
 // the front one run on down over a wing to the north-west; a lower pair of the same built on at its south end.
 // Judged: what was taken away when it closed (signs, awning, goods, notice case; no photo of the front since then is known); the whole north gable and the lower half of the east side (only its three upstairs windows

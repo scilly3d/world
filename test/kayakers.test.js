@@ -6,7 +6,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
-import { COURSES, Course } from '../src/race/courses.js';
+import { COURSES, Course } from '../src/scilly/courses.js';
 import { Heights } from '../src/scilly/heights.js';
 import { createKayakers, edge, hauled, KAYAKS, PADDLES, PEOPLE, PLACES, trip, TRIPS } from '../src/scenery/kayakers.js';
 import FIT from '../src/scenery/kayaks-fit.js';

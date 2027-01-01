@@ -11,7 +11,7 @@ import { passage, freightPassage } from '../../src/boats/scillonians/passage.js'
 import { SCILLONIANS, FREIGHT } from '../../src/boats/scillonians/index.js';
 import { round } from '../../src/boats/lyonesse/round.js';
 import { BUOY, call } from '../../src/boats/ambulance/calls.js';
-import { COURSES, Course } from '../../src/race/courses.js';
+import { COURSES, Course } from '../../src/scilly/courses.js';
 import { MOORING, VISITORS } from '../../src/scenery/lifeboat.js';
 import { BOATS as BOATS_OUT } from '../../src/scenery/shout.js';
 

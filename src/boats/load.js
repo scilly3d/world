@@ -7,11 +7,12 @@ import { rig, stream } from './ensign.js';
 import { liveryFor } from './schema.js';
 import { placeholderHull } from './placeholder.js';
 import { mirror } from '../scenery/close.js';
+import { DATA } from '../app/data.js';
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map(); // url -> Promise<Object3D>
-const base = import.meta.env?.BASE_URL ?? './';
+const base = DATA;
 
 // Shadows, and the lid that keeps the sea out of an open boat (docs/conventions.md "Open boats and the sea").
 const lid = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });

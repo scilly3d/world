@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const [out, dates, ...views] = process.argv.slice(2), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: +(process.env.W || 960), height: +(process.env.H || 540) }, deviceScaleFactor: +(process.env.SCALE || 1) });
   p.on('pageerror', (e) => { console.log('pageerror:', e.message); process.exit(1); }); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GPU stall|INVALID_OP/.test(m.text())) console.log(m.text().slice(0, 1500)); });
-  await p.goto(`${process.env.URL || 'http://localhost:5173/'}explore.html?go&shot&dpr=${process.env.SCALE || 1}&${process.env.QUERY || ''}`); await p.waitForFunction(() => window.__ready || window.__error, null, { timeout: 300000 });
+  await p.goto(`${process.env.URL || 'http://localhost:5173/'}?go&shot&dpr=${process.env.SCALE || 1}&${process.env.QUERY || ''}`); await p.waitForFunction(() => window.__ready || window.__error, null, { timeout: 300000 });
   await p.evaluate(() => { window.requestAnimationFrame = () => 0; }); await p.addStyleTag({ content: 'body > *:not(#view) { display: none !important }' });
   let first = true;
   for (const [i, v] of views.entries()) for (const d of dates.split(' ')) for (const k of first ? [0, 1] : [1]) { first = false;

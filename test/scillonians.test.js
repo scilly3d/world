@@ -6,7 +6,7 @@ import { SCILLONIANS, FREIGHT, freightIsIn } from '../src/boats/scillonians/inde
 import { inService, liveryFor } from '../src/boats/schema.js';
 import { passage, freightPassage, freightBerth, berthFor, QUAY, KNOT } from '../src/boats/scillonians/passage.js';
 import { clearToSail } from '../src/boats/scillonians/traffic.js';
-import { Course, TRAINING } from '../src/race/courses.js';
+import { Course, TRAINING } from '../src/scilly/courses.js';
 
 const o = {};
 // Metres from a point to her side, 0 inside it.

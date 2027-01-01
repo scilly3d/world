@@ -8,7 +8,7 @@ import { KINDS, atHome } from '../../src/scenery/moorings.js';
 import { MOORING, VISITORS } from '../../src/scenery/lifeboat.js';
 import { passage } from '../../src/boats/scillonians/passage.js';
 import { SCILLONIANS } from '../../src/boats/scillonians/index.js';
-import { COURSES, Course } from '../../src/race/courses.js';
+import { COURSES, Course } from '../../src/scilly/courses.js';
 import MADE from '../../src/scenery/made/harbours.gen.js';
 import { clearance, way as find } from '../../src/boats/comings/grid.js';
 

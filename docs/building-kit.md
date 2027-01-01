@@ -46,7 +46,7 @@ At levels 0.5 and 1 a window or door is one flat piece in its own paint (its ver
 | [kit/recipes.md](kit/recipes.md) | granite, pointing, lichened tiles and old wood, each tried, with a picture |
 | [kit/houses.md](kit/houses.md) | the houses made so far, by island, and what each has that another could use |
 
-Files here and in `src/scilly/`, `src/sea/`, `src/boats/`, `src/app/` import nothing from `src/race`, `src/game`, `src/workout`, `src/trainers`, `src/explore` or `src/explore`: the islands stand without the rowing.
+Files here and in `src/scilly/`, `src/sea/`, `src/boats/`, `src/app/` import nothing from the other repositories: the islands stand without the rowing.
 
 What a place changes outside its own code (trees, paths, ground, garden): [tools/scenery/own/README.md](../tools/scenery/own/README.md).
 

@@ -18,6 +18,7 @@ import { HARBOURS, KINDS, LEAD, atHome, lying } from './moorings.js';
 import { Risers } from './risers.js';
 import { companies, settle as lean, swing } from './swing.js';
 import GUESTS from './made/guests.gen.js';
+import { DATA } from '../app/data.js';
 
 const SEEN = 1900, LITE = 90, FULL = 36, LAUNCH = 170, FINE = 1.3; // m past a harbour's edge that its boats are drawn; within which a typical boat is the light one, and the full one, and a launch the light one, all at detail 1; the least detail that gets full ones
 const RIDE = 90, SOME = 8, GLIDE = 0.25, SOON = 0.1; // m within which a boat in view rides every wave, at detail 1, looked up every SOON s and gone between evenly (a few mm out at most, by estimate). Further off the sea under her is looked up once in so many seconds, or frames if they are slow, for where she will be then, and she glides there (Andy, 2026-12-29: "they should tween between the positions")
@@ -27,7 +28,7 @@ const c = (r, g, b) => new THREE.Color(r, g, b), YELLOW = new THREE.Color(0xe0a1
 export const COLOURS = [c(0.78, 0.79, 0.77), c(0.012, 0.028, 0.095), c(0.02, 0.12, 0.38), c(0.42, 0.02, 0.018), c(0.015, 0.13, 0.055), c(0.018, 0.019, 0.022), c(0.3, 0.52, 0.66), c(0.68, 0.6, 0.42), c(0.3, 0.32, 0.33), c(0.72, 0.17, 0.02), c(0.74, 0.5, 0.03), c(0.16, 0.07, 0.03)]; // white, navy, blue, red, green, black, pale blue, cream, grey, orange, yellow, brown
 export const FLOATS = [c(0.78, 0.13, 0.26), c(0.8, 0.17, 0.02), c(0.75, 0.75, 0.72), c(0.55, 0.02, 0.02), c(0.8, 0.52, 0.02), c(0.03, 0.13, 0.5)]; // pink, orange, white, red, yellow, blue
 const FISHER = 'gallos';
-const base = import.meta.env?.BASE_URL ?? './';
+const base = DATA;
 
 const put = (src, at, more) => { if (!src.includes(at)) throw new Error(`three.js has changed: no ${at} (src/scenery/harbour.js)`); return src.replace(at, more); };
 

@@ -20,7 +20,7 @@ It does not make detail. The survey stops at 1 m.
 
 ## The trial
 
-`webgpu.html`, apart from the game: 1 km round Peninnis Head from the 1 m squares, with the game's boulder positions and new, finer boulders (up to 74,000 triangles each). Stone, turf and a stand-in sea in
+`webgpu.html` in this repository (`npm run dev`, then `/webgpu.html`), apart from the game: 1 km round Peninnis Head from the 1 m squares, with the game's boulder positions and new, finer boulders (up to 74,000 triangles each). Stone, turf and a stand-in sea in
 three.js's node language; one sun shadow map; contact shade and TRAA. Buttons switch to WebGL 2 with the same renderer, turn the effects off, and time four views for copying.
 
 - It draws in headless Chromium with a software graphics card, effects included. **Not yet run on a real one.**

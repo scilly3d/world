@@ -6,9 +6,10 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mirror } from '../scenery/close.js';
 import LETTERS from './letters.gen.js';
 import REGS from './regs.gen.js';
+import { DATA } from '../app/data.js';
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const base = import.meta.env?.BASE_URL ?? './', files = new Map();
+const base = DATA, files = new Map();
 const fetchPart = (name) => { if (!files.has(name)) files.set(name, loader.loadAsync(`${base}models/air/${name}.glb`).then((g) => { let mesh = null; g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isMesh) mesh = o; }); return { geometry: mesh.geometry, material: mesh.material, matrix: mesh.matrixWorld.clone() }; }, (e) => { files.delete(name); throw e; })); return files.get(name); };
 const REACH = 130, FINE = 1.3; // m at detail 1 within which the full model is drawn, and the least detail that gets it at all (as boats/load.js)
 

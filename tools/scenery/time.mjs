@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const found = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/opt/pw-browsers/chromium'].find(existsSync);
-const chrome = process.argv[2] || found, site = process.argv[3] || 'https://andymantell.github.io/exercise-machine-games/', port = 9333, dir = mkdtempSync(join(tmpdir(), 'scans-'));
+const chrome = process.argv[2] || found, site = process.argv[3] || 'https://scilly3d.github.io/row/', port = 9333, dir = mkdtempSync(join(tmpdir(), 'scans-'));
 const [W, H] = (process.env.SIZE || '1920x1080').split('x').map(Number);
 const LEFT = +(process.env.LEFT ?? 45);
 const child = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--no-first-run', '--force_high_performance_gpu', `--window-size=${W},${H}`, '--force-device-scale-factor=1', ...(process.env.FLAGS || '').split(' ').filter(Boolean), 'about:blank'], { stdio: 'ignore' });

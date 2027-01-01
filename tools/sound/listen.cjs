@@ -9,7 +9,7 @@ const { writeFileSync } = require('fs');
   const p = await b.newPage({ viewport: { width: 320, height: 200 } });
   p.on('pageerror', (e) => console.log('pageerror:', e.message));
   p.on('console', (m) => { if (m.type() === 'error' || /sound/.test(m.text())) console.log('console:', m.text()); });
-  await p.goto(`${process.env.URL || 'http://localhost:5173/explore.html'}?go&shot&dt=0.05&panel=0&${query}`);
+  await p.goto(`${process.env.URL || 'http://localhost:5173/'}?go&shot&dt=0.05&panel=0&${query}`);
   await p.waitForFunction(() => window.__ready || window.__error, null, { timeout: 600000 });
   const r = await p.evaluate(async ({ long, by }) => {
     if (window.__error) return { error: window.__error };

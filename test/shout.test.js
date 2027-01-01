@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { COURSES, Course } from '../src/race/courses.js';
+import { COURSES, Course } from '../src/scilly/courses.js';
 import { Heights } from '../src/scilly/heights.js';
 import { MOORING, sternAt, VISITORS } from '../src/scenery/lifeboat.js';
 import { BOATS, Shout } from '../src/scenery/shout.js';

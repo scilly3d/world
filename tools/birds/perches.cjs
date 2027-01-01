@@ -13,7 +13,7 @@ const { chromium } = require('playwright'), { readFileSync, writeFileSync, exist
   const jobs = [...ROCKS.map(([n, x, z, r, ...pairs]) => ({ n, x, z, r, kind: 'rocks', most: Math.min(110, 14 + Math.round(pairs.reduce((a, b) => a + b, 0) * 0.9)) })), ...TOWN.map(([n, x, z, r, b, kind]) => ({ n, x, z, r, kind, most: Object.values(b).reduce((a, c) => a + c, 0) * 3 }))].filter((j) => (only ? j.n.includes(only) : !process.env.MISSING || !out.places[j.n]));
   const run = async (mine) => {
     const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 320, height: 200 } }); p.on('pageerror', (e) => console.log('pageerror:', e.message));
-    await p.goto(`${process.env.URL || 'http://localhost:5173/'}explore.html?go&shot&detail=1&birds=0&dt=0.03`); await p.waitForFunction(() => window.__ready || window.__error, null, { timeout: 600000 });
+    await p.goto(`${process.env.URL || 'http://localhost:5173/'}?go&shot&detail=1&birds=0&dt=0.03`); await p.waitForFunction(() => window.__ready || window.__error, null, { timeout: 600000 });
     while (mine.length) {
       const j = mine.shift(), t = Date.now(), k = j.r > 260 ? 2 : 1, half = j.r / k, spots = []; let found = 0;
       for (let u = 0; u < k; u++) for (let v = 0; v < k; v++) { const c = [j.x + (k > 1 ? (u * 2 - 1) * half : 0), j.z + (k > 1 ? (v * 2 - 1) * half : 0), half]; const q = await p.evaluate(async ([a, o]) => (await import('/tools/birds/perches-page.js')).perches(a, o), [c, { kind: j.kind, most: Math.ceil(j.most / (k * k) * (k > 1 ? 1.3 : 1)), reach: half * (k > 1 ? 1.5 : 1) }]); spots.push(...q.spots); found += q.found; }

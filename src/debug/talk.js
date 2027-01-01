@@ -1,5 +1,5 @@
 // Conversations with Claude, kept in a page's own store: the comments in the game (comment.js, review.js) and on the photo
-// map (tools/photomap/page/comments.js). How they are kept and answered: docs/debug-tools.md.
+// map (the editor's tools/photomap/page/comments.js). How they are kept and answered: docs/debug-tools.md.
 const two = (n) => String(n).padStart(2, '0');
 export const stamp = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
 export const blobOf = (canvas, type) => new Promise((yes, no) => canvas.toBlob((b) => (b ? yes(b) : no(new Error('no picture'))), type, 0.9));

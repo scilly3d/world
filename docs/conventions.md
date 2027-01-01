@@ -1,28 +1,33 @@
-# Conventions: how the parts of the gig racing game fit together
+# Conventions: how the islands fit together
 
-## Three parts
+## The repositories
 
-Andy wants the islands, the rowing and the exploring to be separate repositories one day (2026-12-30), and so apart from each other in this one now (2026-12-31).
-`test/apart.test.js` fails when one uses another that it must do without, and when a new folder of `src/` is in no part.
+The islands are in one repository and each thing that is done with them is in another. They stand side by side in one folder (`../world`, `../data` and so on).
 
-| Part | Folders | May use |
+| Repository | What is in it | Uses |
 |---|---|---|
-| The world: islands, sea, boats, and the tools for looking | `src/app/`, `scilly/`, `scenery/`, `sea/`, `sound/`, `boats/`, `air/`, `debug/`, `photo/` | itself alone |
-| The machines | `src/trainers/`, `workout/` | themselves alone |
-| The histories | `src/history/` | nothing: it is plain data |
-| The rowing, `index.html` | `src/main.js`, `src/race/`, `game/` | the world and the machines |
-| The explorer, `explore.html` | `src/explore/` | flying round with no rowing: its page, on-screen controls, scenes, weather, boats in the harbour and the histories' panel | `docs/debug-tools.md` "Just flying round"; a scene is one entry in `scenes.js` |
-| `src/history/` | the histories of places | `docs/histories.md` |
+| [data](https://github.com/scilly3d/data) | the big finished files (land, seabed, models, scans, sounds, sky) and the histories of places. Published at <https://scilly3d.github.io/data/>, where the pages fetch it | nothing |
+| [world](https://github.com/scilly3d/world), this one | the islands, sea, sky, sound and boats in the browser, and the tools that make them | data |
+| [machines](https://github.com/scilly3d/machines) | exercise machines, sessions and riders | nothing |
+| [row](https://github.com/scilly3d/row) | the gig racing | world, machines, data |
+| [explore](https://github.com/scilly3d/explore) | flying round, and reading the histories | world, data |
+| [editor](https://github.com/scilly3d/editor) | the photo map, a private page | world, data |
 
-The photo map (`tools/photomap/`) shows the world and uses neither the rowing nor the explorer.
+- What more than one of them needs goes in world. What is special to one stays in it. World never asks what page it is on, and `test/apart.test.js` fails if it uses anything from outside.
+- An app says `import { createWorld } from '@scilly3d/world/src/app/world.js'`. Its `parts.json` names the version of each part it is built from, and its `tools/setup.mjs`, run by `npm install`, fetches the ones that are
+  not beside it already. One that is there is used as it stands, so a change to world can be tried in row before either is merged.
+- A merge to world's main is tested, in row, explore and editor too, and given a version (`v12`). Within about half an hour row and explore take it up by themselves, test it, and publish.
+- A change to both data and world: merge data first. The published pages fetch data as it is now, so give a changed file that an older page could not read a new name, and delete the old one later.
+- `DATA` (`src/app/data.js`) is the address of data's `public/` folder. The small files that change along with the code stay here in `public/scenery/`, which `vite.js` puts beside each page. In this repository
+  `public/models`, `scilly`, `sound`, `sky` and `scenery/scans` are links into `../data/public`, for the tests and tools: what a tool writes there is a change to data.
 
 `src/app/world.js` is where a page starts: `createWorld` makes the renderer, asks each part of the world for its piece and runs the frame. A page hands it what it adds:
-the weather to begin with, what is afloat, what to do each frame, and the switches that bring its view back. The world never asks what page it is on. Both pages share
-`src/app/page.css`, the credits (`credits.js`) and the switches (`address.js`). A page must stay at the top of the repository, as the models are fetched from beside it.
+the weather to begin with, what is afloat, what to do each frame, and the switches that bring its view back. The pages share
+`src/app/page.css`, the credits (`credits.js`) and the switches (`address.js`).
 
 ## The folders
 
-Read this before adding to the game. Each part starts as a placeholder that keeps to the contract below, and is replaced in place.
+Read this before adding to the islands. Each part keeps to the contract below.
 
 | Folder | What | Contract |
 |---|---|---|
@@ -34,16 +39,9 @@ Read this before adding to the game. Each part starts as a placeholder that keep
 | `src/sound/` | what is heard: sea, wind, rigging, engines, calls | "Sound" below, and `docs/sound.md` |
 | `src/boats/gigs/`, `ferries/`, `scillonians/` | the catalogue, one list per fleet; models in `public/models/<fleet>/` | "Boats" below |
 | `src/boats/comings/` | yachts and a fishing boat that come and go | [comings.md](comings.md); `ctx.underWay.boats` says where they are |
-| `src/race/` | rowing, the cox, opponents, courses, results, the views from the gig | |
 | `src/air/` | aircraft at St Mary's and Tresco: places, timetable, flight paths, models in `public/models/air/` | [aircraft.md](aircraft.md) |
-| `src/app/` | the world put together (`world.js`), shared light, air and wind, grid references, the address | "Three parts" above |
-| `src/explore/` | flying round with no rowing: its page, on-screen controls, scenes, weather, boats in the harbour and the histories' panel | `docs/debug-tools.md` "Just flying round"; a scene is one entry in `scenes.js` |
-| `src/history/` | the histories of places | `docs/histories.md` |
-| `src/history/` | histories of buildings and places, plain data | `docs/histories.md`; a place is one file in `places/` |
-| `src/explore/` | flying round with no rowing: its page, on-screen controls, scenes, weather, boats in the harbour and the histories' panel | `docs/debug-tools.md` "Just flying round"; a scene is one entry in `scenes.js` |
-| `src/history/` | the histories of places | `docs/histories.md` |
+| `src/app/` | the world put together (`world.js`), shared light, air and wind, grid references, the address | "The repositories" above |
 | `src/debug/` | flying, comments and replies to them, for finding what needs fixing | `docs/debug-tools.md` |
-| `src/trainers/`, `src/game/machine.js`, `src/workout/` | exercise machines and sessions | `docs/trainers.md`, `docs/plans/workouts.md` |
 
 `ctx` is `{ renderer, scene, camera, env, year, raceYear, query }`. `ctx.raceYear` is the year picked on the race menu. It is
 for the gigs, their crews and the launches (ferries and spectator boats) alone (Andy, 2026-12-29). Everything else goes by `ctx.year`,
@@ -138,7 +136,7 @@ The ferries' files carry one too; `loadBoat` sets it up in any model that has a 
 
 Draw no people in the model; the race adds the crews, and `board()` in `src/boats/ferries/passengers.js` fills a ferry
 (`docs/ferries.md`). In gigs strokeside is
-**starboard**: oars 2, 4 and 6 are out to starboard (-X), 1, 3 and 5 to port (`docs/races.md`). The game reads the
+**starboard**: oars 2, 4 and 6 are out to starboard (-X), 1, 3 and 5 to port ([races.md](https://github.com/scilly3d/row/blob/main/docs/races.md)). The game reads the
 side from the sign of the oar's x, and each rower sits on the side away from their oar.
 
 ## Phone, licences and honesty
@@ -147,17 +145,16 @@ side from the sign of the oar's x, and each rower sits on the side away from the
   phone rejects them. A shader error shows on screen.
 - The game is public on GitHub Pages. Ship only data, images and models whose licence allows it, and list each in
   `docs/assets.md` (source, author, licence, date). Photographs and charts are for looking at unless licensed.
-- Photographs still needed are listed in `docs/photos-wanted.md`. Add a gap you find; mark one you fill.
-- Andy's photos, and which building is where in them, are on the photo map: `docs/photo-map.md`.
+- Photographs still needed are listed in [photos-wanted.md](https://github.com/scilly3d/editor/blob/main/docs/photos-wanted.md). Add a gap you find; mark one you fill.
+- Andy's photos, and which building is where in them, are on the photo map: [photo-map.md](https://github.com/scilly3d/editor/blob/main/docs/photo-map.md).
 - Andy wants facts, not invention. If something is not known, say so in the data and the docs.
 
 ## Working together
 
-- Keep to your own folder. `src/main.js`, `index.html`, `explore.html` and `src/app/` are shared by all: ask, or make the change
+- Keep to your own folder. `src/app/` and `vite.js` are shared by all: ask, or make the change
   small. To change a contract, tell the threads on both sides of it and change this page in the same PR.
-- There are no checks on GitHub: run `npm test` and `npx vite build --config vite.pages.config.js` before merging.
-- Every push to main publishes <https://andymantell.github.io/exercise-machine-games/>.
-- `node tools/shot.cjs OUT.png "sea=fresh&auto&cam=1" 20` takes a still, with `npm run dev` running.
+- Every pull request is checked on GitHub: the tests here, then row, explore and editor tested and built with it. Run `npm test` before opening one.
+- `node tools/shot.cjs OUT.png "sea=fresh&auto&cam=1" 20` takes a still, with `npm run dev` running in `../row`; the tools that look at the islands from the air want it running in `../explore`.
 
 ## The date
 

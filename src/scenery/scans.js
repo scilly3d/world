@@ -5,8 +5,9 @@
 //   uScanSize     for each layer: metres across and up that one tile covers, and how deep its relief is, m; all 0 where there is no scan
 // loadScans(names) resolves to those three as uniforms, in the order of the names. A null name leaves its layer empty.
 import * as THREE from 'three';
+import { DATA } from '../app/data.js';
 
-const base = `${import.meta.env?.BASE_URL ?? '/'}scenery/scans/`;
+const base = `${DATA}scenery/scans/`;
 export const SIDE = 1024; // pixels a tile, as in scans.py
 
 const picture = (data, layers, colorSpace) => Object.assign(new THREE.DataArrayTexture(data, SIDE, SIDE, layers), {

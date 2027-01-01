@@ -1,6 +1,7 @@
 // Walls of unsquared stone made stone by stone: sea walls of rounded granite, and garden walls of thin stones with a rough upright coping.
 // Close to, every stone is its own cushion standing out from a dark heart; further off the wall is one flat face with the texture of one.
 import { lin } from './looks.js';
+import { GRIT } from './granite.js';
 import { LAYER } from './textures.js';
 
 const HEART = { layer: LAYER.concrete, color: lin(0x5c5346) }, CEMENT = { layer: LAYER.concrete, color: lin(0xa9a69c) }, PLAIN = { layer: LAYER.rubble, color: lin(0xa89c87) }, ROAD = { layer: LAYER.concrete, color: lin(0xb5ada0) };
@@ -31,7 +32,7 @@ export function stoneWall(m, line, { wide = 0.7, high = [0.32, 0.62], long = [0.
   if (plain) return;
   // A stone fills an uneven six-sided bed; its face is smaller and stands out from the heart, so that light catches its rounded edges.
   const stone = (bed, s, color) => {
-    const cu = bed.reduce((t, p) => t + p[0], 0) / 6, cy = bed.reduce((t, p) => t + p[1], 0) / 6, look = { layer: LAYER.concrete, color }, o = out3(cu, s), n = bed.length;
+    const cu = bed.reduce((t, p) => t + p[0], 0) / 6, cy = bed.reduce((t, p) => t + p[1], 0) / 6, look = { layer: LAYER.concrete, door: GRIT, color }, o = out3(cu, s), n = bed.length;
     const ring = (k, out) => bed.map(([u, y]) => at(cu + (u - cu) * k, cy + (y - cy) * k, out, s)), A = ring(0.97, -0.05), B = ring(0.86, swell * 0.7), C = ring(0.5, swell * (1.05 + 0.4 * next()));
     for (const [p, q] of [[A, B], [B, C]]) for (let i = 0; i < n; i++) { const j = (i + 1) % n; put([p[i], p[j], q[j], q[i]], o, look); }
     const top = at(cu, cy, swell * 1.35, s); for (let i = 0; i < n; i++) put([C[i], C[(i + 1) % n], top], o, look);
@@ -52,7 +53,7 @@ export function stoneWall(m, line, { wide = 0.7, high = [0.32, 0.62], long = [0.
   // the coping
   const lump = (u, w, h, o0, o1, y, color, layer = LAYER.concrete) => { // a rounded lump across the wall
     const n = 5, ring = (v, k) => Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * Math.PI, c = Math.cos(t), e = Math.sin(t); return at(v, y + h * k * e ** 0.8, (o0 + o1) / 2 + ((o1 - o0) / 2) * c * (0.75 + 0.25 * k) - wide / 2, 1); });
-    const R = [ring(u - w / 2, 0.55), ring(u - w * 0.24, 1), ring(u + w * 0.24, 0.95), ring(u + w / 2, 0.55)], look = { layer, color };
+    const R = [ring(u - w / 2, 0.55), ring(u - w * 0.24, 1), ring(u + w * 0.24, 0.95), ring(u + w / 2, 0.55)], look = { layer, color, door: layer === LAYER.concrete ? GRIT : 0 };
     for (let a = 1; a < R.length; a++) for (let i = 0; i < n; i++) { const c = Math.cos(((i + 0.5) / n) * Math.PI); put([R[a - 1][i], R[a][i], R[a][i + 1], R[a - 1][i + 1]], out3(u, c, Math.sqrt(1 - c * c) + 0.05), look); }
     for (const [r, w2] of [[R[0], -1], [R[3], 1]]) put(r, out3(u, 0, 0, w2), look);
   };

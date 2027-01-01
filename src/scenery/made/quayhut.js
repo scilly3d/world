@@ -1,7 +1,8 @@
 // The hut on Church Quay, Bryher (OpenStreetMap 1025182249), with what stands round it: P139 and P138 over the water, about 2011, and P273 from the hill behind the church in August 2014; the three cameras were
-// solved together with the hut and the quay's edge. A shed of silver-grey lapped boards under a dark corrugated roof, a lifebuoy on its end, black rails, the cast wall of the quay below, a boulder mound with
+// solved together with the hut and the quay's edge. A shed of silver-grey lapped boards under a dark corrugated roof, a lifebuoy on its end, black rails, a boulder mound with
 // gorse beside it, and the yard behind with its bins, pallets and lobster pots.
 // The windows are those of 2014: in 2011 the long wall had one slot of a window instead. Judged: the end away from the quay and the back, which no photograph shows, and the door in that end.
+// The quay itself is made/churchquay.js.
 // u runs along the wall to the water from its north end, o out over the quay; heights are above mean sea level.
 import { PAINTS, block, boulder, chance, corrugated, gutter } from '../kit.js';
 import { Frame, lin } from '../parts.js';
@@ -11,7 +12,6 @@ import { tubeRail } from '../kit/metal.js';
 import { grow } from '../kit/planting.js';
 import { creels, pallets } from '../kit/quayside.js';
 import { lappedBoards } from '../kit/walls.js';
-import { castPanels } from '../kit/yardwalls.js';
 
 const Q = new Frame(-1912.6, -4904.4, -0.2812, 0.9596), L = 7.13, D = 3.45, MID = -D / 2, RIDGE = 7.56, EAVE = 6.7, BOTTOM = 4.3, OVER = 0.12, OUT = 0.07;
 const TONES = [0x8f8880, 0x827b75, 0x9a938b, 0x79736d, 0x8a8078, 0x928e8a], BOARDS = of('boards', 0x8b857e), FRAME = gloss(0x6f6a63, 'grey', 140), SHEET = of('sheet', 0x39424b), BLACK = gloss(0x272a2d, 'black', 90), BARGE = of('boards', 0x77746f), PLINTH = of('concrete', 0xaaa598), PALE = of('concrete', 0xc4c5b8), KERB = of('concrete', 0xa39a89);
@@ -45,14 +45,6 @@ function front(m) {
   const deck = (u) => 3.73 + Math.max(0, u + 1) * 0.034 + 0.02, run = (a, b, n, o0, o1) => Array.from({ length: n + 1 }, (_, i) => { const u = a + ((b - a) * i) / n; return [u, o0 + ((o1 - o0) * i) / n, deck(u)]; }); tubeRail(m, Q, run(-3.3, 2.3, 5, 1.5, 1.75), { look: BLACK }); tubeRail(m, Q, run(4.2, 7.5, 3, 1.9, 1.75), { look: BLACK });
 }
 
-// The cast wall of the quay, a run of panels for each of its straight lengths
-const EDGE = [[-38.7, -20.5, 2.88], [-12.2, 2.4, 3.45], [-8.9, 4.4, 3.54], [-5, 5.5, 3.66], [-1, 5.75, 3.73], [1.2, 7.45, 3.84], [7, 6.9, 4.0], [11, 4.6, 4.16]];
-function wall(m) {
-  if (m.level < 2) return; const JOINTS = [-36, -33.3, -30.6, -27.9, -25.2, -22.5, -19.8, -17.1, -14.5, -10.3, -8.15, -7.1, -4.85, -2.6, -0.35, 3.1, 5.0, 8.6];
-  for (let i = 1; i < EDGE.length; i++) { const [p, q] = [EDGE[i - 1], EDGE[i]], A = Q.at(p[0], p[1], 0), C = Q.at(q[0], q[1], 0), round = (v) => Math.round(v * 10) / 10, a = [round(A[0]), round(A[2])], c = [round(C[0]), round(C[2])], out = new Frame(a[0], a[1], c[0] - a[0], c[1] - a[1]), flip = out.n[0] * Q.n[0] + out.n[1] * Q.n[1] < 0, long = Math.hypot(c[0] - a[0], c[1] - a[1]), f = flip ? new Frame(c[0], c[1], a[0] - c[0], a[1] - c[1]) : out, at = (u) => { const t = ((u - p[0]) / (q[0] - p[0])) * long; return flip ? long - t : t; };
-    castPanels(m, f, { u0: 0, u1: long, top: (u) => { const t = (flip ? long - u : u) / long; return p[2] + (q[2] - p[2]) * t; }, foot: 0.6, joints: JOINTS.filter((u) => u > p[0] && u < q[0]).map(at).sort((x, y) => x - y), seed: i * 3 + 1 }); }
-}
-
 // The mound of boulders north of the hut, and the stones heaped against the beach where the wall ends
 const STONES = [[-4.5, -4.9, 5.2, 3.5, 2.9, 2.5, 0.1, 21], [-2.55, -3.9, 4.95, 1.45, 1.5, 1.5, 0.4, 5], [-7.2, -4.9, 4.75, 1.5, 1.6, 1.4, 0.2, 9], [-6.1, -5.3, 4.9, 1.3, 1.5, 1.7, 1.2, 14], [-0.9, -2.9, 4.25, 1.3, 0.9, 0.7, 0.2, 31], [-3.1, -6.1, 6.0, 1.8, 1.6, 1.5, 0.9, 17]];
 function stones(m) {
@@ -73,4 +65,4 @@ function yard(m) {
   creels(m, Q, 12.9, 3.9, 4.45, { n: [7, 2, 4], seed: 5 }); creels(m, Q, -9, -13.6, 3.75, { n: [8, 2, 4], seed: 17 }); // the second stack shows over the quay at the left of P139
 }
 
-export const QUAY_HUT = { 1025182249: built(hut, front, wall, stones, yard, (m) => grow(m, 'quayhut')) };
+export const QUAY_HUT = { 1025182249: built(hut, front, stones, yard, (m) => grow(m, 'quayhut')) };

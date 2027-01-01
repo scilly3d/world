@@ -66,7 +66,7 @@ The spacing of ribs and bays and where the cracks run are **by eye**.
 
 Outlines traced on the LiDAR, deck heights measured from it. St Mary's Quay is about 25 m shorter before 2015, when it was extended
 (the Harbour works of 2014 to 2015); its harbour face is the line the Scillonians berth on (`QUAY` in `src/boats/scillonians/passage.js`).
-Anneka's Quay on Bryher was built in 1990. Its deck is the same pale ribbed concrete as Lower Town Quay's (P152 shows the head of it, pale with faint ribs; their spacing and slant are borrowed). The others have no date here and always stand. Bollards on
+Anneka's Quay on Bryher was built in 1990 of timber and has had a deck of concrete since 2008. It is the same pale ribbed concrete as Lower Town Quay's (P152 shows the head of it, pale with faint ribs; their spacing and slant are borrowed). The others have no date here and always stand. Bollards on
 St Mary's Quay are placed **by eye**; its lamps stand where P1694 has them, its containers where P1137, P1694 and P234 do from 2015 on, to a few metres (`harbourside.js`). The land's own lump at each quay is drawn
 sunk, by `carver`; the heights that boats meet are not changed.
 St Mary's Quay has its sea wall made by hand (`src/scenery/made/quayseawall.js`), from the head of 2015 to The Mermaid's gate: cross-sections measured on the laser survey and set
@@ -78,7 +78,9 @@ St Agnes Quay (Porth Conger) the same way, since 2008: `src/scenery/made/stagnes
 
 New Grimsby Quay, Tresco, the same way, since 2006: `src/scenery/made/newgrimsbyquay.js`, from P157, P162, P910, P634, P284 and the survey. Concrete in leaning bays (`leaning`) with a painted coat, the older half and the seaward wall stone by stone (`stonesOn` with `waver`), the brink of rough stones on edge (`edgeStone`), tyres on chains. Judged: the seaward wall past the bend, under water. The harbour beside it is cleared to sand (shores.js, `clear_close.py`). Until 2005 the plain one of quays.js shows.
 
-Anneka's Quay, Bryher: `src/scenery/made/annekasquay.js`, from P148, P149, P151 (2011, near high water), P627 (2018, lower water) and the survey. A sloping slab on eleven piers 6.12 m apart, open underneath, with a black tube down its southern side (`tubeFender`). The sand runs on below it because the ground inside a quay's ring in quays.json is drawn at the height of the beach beside it (carve.js). Judged: the northern side, under water, the ledge and iron in every gap of the tube but the first.
+Anneka's Quay, Bryher: `src/scenery/made/annekasquay.js`, from P148, P149, P151 (2011, near high water), P627 (2018, lower water), the survey, and its engineers' own pages (beckettrankine.com, looked at only). Since 2008 a sloping slab of concrete on eleven round piers, 6.12 m apart, each of rings of cast segments with a low collar and a bolted plate, open underneath, with a black tube down its southern side (`tubeFender`). From 1990 to 2007 `annekasTimber`: nine such piers, a deck of planks on heavy beams, about 12 m shorter. The sand runs on below it because the ground inside a quay's ring in quays.json is drawn at the height of the beach beside it (carve.js). Judged: how wide the piers are (3.4 m), the timber deck's height, the northern side, under water, the ledge and iron in every gap of the tube but the first.
+
+Church Quay, Bryher, as rebuilt in 2007: `src/scenery/made/churchquay.js`, from P138, P139, P144, P274, P633 and the survey. Cast blocks (`blockQuay`) with a painted coat, steps let into the corner of its end, rails set back from the edge with a chain across their gap (`sagChain`), a lifebuoy, the east mark on its end (`eastMark`) and a slot for water (`weepSlot`). Until 2007 the plain shape in quays.json stands. Judged: the seaward side, the steps below the tide, under water. Left out: the container, the skip, the jeep and the dinghy.
 It was measured from P711, P844, P868, P870 and P705 solved together, and the laser survey: its line, slope, blocks, mooring places, both flights of steps, rails, the pole with its red frame. Seen close in P734 and P978; its seaward side in P881. **Judged**: which mooring place the bollard is by (P978; it is not there in P711 of 2017), the joints across the deck, how the walls and steps go on under water. What lies about at its root is as in the survey of 2023, its exact places **by eye**. Its painted coat is `public/scenery/higher-town-quay.webp`: `python3 tools/scenery/quay_sea_wall.py higher-town-quay`, again after any change to its walls.
 
 Lower Town Quay is made from photographs of its deck and its sides: pale concrete, grooved crosswise with a crease part way out
@@ -101,6 +103,11 @@ Names of layers and the looks' colours are the same for both, and the scanned on
 relief is. Slates are laid larger than scanned, to be nearer those in the photographs. **No scan of a Scilly granite wall was found**, so the four mortared granites are laid stone by
 stone in `granite.py`, after photographs of real walls on the islands (Geograph 5777266, 6143055, 6176154, 5438141), from scanned grit, crystals, mortar and lichen: sizes, colours
 and how much lichen are **judged by eye**. Field walls (`dry`) are a scan of a rough stone wall. Greenhouse glass is still drawn by rule.
+
+**All stone is rough granite (`granite.js`).** The scans and the made stones alone looked too smooth (Andy, 2027-01-01), so over every stone layer both materials lay one more picture, `uGrain`, made at load and 1.28 m across:
+crystals of 3 to 8 mm, broken faces and pits of 1 to 4 cm, and, from a second broader reading of it, lumps as long as a hand that still show from over the road. It darkens hollows, leans the normal and, near by in the
+scanned material, lets the lumps shade each other; it is fainter in mortar, and under paint or limewash only the lumps are left. Sizes are after Geograph 5393908 and 6176138; how deep it is was **judged by eye**. Which faces get it goes by
+their layer. Stones that `kit.js` makes in the plain `concrete` layer say so with `door: GRIT`; what has a stone's layer and is none (brick, bark) says `door: FINE`. Real concrete stays smooth.
 
 The ground has the same two (`ground.js`): the scanned one lays the grain of turf, tarmac and grit over the colours the light one works out, and lets wet sand shine,
 but nothing under the tide, as the sea has that reflection. Which ground is where, and its colour, are unchanged. `node tools/scenery/time.mjs` times the scans on the machine it runs on.
@@ -533,6 +540,7 @@ The 87 km of field walls are laid stone by stone near the eye, where they were s
 - Each is one of the shore's blocks (`form()` in `stones.js`) at 16 bytes, shaped on the graphics card, so nothing is fetched or built again for another level of detail. A square's stones are sorted by quarters of quarters: near by, pieces of 8 m have a level of their
   own; further off the whole square is one thing to draw.
 - The strip of `walls.js` is always there. Out to `uWalls` metres (75 at most on a phone, 260 on a strong machine) it draws in behind the stones and darkens, and is what shows between them; about that distance they grow out of it, so nothing pops.
+- They wear the same rough grain as every other wall (`granite.js`), read from three sides.
 - `stoneshape.js` makes the same stones as plain triangles for programs that cannot run the shaders.
 - Walls drawn by their own files (`made/`, `close.js`) and kinds 1 and 2 of `walls.json` are not touched by this.
 

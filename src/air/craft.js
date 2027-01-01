@@ -41,8 +41,8 @@ function plate(grid) { // the grid of regs.gen.js as a sheet
 const glow = (() => { let t = null; return () => { if (t) return t; const n = 64, d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const r = Math.hypot(i - n / 2 + 0.5, j - n / 2 + 0.5) / (n / 2), a = Math.max(0, 1 - r); d.fill(255, (j * n + i) * 4, (j * n + i) * 4 + 3); d[(j * n + i) * 4 + 3] = Math.round(255 * Math.min(1, a ** 3 + (r < 0.16 ? 1 : 0))); } t = new THREE.DataTexture(d, n, n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }; })();
 
 export class Craft {
-  constructor(kind, { env, detail }) {
-    const K = KINDS[kind]; Object.assign(this, { kind, K, env, detail, reg: null, spin: 0, wheels: 1, red: { value: 0 } });
+  constructor(kind, { env, detail, ahead }) {
+    const K = KINDS[kind]; Object.assign(this, { kind, K, env, detail, ahead, reg: null, spin: 0, wheels: 1, red: { value: 0 } });
     this.group = new THREE.Group(); this.group.rotation.order = 'YXZ'; this.group.name = kind; this.group.visible = false; this.body = new THREE.Group(); this.group.add(this.body);
     this.levels = { lite: this.made('-lite'), full: null };
     this.turners = K.turns.map((t) => { const g = new THREE.Group(); g.position.set(...t.at); if (t.flat) g.rotation.x = -Math.PI / 2; if (t.side) g.rotation.y = Math.PI / 2; const d = new THREE.Mesh(disc, discs.clone()); d.scale.setScalar(t.r); d.renderOrder = 2; d.visible = false; g.add(d); this.group.add(g); return { ...t, g, d, parts: [], fast: { value: 0 } }; });
@@ -54,7 +54,7 @@ export class Craft {
   // Her parts at one level, filled in as they come.
   made(level) {
     const set = { body: new THREE.Group(), gear: new THREE.Group(), ready: false }; set.body.add(set.gear); this.body.add(set.body);
-    const part = async (name, into, turner = null) => { const { geometry, material, matrix } = await fetchPart(name + level), m = new THREE.Mesh(geometry, this.look(material.clone(), turner)); m.applyMatrix4(matrix); m.castShadow = m.receiveShadow = true; if (turner) { m.userData.level = level; m.visible = level === '-lite'; turner.g.add(m); turner.parts.push(m); } else into.add(m); };
+    const part = async (name, into, turner = null) => { const { geometry, material, matrix } = await fetchPart(name + level), m = new THREE.Mesh(geometry, this.look(material.clone(), turner)); m.applyMatrix4(matrix); m.castShadow = m.receiveShadow = true; if (turner) { m.userData.level = level; m.visible = level === '-lite'; turner.g.add(m); turner.parts.push(m); } else into.add(m); await this.ahead?.ready(m); };
     set.loading = Promise.all([part(this.K.body, set.body), this.K.gear && part(this.K.gear, set.gear), ...this.K.turns.map((t, i) => Promise.resolve().then(() => part(t.part, null, this.turners[i])))]).then(() => { set.ready = true; }); set.loading.catch((e) => console.error(`${this.kind}${level} did not load`, e));
     return set;
   }

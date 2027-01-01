@@ -120,7 +120,7 @@ export async function createLifeboat(ctx, heightAt = () => -20) {
   }), everyone = () => ctx.lifeboats === 'all'; // the race menu's choice, or ?lifeboats=
   // Far off each is drawn with 3,000 to 4,500 triangles, all of them from one file (tools/harbours/afar.mjs)
   const far = (await loader.loadAsync(`${base}models/close/lifeboats-afar.glb`).catch(() => null))?.scene; for (const b of things) { const o = far?.getObjectByName(`${b.name}-lite`); if (o) { b.afar = o.clone(); b.afar.material = o.material.clone(); dress(b.afar, b); b.own.add(b.afar); } }
-  const want = (b, kind) => (b.asked[kind] ??= load(kind === 'full' ? b.name : `${b.name}-lite`, b).then((s) => { b[kind] = s; b.own.add(s); }, (e) => { console.warn(`${b.name}: the ${kind} model did not load`, e); }));
+  const want = (b, kind) => (b.asked[kind] ??= load(kind === 'full' ? b.name : `${b.name}-lite`, b).then(async (s) => { s.visible = false; b.own.add(s); await ctx.ahead?.ready(s); s.visible = true; b[kind] = s; }, (e) => { console.warn(`${b.name}: the ${kind} model did not load`, e); }));
   await Promise.all(present(things, ctx.year ?? 2026).map((b) => want(b, 'lite'))); // the others' are fetched when somebody comes near
   const u = new THREE.Vector3(), up = new THREE.Vector3(), v = new THREE.Vector3(), m = new THREE.Matrix4(); let last = 0;
   const pose = (own, turn, x, z, { y, pitch, roll }) => {

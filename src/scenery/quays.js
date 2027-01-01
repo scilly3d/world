@@ -190,7 +190,7 @@ function lifeboatSlip(m) {
 }
 
 export function addQuays(cells, quays, year) {
-  for (const q of quays) addQuay(cells.at(q.ring[0][0], q.ring[0][1]), q);
+  for (const q of quays) if (!q.made) addQuay(cells.at(q.ring[0][0], q.ring[0][1]), q);
   if (quays.some((q) => q.name === "St Mary's Quay")) stMarysFittings(cells.at(225, -903), year);
   if (year >= 1980) newGrimsbyFittings(cells.at(-1280, -5255));
   if (quays.some((q) => q.ribs)) lowerTownFittings(cells.at(1420, -6197));

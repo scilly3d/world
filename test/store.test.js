@@ -91,3 +91,42 @@ test('a built page carries the list of its files and starts the worker', () => {
     assert.ok(filesIn(dir)['sw.js']);
   } finally { rmSync(dir, { recursive: true }); }
 });
+
+// The page's own part (src/store/page.js): files[path] is the text; breaks[path] how many bytes come before the line goes, one for each time it is asked for.
+const pageCode = readFileSync(new URL('../src/store/page.js', import.meta.url), 'utf8');
+function page(data, { breaks = {}, ranges = true, old = {}, down = () => false } = {}) {
+  const kept = new Map(), asked = []; let clock = 0, most = 0, running = 0;
+  const list = Object.fromEntries(Object.entries(data).map(([f, text]) => [f, hash(text)]));
+  const net = async (url, { headers = {} } = {}) => {
+    const path = new URL(url).pathname.replace('/data/', ''), from = +(/bytes=(\d+)-/.exec(headers.Range ?? '')?.[1] ?? 0); asked.push(from ? `${path} from ${from}` : path); if (down()) throw new TypeError('Failed to fetch');
+    if (path === 'files.json') return new Response(JSON.stringify(list)); if (!(path in data)) return new Response('', { status: 404 });
+    const bytes = new TextEncoder().encode(old[path]?.shift() ?? data[path]), part = ranges ? bytes.subarray(from) : bytes, stop = breaks[path]?.shift(); most = Math.max(most, ++running);
+    let sent = false; const body = new ReadableStream({ pull: async (c) => { await new Promise((ok) => setImmediate(ok)); if (sent) { running--; if (stop !== undefined) c.error(new TypeError('network error')); else c.close(); return; } sent = true; const now = part.subarray(0, stop); if (now.length) c.enqueue(now); else c.enqueue(new Uint8Array(0)); } });
+    return new Response(body, { status: ranges && from ? 206 : 200, headers: { 'content-length': part.length, ...(ranges && from && { 'content-range': `bytes ${from}-${bytes.length - 1}/${bytes.length}` }) } });
+  };
+  const window = { fetch: net }, cache = { match: async (k) => kept.get(k)?.clone(), put: async (k, r) => { kept.set(k, r); } };
+  vm.runInNewContext(pageCode, { window, Response, Request, Headers, URL, AbortController, TextDecoder, Uint8Array, Map, Set, console: { ...console, error() {} }, crypto: globalThis.crypto, caches: { open: async () => cache }, location: { href: HOME },
+    navigator: { onLine: true, storage: { estimate: async () => ({ usage: 0, quota: 1e9 }) } }, performance: { now: () => clock }, setInterval() {}, setTimeout: (f, ms) => { clock += ms; setImmediate(f); },
+    document: { readyState: 'complete', baseURI: HOME, getElementById: () => ({ textContent: '{}' }), querySelectorAll: () => [] } });
+  return { kept, asked, get: (f) => window.fetch(`${SITE}/data/${f}`), most: () => most, told: () => window.__kept.told() };
+}
+
+test('a download that breaks off goes on from where it stopped, and is kept once it is whole', async () => {
+  const p = page({ 'quay.glb': 'a long quay' }, { breaks: { 'quay.glb': [3, 4] } }); assert.equal(await (await p.get('quay.glb')).text(), 'a long quay');
+  assert.deepEqual(p.asked, ['files.json', 'quay.glb', 'quay.glb from 3', 'quay.glb from 7']); await new Promise((ok) => setTimeout(ok, 20)); assert.equal(p.kept.size, 1);
+  assert.equal(await (await p.get('quay.glb')).text(), 'a long quay'); assert.equal(p.asked.length, 4); assert.equal(p.told().done, p.told().of);
+});
+
+test('it begins again where the site gives no parts, or the parts are of two versions', async () => {
+  const p = page({ 'quay.glb': 'a long quay' }, { breaks: { 'quay.glb': [3] }, ranges: false }); assert.equal(await (await p.get('quay.glb')).text(), 'a long quay');
+  const two = page({ 'quay.glb': 'a long quay' }, { breaks: { 'quay.glb': [3] }, old: { 'quay.glb': ['THE OLD ONE'] } }); assert.equal(await (await two.get('quay.glb')).text(), 'a long quay'); assert.equal(two.asked.at(-1), 'quay.glb');
+});
+
+test('it gives up when nothing comes for long, saying that the connection was lost, and a file that is not there is a plain 404', async () => {
+  let down = false; const p = page({ 'quay.glb': 'quay' }, { down: () => down }); assert.equal((await p.get('none.glb')).status, 404);
+  down = true; await assert.rejects(p.get('quay.glb'), { name: 'ConnectionLost' }); down = false; assert.equal(await (await p.get('quay.glb')).text(), 'quay');
+});
+
+test('a few at a time, so that on a slow line files arrive whole one after another', async () => {
+  const names = Array.from({ length: 30 }, (_, i) => `b${i}.glb`), p = page(Object.fromEntries(names.map((n) => [n, n]))); await Promise.all(names.map(async (n) => assert.equal(await (await p.get(n)).text(), n))); assert.ok(p.most() <= 6, `${p.most()}`);
+});

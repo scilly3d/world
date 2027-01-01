@@ -8,7 +8,7 @@ import { stoneWall } from '../seawall.js';
 import { LAYER } from '../textures.js';
 import { GRIMSBY_TERRACE } from './grimsbyterrace.js';
 import { between as side } from '../kit/basics.js';
-import { boulders } from '../kit/yardwalls.js';
+import { crag } from '../kit/yardwalls.js';
 import { downpipe as drain } from '../kit/fittings.js';
 import { evenWindows as guess, plainHouse as house } from '../kit/walls.js';
 import { smallPorch as porch } from '../kit/porches.js';
@@ -78,11 +78,11 @@ function cafe(m) {
   m.wall(f, { u0: long, u1: b, o, y0: foot, top: [[long, 5.4], [b, 4.75]], look: ROUGHCAST }); m.box(f, long + 0.12, long + 0.95, o, o + 0.04, 3.05, 5.0, DOOR);
   m.flat(f, [[b, o, foot], [b, -2.4, foot], [b, -2.4, 4.75], [b, o, 4.75]], [1, 0, 0], ROUGHCAST); m.flat(f, [[long, -2.4, foot], [b, -2.4, foot], [b, -2.4, 4.75], [long, -2.4, 5.4]], [0, -1, 0], ROUGHCAST);
   m.flat(f, [[long, o + 0.12, 5.5], [b + 0.12, o + 0.12, 4.83], [b + 0.12, -2.5, 4.83], [long, -2.5, 5.5]], [0.2, 0, 1], CEMENT);
-  garden(m); boulders(m, CARN, { lowest: 2.4 });
+  garden(m); CARN.forEach(([x, z, r, top], i) => crag(m, [x, 0, z], r * 1.12, top, i + 3, GREY_GRANITE));
 }
 
 // The granite the garden runs up to: worn boulders, patched with orange lichen. [x, z, radius, top].
-const CARN = [[-1302.4, -5276, 1.25, 3.95], [-1304.3, -5274.7, 1.3, 4], [-1300.6, -5274.7, 1.1, 3.9], [-1302.6, -5273.4, 1.3, 4.2], [-1299.6, -5272.8, 1.1, 4.1], [-1298.4, -5271, 1.4, 4.5], [-1300.9, -5271.2, 1.4, 4.4], [-1296.2, -5270.6, 1.1, 4.6], [-1303.6, -5271.4, 1.5, 4.3], [-1305.8, -5272.6, 1.3, 4]];
+const GREY_GRANITE = [0x9d968a, 0x8f887c, 0xa69e8f, 0x857e71].map(lin), CARN = [[-1302.4, -5276, 1.25, 3.95], [-1304.3, -5274.7, 1.3, 4], [-1300.6, -5274.7, 1.1, 3.9], [-1302.6, -5273.4, 1.3, 4.2], [-1299.6, -5272.8, 1.1, 4.1], [-1298.4, -5271, 1.4, 4.5], [-1300.9, -5271.2, 1.4, 4.4], [-1296.2, -5270.6, 1.1, 4.6], [-1303.6, -5271.4, 1.5, 4.3], [-1305.8, -5272.6, 1.3, 4]];
 
 // The cafe's garden: a drystone wall with a coping of lichened stones on end, tables of slate on blocks of granite, long plank benches gone from dark red.
 function garden(m) {

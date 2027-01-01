@@ -10,7 +10,7 @@ import { castCrack, castStain } from '../kit/concrete.js';
 import { tubeRail } from '../kit/metal.js';
 import { blockQuay, brokenEdge, deckCrack, hazardPlate, hornedPost, leaning, mushroomBollard, quaySteps, ringPlate, tyreString } from '../kit/quaywalls.js';
 import { ballBuoy, pallets, rimBuoy, ropeHeap } from '../kit/quayside.js';
-import { coatOf } from '../kit/seawalls.js';
+import { coatOf, stonesOn } from '../kit/seawalls.js';
 import { edgeStone } from '../kit/yardwalls.js';
 import { stoneWall } from '../seawall.js';
 
@@ -22,8 +22,8 @@ const ROOT = [[57.9, 1.55], [60, 2.0], [66, 3.7], [70.97, 5.5]]; // the middle o
 // The seaward edge, from the end inland to where the quay runs up on the rocks.
 const SEA = [[-0.2, -3.65], [2.1, -3.62], [6, -3.7], [12, -3.85], [16, -4.15], [18.8, -4.6], [20.2, -6.1], [24, -6.9], [28, -7.3], [34, -7.15], [40, -7.3], [46, -8], [51, -8.4]], sea = lineAt(SEA), BED = lineAt([[0, -1.9], [20, -1.7], [34, -0.4], [51, 1.2]]), SAND = lineAt([[30, -2.1], [38, -0.9], [57.6, 0.2]]);
 const edge = lineAt([...OUTER, ...BEHIND.slice(1), [HEAD + 0.01, -1.12], ...INNER]);
-const GREY = 0x8d8677, BROWN = 0x837a69, GALVANISED = gloss(0x9aa1a3, 'grey', 120), LAMP = gloss(0x8d9698, 'grey'), ORANGE = gloss(0xe8591c, 'red'), WHITE = gloss(0xdedcd4);
-const STEP_FOOT = 0x776c5c, DARK = [0x94866f, 0x85775f, 0xa0937c, 0x796d5a, 0x8d7c62, 0x988a74].map(lin), WORN = [0xaba18f, 0x9d9382, 0xb3a78f, 0x958b7b, 0xa8987c].map(lin), HEADS = [0x8a8475, 0x7e786b, 0x968c7a, 0x746f63, 0x8f826c].map(lin);
+const GREY = 0x9c9586, BROWN = 0x8e8574, GALVANISED = gloss(0x9aa1a3, 'grey', 120), LAMP = gloss(0x8d9698, 'grey'), ORANGE = gloss(0xe8591c, 'red'), WHITE = gloss(0xdedcd4);
+const STEP_FOOT = 0x776c5c, DARK = [0x94866f, 0x85775f, 0xa0937c, 0x796d5a, 0x8d7c62, 0x988a74], WORN = [0x9a8f7c, 0x8d8371, 0xa3967f, 0x857b6a, 0x94866c], HEADS = [0x8a8475, 0x7e786b, 0x968c7a, 0x746f63, 0x8f826c].map(lin);
 export const COAT = { long: 33, rows: [0, 6.9, 13.8, 14.7], wide: 3072, weed: 0.5, barnacles: 0.5 };
 
 const mass = { first: () => 9, high: 12, low: -9, band: false, holes: false, gap: 0.007, proud: 0.01, vary: [0.16, 0.3], patch: 0x8a7350, above: 3.55, sea: { drips: 0.55, lime: 0.35, gold: 0.3, spots: 0.3, black: [1.7, 0.7, 0.75] } };
@@ -32,25 +32,28 @@ const BAYS = [3.75, 10.95, 20.95, 28.65]; // where one bay's concrete ends and t
 // The concrete: the harbour face in leaning bays, the end, and the turn of it round the seaward corner.
 function concrete(m) {
   for (let i = 1, run = 0; i < OUTER.length; i++) { const { f, long } = between(ground(OUTER[i - 1]), ground(OUTER[i])), u = (s) => OUTER[i - 1][0] + ((OUTER[i][0] - OUTER[i - 1][0]) * s) / long; blockQuay(m, leaning(f, FACE, LEAN, [i === 1 ? 0 : null, null]), { ...mass, u0: 0, u1: long, top: (s) => Y(u(s)), beam: 0.3, tone: BROWN, joints: BAYS.map((b) => ((b - OUTER[i - 1][0]) * long) / (OUTER[i][0] - OUTER[i - 1][0])).filter((s) => s > 0 && s < long), from: run, seed: 3 }); run += long; }
-  const e = between(ground(SEA[0]), ground(OUTER[0])), g = leaning(e.f, FACE, 0.05, [0, e.long]); blockQuay(m, g, { ...mass, u0: 0, u1: e.long, top: () => FACE, beam: 0.24, tone: GREY, joints: [1.65], row: 1, from: 2.4, sea: { drips: 0.3, lime: 0.6, gold: 0.35, spots: 0.35, black: [1.95, 1.5, 0.7] }, seed: 5 });
-  const s = between(ground(SEA[1]), ground(SEA[0])); blockQuay(m, leaning(s.f, FACE, 0.05, [null, s.long]), { ...mass, u0: 0, u1: s.long, top: () => FACE, beam: 0.24, tone: 0x928976, row: 1, from: 0, sea: { drips: 0.25, lime: 0.5, gold: 0.7, spots: 0.3, black: [1.95, 1.5, 0.7] }, seed: 6 });
+  const e = between(ground(SEA[0]), ground(OUTER[0])), g = leaning(e.f, FACE, 0.05, [0, e.long]); blockQuay(m, g, { ...mass, u0: 0, u1: e.long, top: () => FACE, beam: 0.24, tone: GREY, joints: [1.65], row: 1, from: 2.4, sea: { drips: 0.3, lime: 0.6, gold: 0.35, spots: 0.35, black: [1.6, 1.0, 0.75] }, seed: 5 });
+  const s = between(ground(SEA[1]), ground(SEA[0])); blockQuay(m, leaning(s.f, FACE, 0.05, [null, s.long]), { ...mass, u0: 0, u1: s.long, top: () => FACE, beam: 0.24, tone: 0x928976, row: 1, from: 0, sea: { drips: 0.25, lime: 0.5, gold: 0.7, spots: 0.3, black: [1.6, 1.0, 0.75] }, seed: 6 });
   const r = between(ground([31.95, -0.77]), ground([31.95, -2.2])); blockQuay(m, r.f, { ...mass, u0: 0, u1: r.long, top: () => Y(32), beam: 0.3, tone: BROWN, row: 1, from: 7.2, seed: 7 });
   for (let i = 1, run = 9; i < BEHIND.length; i++) { const b = between(ground(BEHIND[i - 1]), ground(BEHIND[i])); blockQuay(m, b.f, { ...mass, u0: 0, u1: b.long, top: () => Y(34), beam: 0.3, tone: BROWN, row: 1, from: run, seed: 8 }); run += b.long; }
   for (let i = 1, run = 0; i < INNER.length; i++) { const b = between(ground(INNER[i - 1]), ground(INNER[i])), u = (q) => INNER[i - 1][0] + ((INNER[i][0] - INNER[i - 1][0]) * q) / b.long, top = (q) => Y(u(q)); blockQuay(m, b.f, { ...mass, u0: 0, u1: b.long, o: 0.02, top, base: (q) => top(q) - 0.34, beam: 0.34, gap: 0.002, tone: GREY, row: 2, from: run, above: 3.55, seed: 9 }); run += b.long; } // the concrete edge over the stones
-  if (m.coat) return;
+  if (m.coat) return; m.flat(F, [[31.95, -0.77, FACE], [31.95, -0.77 + LEAN * 6.5, FACE - 6.5], [31.95, -0.77, FACE - 6.5]], [1, 0, 0], { ...of('concrete', 0x4f4838), whole: true });
   for (const [line, w, n] of [[[[0.05, 2.5], [0.8, 2.42], [1.5, 2.3], [2.3, 2.36], [3.1, 2.2], [4.1, 2.28]], 0.012, 1], [[[0.4, 2.05], [1.2, 1.96], [1.6, 2.02]], 0.008, 2], [[[1.7, 2.02], [2.4, 1.72], [3.0, 1.86], [4.1, 1.7]], 0.016, 3], [[[0.3, 2.9], [0.9, 2.84], [1.6, 2.88]], 0.006, 4]]) castCrack(m, g, line, { w, seed: n });
   const k = leaning(s.f, FACE, 0.05); castCrack(m, k, [[0.55, 3.0], [0.42, 2.5], [0.5, 2.0], [0.3, 1.7]], { w: 0.022, seed: 5 }); castCrack(m, k, [[1.0, 2.1], [1.5, 2.25], [1.9, 2.16], [2.3, 2.2]], { w: 0.016, seed: 6 }); hazardPlate(m, g, { u0: 0.61, u1: 1.49, y0: 2.92, y1: 3.12, o: 0.004 });
 }
 
-// A length of rough stones along places [u, o] of the edge, water on the right hand, from `low` up to `high`, both u => height.
-const stones = (m, line, low, high, how) => stoneWall(m.mesh, line.map(([u, o], i) => { const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = how.wide / 2 + 0.01; return [...ground([u + ((b[1] - a[1]) / l) * k, o - ((b[0] - a[0]) / l) * k]), high(u), low(u)]; }), how, m.level); // laid on its middle
+// A length of rough stones on the leaning face along places [u, o] of the edge, water on the right hand, from `low` up to `high`, both u => height.
+function stones(m, line, low, high, { lean = LEAN, course, ...how }) {
+  for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], { f, long } = between(ground(a), ground(b)), g = leaning(f, FACE, lean), P = (s, y) => g.at(s, -0.02, y), deep = (high(a[0]) + high(b[0]) - low(a[0]) - low(b[0])) / 2; stonesOn(m, [P(0, low(a[0])), P(long, low(b[0])), P(long, high(b[0])), P(0, high(a[0]))], { waver: 0.5, ...how, rows: Math.max(1, Math.round(deep / course)), seed: how.seed + i * 4.3 }); }
+}
 
 const STEPS = { head: [5.02, 3.33], foot: [0.05, 0.9], n: 13 }, FOOT = [31.9, -0.2], TOP = [37.7, -1.1];
 function rubble(m) {
-  const big = { wide: 0.5, high: [0.34, 0.6], long: [0.2, 0.5], swell: 0.07, weed: 1.7, lean: LEAN, seed: 3, tones: DARK }; stones(m, INNER, SAND, (u) => Y(u) - 0.33, big); stones(m, [INNER.at(-1), CORNER], SAND, () => 3.1, { ...big, seed: 5 }); // and the turn at the root
-  const side = lineAt([[FOOT[0], 0.72], [HEAD, 3.3], [TOP[0], 3.3]]), on = (t) => [FOOT[0] + (TOP[0] - FOOT[0]) * t, FOOT[1] + (TOP[1] - FOOT[1]) * t]; stones(m, [0, 0.2, 0.4, 0.6, 0.8, 1].map(on), SAND, side, { ...big, wide: 0.4, high: [0.3, 0.5], long: [0.25, 0.6], lean: 0, seed: 8 }); // under the steps
-  stones(m, SEA.slice(1).reverse(), BED, (u) => Y(u) - 0.02, { wide: 0.5, high: [0.28, 0.52], long: [0.35, 1.1], swell: 0.022, weed: 1.9, lean: 0.06, seed: 12, tones: WORN }); // the seaward wall, its stones bedded nearly flush
-  stoneWall(m.mesh, ROOT.map(([u, o]) => [...ground([u, o]), LOW(u) + 0.02 + 0.3 * Math.max(0, (u - 68) / 3), 0.2]), { wide: 0.8, seed: 11, tones: WORN, lean: 0.06, high: [0.28, 0.5], long: [0.25, 0.7] }, m.level);
+  const big = { course: 0.42, cell: 0.26, long: [0.2, 0.58], split: 0.3, gap: 0.035, out: 0.06, rough: 3, pale: 0.2, orange: 0.05, low: [1.8, 0x2b271c], tones: DARK, mortar: of('concrete', 0x4f483b), seed: 3 }; stones(m, INNER, SAND, (u) => Y(u) - 0.33, big); stones(m, [INNER.at(-1), CORNER], SAND, () => 3.1, { ...big, seed: 5 }); // and the turn at the root
+  const side = lineAt([[FOOT[0], 0.72], [HEAD, 3.3], [TOP[0], 3.3]]), on = (t) => [FOOT[0] + (TOP[0] - FOOT[0]) * t, FOOT[1] + (TOP[1] - FOOT[1]) * t]; stones(m, [0, 0.33, 0.66, 1].map(on), SAND, side, { ...big, course: 0.34, lean: 0, pale: 0.35, seed: 8 }); // under the steps
+  m.flat(F, [[37.7, -1.3, 3.3], [37.7, -0.77, -1.6], [37.7, -1.3, -1.6]], [-1, 0, 0], { ...of('concrete', 0x3f392e), whole: true }); // where the leaning face stands out past it
+  stones(m, SEA.slice(1).reverse(), BED, (u) => Y(u) - 0.02, { course: 0.46, cell: 0.27, long: [0.35, 1.05], split: 0.35, gap: 0.014, out: 0.035, rough: 3, pale: 0.28, orange: 0.16, low: [1.9, 0x3a3324], lean: 0.06, tones: WORN, mortar: of('concrete', 0x857b6a), seed: 12 }); // the seaward wall, its stones bedded nearly flush
+  stoneWall(m.mesh, ROOT.map(([u, o]) => [...ground([u, o]), LOW(u) - 0.03 + 0.3 * Math.max(0, (u - 68) / 3), 0.2]), { wide: 0.8, seed: 11, tones: WORN.map(lin), lean: 0.06, high: [0.28, 0.5], long: [0.25, 0.7] }, m.level);
 }
 
 function steps(m) {
@@ -61,8 +64,8 @@ function steps(m) {
 
 // The deck: brown-grey concrete worn smooth, its edge broken here and there, the lower ground at its root.
 function deck(m) {
-  const near = m.level > 1, look = of('concrete', 0x8b8274), skin = { ...look, whole: true, uv: (p) => [(p[0] - X) * F.t[0] + (p[2] - Z) * F.t[1], (p[0] - X) * F.n[0] + (p[2] - Z) * F.n[1]], color: near ? castStain(look, { much: 0.7, seed: 12 }) : look.color }, W = (u) => (u < 51 ? sea(u) : lineAt([[51, -8.4], [53, -8.9], [57.6, -8.5], [63.8, -8.75], [71, -6.5]])(u));
-  const E = (u) => (u > 57.6 ? lineAt(ROOT.map(([a, b]) => [a, b - 0.1]))(u) : edge(u)), us = [...new Set([0, 2.1, 18.8, 20.2, 31.95, 33.2, 34.4, HEAD, HEAD + 0.02, 37.7, 57.2, 57.58, ...OUTER.map(([u]) => u), ...INNER.map(([u]) => u), ...(near ? Array.from({ length: 57 }, (_, i) => i + 1) : SEA.slice(1).map(([u]) => u))])].filter((u) => u <= 57.58).sort((a, b) => a - b), n = near ? 6 : 1;
+  const near = m.level > 1, look = of('concrete', 0x817a6d), skin = { ...look, whole: true, uv: (p) => [(p[0] - X) * F.t[0] + (p[2] - Z) * F.t[1], (p[0] - X) * F.n[0] + (p[2] - Z) * F.n[1]], color: near ? castStain(look, { much: 1.8, seed: 12 }) : look.color }, W = (u) => (u < 51 ? sea(u) : lineAt([[51, -8.4], [53, -8.9], [57.6, -8.5], [63.8, -8.75], [71, -6.5]])(u));
+  const E = (u) => (u > 57.6 ? lineAt(ROOT.map(([a, b]) => [a, b + 0.36]))(u) : edge(u)), us = [...new Set([0, 2.1, 18.8, 20.2, 31.95, 33.2, 34.4, HEAD, HEAD + 0.02, 37.7, 57.2, 57.58, ...OUTER.map(([u]) => u), ...INNER.map(([u]) => u), ...(near ? Array.from({ length: m.level > 2 ? 114 : 57 }, (_, i) => (i + 1) / (m.level > 2 ? 2 : 1)) : SEA.slice(1).map(([u]) => u))])].filter((u) => u <= 57.58).sort((a, b) => a - b), n = m.level > 2 ? 14 : near ? 6 : 1;
   const lay = (list, top, w = E, e = W) => { for (let i = 1; i < list.length; i++) { const [a, b] = [list[i - 1], list[i]]; for (let k = 0; k < n; k++) { const P = (u, t) => [u, w(u) + (e(u) - w(u)) * t, top(u)]; m.flat(F, [P(a, k / n), P(b, k / n), P(b, (k + 1) / n), P(a, (k + 1) / n)], [0, 0, 1], skin); } } };
   m.flat(F, [[0, OUTER[0][1], FACE], [0, W(0), FACE], [SEA[0][0], SEA[0][1], FACE]], [0, 0, 1], skin); lay(us, Y); lay([57.58, 59, 61, 64, 66, 68.5, 71], LOW); const P = (u, o, y) => [u, o, y]; m.flat(F, [P(57.58, E(57.58), LOW(57.6)), P(57.58, W(57.58), LOW(57.6)), P(57.58, W(57.58), Y(57.58)), P(57.58, E(57.58), Y(57.58))], [1, 0, 0], skin); // the little drop across the root
   m.box(F, 57.3, 59.5, 0.1, 1.85, 2.8, 3.2, of('concrete', 0x9a8b72), { back: true }); // the great slab at the corner
@@ -93,7 +96,7 @@ function fittings(m) {
   [[3.3, 5], [10.5, 5], [20.5, 5], [28.2, 5]].forEach(([u, n], i) => tyreString(m, ...out(u), 0, Y(u), { n, seed: i * 3 + 1 })); [[40, 4], [49.6, 4]].forEach(([u, n], i) => tyreString(m, ...inn(u), 0.06, Y(u), { n, from: 0.4, seed: i * 3 + 20 }));
   const back = SEA.slice().reverse(), sw = (u) => { const i = back.findIndex(([v]) => v < u), { f, long } = between(ground(back[i - 1]), ground(back[i])); return [leaning(f, FACE, 0.06), ((back[i - 1][0] - u) * long) / (back[i - 1][0] - back[i][0])]; }; for (const [u, n] of [[6.3, 3], [14, 3]]) tyreString(m, ...sw(u), 0.02, Y(u), { n, from: 0.1, seed: u });
   pallets(m, F, 3.75, -2.1, Y(3.7), { high: 1, l: 1.0, w: 1.7, paints: [0x8d8069, 0x9a8c73], seed: 3 }); const y = Y(3.7) + 0.13; for (const [u, o, r, look, h = 0] of [[3.45, -2.78, 0.33, ORANGE], [3.5, -2.2, 0.28, WHITE], [3.55, -1.62, 0.27, WHITE], [3.75, -1.3, 0.28, ORANGE], [4.1, -2.5, 0.3, WHITE, 0.3], [4.15, -1.85, 0.3, ORANGE]]) ballBuoy(m, F, u, o, y + h, { r, look, turn: 3.3 + o, tilt: -0.1 });
-  const RED = gloss(0xb02a28, 'red'); rimBuoy(m, F, 24.5, -4.9, Y(25) + 0.04, { r: 0.43, w: 0.55, turn: 0.5, look: RED }); rimBuoy(m, F, 25.9, -5.3, Y(26) + 0.04, { r: 0.45, w: 0.6, turn: -0.3, look: RED }); ballBuoy(m, F, 25.0, -5.45, Y(26) + 0.05, { r: 0.3, look: WHITE, turn: 2 }); ropeHeap(m, F, 25.9, -4.6, Y(26), [1.9, 1.5, 0.2], { many: 70, seed: 3 });
+  const RED = gloss(0xb02a28, 'red'); rimBuoy(m, F, 24.5, -4.9, Y(25) + 0.04, { r: 0.43, w: 0.55, turn: 0.5, look: RED }); rimBuoy(m, F, 25.9, -5.3, Y(26) + 0.04, { r: 0.45, w: 0.6, turn: -0.3, look: RED }); ballBuoy(m, F, 25.0, -5.45, Y(26) + 0.05, { r: 0.3, look: WHITE, turn: 2 }); ropeHeap(m, F, 25.9, -4.6, Y(26), [1.9, 1.5, 0.2], { many: 130, seed: 3 });
 }
 
 export const NEW_GRIMSBY_QUAY = [-1278, -5258];

@@ -18,8 +18,8 @@ What there is and what it is for. Every setting with what it is when left out: [
 | `concrete.js` | bare concrete cast in one piece, as gun platforms and lookouts are: `castMass` a wall or slab on any plan with a worn edge, `wallRing` and `softCorners` for its plan, `castSlope` with notches, `castSteps`, `castCrack`, `castStain` |
 | `churchyard.js` | gravestones with eleven and more heads, crosses on steps, broken crosses, kerbs round graves, posts with chains, a hung bell |
 | `furniture.js`, `planting.js` | chairs, tables, parasols, barbecues, airers, wheels; the plants of a place, palms and other plants drawn by themselves |
-| `quayside.js` | pallets, lobster pots, steel tanks |
-| `quaywalls.js` | quays cast in concrete: walls of blocks under a beam with places for mooring irons (`blockQuay`, painted over by `coatOf`), steps let into a wall or down an end, sloping buttresses (`buttresses`) (`quaySteps`, `underSteps`), a timber baulk beside them, bollard, rings, the red frame on a pole |
+| `quayside.js` | pallets, lobster pots, steel tanks, round buoys (`ballBuoy`, `rimBuoy`), a heap of rope |
+| `quaywalls.js` | quays cast in concrete: walls of blocks under a beam with places for mooring irons (`blockQuay`, painted over by `coatOf`), steps let into a wall or down an end, sloping buttresses (`buttresses`) (`quaySteps`, `underSteps`), a timber baulk beside them, bollards of three kinds (`hookBollard`, `mushroomBollard`, `hornedPost`), rings (`ringPlate` on a deck), tyres hung on chains (`tyreString`), faces that lean (`leaning`), broken edges and cracks, the red frame on a pole |
 | `seawalls.js` | sea walls of any cross-section in concrete and laid stone, piers of slabs, crash barriers, chains on posts; a painted skin over them (`coatOf`), hanging weed (`hungWrack`) |
 | `lettering.js` | the words on signs |
 | `forts.js` | parapets with openings for guns, a gateway with a low stone arch, rough squared walling seen from near, a barred door |

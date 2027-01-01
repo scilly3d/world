@@ -153,3 +153,10 @@ export function deckCrack(m, f, line, top, { w = 0.014, look = of('concrete', 0x
   if (m.level < 3) return; const pts = []; for (let i = 1; i < line.length; i++) { const [a, p] = line[i - 1], [b, q] = line[i], n = Math.max(1, Math.round(Math.hypot(b - a, q - p) / 0.22)); for (let k = i > 1 ? 1 : 0; k <= n; k++) pts.push([a + ((b - a) * k) / n + 0.05 * (chance(seed + i * 9 + k * 2.3) - 0.5), p + ((q - p) * k) / n + 0.07 * (chance(seed + i * 7 + k * 4.1) - 0.5)]); }
   for (let i = 1; i < pts.length; i++) { const [a, p] = pts[i - 1], [b, q] = pts[i], l = Math.hypot(b - a, q - p) || 1, k = (w / 2) * (0.5 + chance(seed + i)), x = (-(q - p) / l) * k, y = ((b - a) / l) * k; m.flat(f, [[a - x, p - y], [b - x, q - y], [b + x, q + y], [a + x, p + y]].map(([u, o]) => [u, o, top(u, o) + 0.004]), [0, 0, 1], { ...look, whole: true }); }
 }
+
+// A stout black tube of rubber or plastic bolted along a quay's side as a fender, hollow at its ends (Anneka's Quay, P151): from [u, y] to [u, y], its middle; o: the side's face; r: its radius; every: how far apart the bolts are.
+export function tubeFender(m, f, [a, p], [b, q], o, { r = 0.15, every = 0.42, look = gloss(0x24262a, 'black', 120), bolt = of('concrete', 0x0c0d0e), seed = 1 } = {}) {
+  const at = (u, d = 0, up = 0) => f.at(u, o + r + d, p + ((q - p) * (u - a)) / (b - a) + up), near = m.level > 2; m.mesh.bar(at(a), at(b), r, { ...look, whole: true }, near ? 20 : m.level > 1 ? 8 : 4);
+  if (m.level < 2) return; for (const [u, s] of [[a, -1], [b, 1]]) m.mesh.bar(at(u), at(u + s * 0.006), r * 0.74, bolt, near ? 18 : 8);
+  if (near) for (let u = a + every * (0.5 + 0.2 * Math.sin(seed)); u < b - 0.1; u += every) m.mesh.bar(at(u, r * 0.97), at(u, r * 1.03), 0.02, bolt, 8);
+}

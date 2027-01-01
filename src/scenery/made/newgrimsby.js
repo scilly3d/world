@@ -8,7 +8,7 @@ import { stoneWall } from '../seawall.js';
 import { LAYER } from '../textures.js';
 import { GRIMSBY_TERRACE } from './grimsbyterrace.js';
 import { between as side } from '../kit/basics.js';
-import { crag } from '../kit/yardwalls.js';
+import { edgeStone } from '../kit/yardwalls.js';
 import { downpipe as drain } from '../kit/fittings.js';
 import { evenWindows as guess, plainHouse as house } from '../kit/walls.js';
 import { smallPorch as porch } from '../kit/porches.js';
@@ -71,18 +71,26 @@ function pair(m) {
 // The quay cafe: roughcast walls, an old corrugated roof gone brown with lichen, a low room on its north end.
 function cafe(m) {
   const S = [-1302.35, -5283.7], N = [-1306.95, -5292.5], half = 3.25, foot = 2.9, { f, long } = house(m, N, S, half, { y0: foot, eave: 5.5, ridge: 7.35, look: ROUGHCAST, cover: SHEET, verge: 0.18,
-    ends: [[win(-2.2, -1.0, 4.0, 5.2, 2)], []] });
+    ends: [[win(-2.0, -1.15, 4.0, 5.2, { split: [0.33, 0.67], vent: [0, 0, 0], grid: [1, 3] }), { ...win(-0.4, 0.35, 3.2, 5.35, 'door'), sill: false, leaf: 'glazed', paint: LOOK.white }, win(0.95, 1.8, 4.0, 5.2, { split: [0.33, 0.67], vent: [0, 0, 0], grid: [1, 3] })], []] });
   m.box(f, long - 8.7, long - 5.9, half, half + 0.85, 5.1, 5.2, LOOK.lead, { under: true }); m.box(f, long - 5.4, long - 4.4, half, half + 0.05, 3.9, 4.6, GREEN, { under: true });
   m.box(f, long - 2.85, long - 1.15, half, half + 0.05, 3.95, 5.1, LOOK.white, { under: true }); m.box(f, long - 8.1, long - 7.22, half, half + 0.05, 3.1, 5.05, LOOK.white); m.box(f, long - 7.18, long - 6.3, half, half + 0.05, 3.1, 5.05, LOOK.white);
   const o = half - 0.2, b = long + 3.1; // the low room
   m.wall(f, { u0: long, u1: b, o, y0: foot, top: [[long, 5.4], [b, 4.75]], look: ROUGHCAST }); m.box(f, long + 0.12, long + 0.95, o, o + 0.04, 3.05, 5.0, DOOR);
   m.flat(f, [[b, o, foot], [b, -2.4, foot], [b, -2.4, 4.75], [b, o, 4.75]], [1, 0, 0], ROUGHCAST); m.flat(f, [[long, -2.4, foot], [b, -2.4, foot], [b, -2.4, 4.75], [long, -2.4, 5.4]], [0, -1, 0], ROUGHCAST);
   m.flat(f, [[long, o + 0.12, 5.5], [b + 0.12, o + 0.12, 4.83], [b + 0.12, -2.5, 4.83], [long, -2.5, 5.5]], [0.2, 0, 1], CEMENT);
-  garden(m); CARN.forEach(([x, z, r, top], i) => crag(m, [x, 0, z], r * 1.12, top, i + 3, GREY_GRANITE));
+  garden(m); tors(m);
 }
 
-// The granite the garden runs up to: worn boulders, patched with orange lichen. [x, z, radius, top].
-const GREY_GRANITE = [0x9d968a, 0x8f887c, 0xa69e8f, 0x857e71].map(lin), CARN = [[-1302.4, -5276, 1.25, 3.95], [-1304.3, -5274.7, 1.3, 4], [-1300.6, -5274.7, 1.1, 3.9], [-1302.6, -5273.4, 1.3, 4.2], [-1299.6, -5272.8, 1.1, 4.1], [-1298.4, -5271, 1.4, 4.5], [-1300.9, -5271.2, 1.4, 4.4], [-1296.2, -5270.6, 1.1, 4.6], [-1303.6, -5271.4, 1.5, 4.3], [-1305.8, -5272.6, 1.3, 4]];
+// The great stones on the point below the cafe's garden, standing on end and leaning (P157 from the water, P627 from the garden), patched with orange lichen; each stands where the survey has its top. [x, z, top, height], [wide, thick], turn, sharpness, luck.
+const GREY_GRANITE = [0x84796b, 0x776b5c, 0x8a7d6b, 0x6f6455].map(lin), TORS = [
+  [[-1308.9, -5271.2, 4.45, 3.1], [1.15, 1.3], 0.1, 0.05, 3], [[-1307.9, -5270.7, 4.05, 3], [1.45, 1.2], -0.15, 0, 8], [[-1307.4, -5273.1, 4.35, 2.6], [2.1, 1.4], 0.1, 0.2, 5],
+  [[-1306.7, -5275.3, 5.15, 3.2], [1.1, 1.3], 0.2, 0.15, 12], [[-1305.3, -5274.9, 5.0, 3.1], [1.9, 1.4], -0.1, 0.1, 2], [[-1304.1, -5274.5, 4.2, 2.3], [2.1, 1.4], 0, 0.25, 6], [[-1305.8, -5272.1, 3.25, 1], [2.1, 1], 0.15, 0.1, 9], [[-1294.5, -5275.2, 4.3, 1.9], [2.1, 1.2], 0.2, 0.2, 14]];
+// Blocks laid along the brink of the garden, [x, z, top].
+const BRINK = [[-1302.6, -5274.9, 3.55], [-1301.6, -5274.7, 3.45], [-1300.7, -5274.5, 3.5], [-1299.7, -5274.4, 3.4], [-1298.7, -5274.2, 3.55], [-1297.8, -5274.1, 3.5], [-1296.8, -5274.1, 3.45], [-1295.9, -5274.1, 3.6]];
+function tors(m) {
+  const lid = new Frame(0, 0, 0.778, -0.627), put = ([x, z, top, h], [wide, thick], turn, sharp, seed) => edgeStone(m, lid, x * 0.778 - z * 0.627, x * lid.n[0] + z * lid.n[1], top - h, [wide, thick, h], { turn, sharp, lichen: 0.55, tones: GREY_GRANITE, seed });
+  TORS.forEach((t) => put(...t)); BRINK.forEach(([x, z, top], i) => put([x, z, top, 1.3], [1.2 + 0.15 * Math.sin(i * 5), 1], 0.25 * Math.sin(i * 3), 0, i + 20));
+}
 
 // The cafe's garden: a drystone wall with a coping of lichened stones on end, tables of slate on blocks of granite, long plank benches gone from dark red.
 function garden(m) {

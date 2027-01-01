@@ -1,5 +1,6 @@
 // Buildings from public/scenery/buildings.json: true footprints for walls, fitted roofs over them.
 import { Mesh } from './mesh.js';
+import { FINE } from './granite.js';
 import { LAYER } from './textures.js';
 import { COVERS, WALLS, lin } from './looks.js';
 import { MADE } from './made/index.js';
@@ -219,7 +220,7 @@ export function addBuilding(mesh, b, level = 1, year = 9999) {
   }
   for (let i = 0; i < b.stacks.length; i += 4) { // chimneys: x, z from the first corner, top above the base (dm), kind
     const [x, z, y, kind] = b.stacks.slice(i, i + 4), cx = pts[0][0] + x / 10, cz = pts[0][1] + z / 10, a = b.blocks[0].a + (b.blocks[0].turn * Math.PI) / 2;
-    const look = kind === 1 ? { layer: LAYER.ashlar, color: BRICK } : kind === 2 ? wall : WALLS.granite, y1 = b.base + y / 10;
+    const look = kind === 1 ? { layer: LAYER.ashlar, door: FINE, color: BRICK } : kind === 2 ? wall : WALLS.granite, y1 = b.base + y / 10;
     if (level > 2) { new Maker(mesh, level).chimney(new Frame(cx, cz, Math.cos(a), Math.sin(a)), { u: 0, o: 0, y0: y1 - 2, y1, l: 0.95, w: 0.62, look }); continue; }
     mesh.box({ x: cx, z: cz, a, l: 0.62, w: 0.95, y0: y1 - 2, y1, ...look });
     for (const s of [-0.22, 0.22]) mesh.box({ x: cx - Math.sin(a) * s, z: cz + Math.cos(a) * s, a, l: 0.2, w: 0.2, y0: y1, y1: y1 + 0.32, layer: LAYER.render, color: BRICK });

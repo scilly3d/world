@@ -2,6 +2,7 @@
 import LETTERS from '../made/letters.gen.js';
 import { boulder, chance, block, timber } from '../kit.js';
 import { Frame, lin } from '../parts.js';
+import { GRIT } from '../granite.js';
 import { LAYER } from '../textures.js';
 import { edged, inside, of, gloss, tint } from './basics.js';
 import { granite } from '../recipes.js';
@@ -281,7 +282,7 @@ export function torSlab(m, f, outline, { o0, o1, thin = 0.18, lean = 0.2, round 
   const sum = new Map(), key = (i) => { const k = Math.floor(i / (U + 1)); return k * (U + 1) + (i % (U + 1)) % U; }, face = (a, b, c) => { const v = b.map((x, j) => x - a[j]), z = c.map((x, j) => x - a[j]); return [v[1] * z[2] - v[2] * z[1], v[2] * z[0] - v[0] * z[2], v[0] * z[1] - v[1] * z[0]]; };
   const mid = f.at(C[0], (o0 + o1) / 2, C[1]); let out = 0; for (let t = 0; t < tri.length; t += 3) { const [a, b, c] = [0, 1, 2].map((j) => P[tri[t + j]]), g = face(a, b, c); out += g.reduce((w, v, j) => w + v * (a[j] - mid[j]), 0); } if (out < 0) for (let t = 0; t < tri.length; t += 3) [tri[t + 1], tri[t + 2]] = [tri[t + 2], tri[t + 1]];
   for (let t = 0; t < tri.length; t += 3) { const g = face(...[0, 1, 2].map((j) => P[tri[t + j]])); for (const j of [0, 1, 2]) { const q = key(tri[t + j]), s = sum.get(q) ?? [0, 0, 0]; sum.set(q, s.map((v, d) => v + g[d])); } }
-  P.forEach((_, i) => { const g = sum.get(key(i)) ?? [0, 1, 0], z = Math.hypot(...g) || 1, h = g.map((v) => v / z); N.push(h); K[i] = K[i].map((v) => v * (0.8 + 0.2 * h[1])); }); m.mesh.patch(P, N, K, UV, tri, LAYER.concrete);
+  P.forEach((_, i) => { const g = sum.get(key(i)) ?? [0, 1, 0], z = Math.hypot(...g) || 1, h = g.map((v) => v / z); N.push(h); K[i] = K[i].map((v) => v * (0.8 + 0.2 * h[1])); }); m.mesh.patch(P, N, K, UV, tri, LAYER.concrete, GRIT);
 }
 
 const STANDING = { ...gloss(0x8fa3b4, 'varnish', 12), whole: true }, SODDEN = of('concrete', 0x5a5046);
@@ -327,7 +328,7 @@ export function greatBoulder(m, f, u, o, y, [l, w, h], { turn = 0, tilt = 0, squ
   }
   const N = P.map(() => [0, 0, 0]); for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => P[tri[i + k]]), v = b.map((x, k) => x - a[k]), z = c.map((x, k) => x - a[k]), g = [v[1] * z[2] - v[2] * z[1], v[2] * z[0] - v[0] * z[2], v[0] * z[1] - v[1] * z[0]]; for (const k of [0, 1, 2]) for (const d of [0, 1, 2]) N[tri[i + k]][d] += g[d]; }
   const mid = f.at(u, o, y); let out = 0; P.forEach((q, i) => { out += q.reduce((t, v, k) => t + (v - mid[k]) * N[i][k], 0); }); if (out < 0) { for (let i = 0; i < tri.length; i += 3) [tri[i], tri[i + 1]] = [tri[i + 1], tri[i]]; N.forEach((g) => g.forEach((v, k) => { g[k] = -v; })); }
-  m.mesh.patch(P, N.map((g) => { const r = Math.hypot(...g) || 1; return g.map((v) => v / r); }), K, UV, tri, LAYER.concrete);
+  m.mesh.patch(P, N.map((g) => { const r = Math.hypot(...g) || 1; return g.map((v) => v / r); }), K, UV, tri, LAYER.concrete, GRIT);
 }
 
 const MOUNT_TONES = [0x84827c, 0x716f6b, 0x95938c], MOUNT_CORE = of('concrete', 0x3c382d), MOUNT_MOSS = [0x6b7a36, 0x56682b, 0x7f8a44].map((h) => of('render', h));
@@ -402,7 +403,7 @@ export function graniteShore(m, ring, land, { way = 0.4, block: [long, broad] = 
   }
   const N = P.map(() => [0, 0, 0]); let up = 0; for (let t = 0; t < T.length; t += 3) { const [a, b, d] = [P[T[t]], P[T[t + 1]], P[T[t + 2]]], g = [(b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]), (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]), (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])]; up += g[1]; for (const k of [0, 1, 2]) N[T[t + k]] = N[T[t + k]].map((v, q) => v + g[q]); }
   if (up < 0) { for (let t = 0; t < T.length; t += 3) [T[t + 1], T[t + 2]] = [T[t + 2], T[t + 1]]; N.forEach((v, i) => { N[i] = v.map((w) => -w); }); }
-  const used = [...new Set(T)], at = new Map(used.map((v, i) => [v, i])); m.mesh.patch(used.map((v) => P[v]), used.map((v) => { const l = Math.hypot(...N[v]) || 1; return N[v].map((w) => w / l); }), used.map((v) => K[v]), used.map((v) => [P[v][0] * 0.9 + P[v][1] * 0.5, P[v][2] * 0.9 + P[v][1] * 0.5]), T.map((v) => at.get(v)), LAYER.concrete);
+  const used = [...new Set(T)], at = new Map(used.map((v, i) => [v, i])); m.mesh.patch(used.map((v) => P[v]), used.map((v) => { const l = Math.hypot(...N[v]) || 1; return N[v].map((w) => w / l); }), used.map((v) => K[v]), used.map((v) => [P[v][0] * 0.9 + P[v][1] * 0.5, P[v][2] * 0.9 + P[v][1] * 0.5]), T.map((v) => at.get(v)), LAYER.concrete, GRIT);
 }
 
 const STEPPING = [0xb8afa4, 0xaea59a, 0xc2b9ad, 0xa69d93].map((h) => of('concrete', h));

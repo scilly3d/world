@@ -7,6 +7,7 @@ import { oval, sward } from '../thicket.js';
 import { Frame, lin, LOOK } from '../parts.js';
 import { BANK } from '../wallbank.js';
 import { granite, oldBoards, POINTING as JOINTS } from '../recipes.js';
+import { GRIT } from '../granite.js';
 import { LAYER } from '../textures.js';
 import { between, gloss, of, outward as side, stretch, tint, xz, lineAt } from './basics.js';
 import { uprightBoards as boards, GREY_LOOSE, GREY_RUBBLE, OLD_RUBBLE, post, laidWall } from './walls.js';
@@ -656,7 +657,7 @@ export function grainedStone(m, f, shape, around, up, tone, seed = 1, rough = 0.
     P.push(p.map((q, k) => q + n[k] * (r - 0.5) * 2 * rough)); N.push(n); C.push(tone.map((q) => Math.min(255, q * v))); U.push([p[0] + p[2] * 0.6, p[1] + p[2] * 0.4]);
   }
   for (let j = 0; j < up; j++) for (let i = 0; i < around; i++) { const a = j * (around + 1) + i, b = a + around + 1; T.push(a, b, a + 1, a + 1, b, b + 1); }
-  M.patch(P, N, C, U, T, LAYER.concrete);
+  M.patch(P, N, C, U, T, LAYER.concrete, GRIT);
 }
 const turnedFrame = (f, x, z, t) => { const c = Math.cos(t), s = Math.sin(t); return new Frame(x, z, f.t[0] * c - f.n[0] * s, f.t[1] * c - f.n[1] * s); };
 

@@ -26,10 +26,13 @@ export function coursesOn(m, P, { spans, deep, high, long, first = null, crown =
     });
   }
 }
+// An outline with its long sides broken: a place every hand's breadth, each a little in from the line, so that no great block has a sawn edge.
+const chipped = (L, seed) => L.flatMap((a, i) => { const b = L[(i + 1) % L.length], l = Math.hypot(...minus(b, a)), n = Math.min(6, Math.round(l / 0.13)), c = L.reduce((t, v) => t.map((x, k) => x + v[k] / L.length), [0, 0, 0]); return [a, ...Array.from({ length: Math.max(0, n - 1) }, (_, j) => { const p = blend(a, b, (j + 1 + 0.5 * (chance(seed * 3.1 + i * 7.7 + j) - 0.5)) / n), to = minus(c, p), k = (0.028 * chance(seed * 1.7 + i * 5.1 + j * 2.3) ** 1.6) / (Math.hypot(...to) || 1); return p.map((v, q) => v + to[q] * k); })]; });
 // One weathered stone by its outline in the world, on the plane of its four true corners [p, q, v, w], the lower two first and from left to right as one looks at it, so that knocked-off corners don't tip it.
 function stoneOn(m, L, [p, q, v, w], color, { specks = 0, spots = [], ...how }) {
   const t = unit(minus(blend(q, v, 0.5), blend(p, w, 0.5))), h = minus(blend(w, v, 0.5), blend(p, q, 0.5)), o = unit(times(t, h)), y = times(o, t), mid = blend(blend(p, v, 0.5), blend(q, w, 0.5), 0.5), at = (u, d, e) => [0, 1, 2].map((k) => mid[k] + t[k] * u + y[k] * e + o[k] * d), from = m.mesh.normal.length;
-  hewn(m, { t: [1, 0], n: [0, 1], at }, L.map((x) => { const e = minus(x, mid); return [e[0] * t[0] + e[1] * t[1] + e[2] * t[2], e[0] * y[0] + e[1] * y[1] + e[2] * y[2]]; }), { color }, how);
+  if (m.level > 2) L = chipped(L, how.seed);
+  hewn(m, { t: [1, 0], n: [0, 1], at }, L.map((x) => { const e = minus(x, mid); return [e[0] * t[0] + e[1] * t[1] + e[2] * t[2], e[0] * y[0] + e[1] * y[1] + e[2] * y[2]]; }), { color }, { worn: 0.045, ...how });
   if (specks && m.level > 2) { const U = L.map((x) => { const e = minus(x, mid); return [e[0] * t[0] + e[1] * t[1] + e[2] * t[2], e[0] * y[0] + e[1] * y[1] + e[2] * y[2]]; }), a = Math.max(...U.map((e) => Math.abs(e[0]))) - 0.03, b = Math.max(...U.map((e) => Math.abs(e[1]))) - 0.03, n = (a * b * 4 * specks) * (0.5 + chance(how.seed * 3.1));
     if (a > 0.05 && b > 0.04) for (let i = 0; i < n; i++) { const r = (k) => chance(how.seed * 7.3 + i * 1.61 + k * 3.7), z = 0.006 + 0.024 * r(1) ** 3, u = (a - z) * (2 * r(2) - 1), e = (b - z) * (2 * r(3) - 1); m.mesh.poly(Array.from({ length: 5 }, (_, j) => { const g = (j / 5) * 6.283 + r(5), l = z * (0.5 + 0.9 * r(6 + j)); return at(u + Math.cos(g) * l, how.out + 0.005, e + Math.sin(g) * l * 1.35); }), { ...of('concrete', spots[Math.floor(r(4) * spots.length)]), stuff: 'lichen' }); } }
   const V = m.mesh.normal; for (let i = from; i < V.length; i += 3) { const [e, g, z] = [V[i], V[i + 1], V[i + 2]]; for (let k = 0; k < 3; k++) V[i + k] = t[k] * e + y[k] * g + o[k] * z; }

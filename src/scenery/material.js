@@ -7,11 +7,21 @@ import { CLOTH, PLANT, WIND, windUniforms } from '../app/wind.js';
 import { mirror } from './close.js';
 import { MOVES } from './cloth.js';
 import { SIDE } from './scans.js';
+import { DRAWN, SUNK } from './stoneshape.js';
 import { LEAF_OPEN, SWAYS } from './sway.js';
 import { LAYER } from './textures.js';
+import { HEART, TOP_ } from './walls.js';
 
 const VARY = `
 varying vec2 vWall; varying vec2 vFace; varying vec4 vKind;`;
+
+// A field wall whose stones are drawn (fieldstones.js), out to uWalls metres, is only what shows dark between them, so it draws in behind them.
+const INWARD = `
+if (!leaf && kind.y < 0.5 && kind.w > ${HEART - 0.5}) {
+  float in_ = 1.0 - smoothstep(0.8 * uWalls, uWalls, distance((modelMatrix * vec4(transformed, 1.0)).xyz, cameraPosition));
+  float top_ = step(${TOP_ / 2}.0, face.x);
+  transformed += vec3((face.x - ${TOP_}.0 * top_) * ${DRAWN}, -${SUNK} * top_, face.y * ${DRAWN}) * in_ / length(modelMatrix[0].xyz); vFace = vec2(in_, 0.0);
+}`;
 
 const FRAG = `
 uniform mediump sampler2DArray uStone; uniform vec2 uTile[TILES]; uniform vec3 uSkyHorizon; uniform vec3 uSkyTop; uniform vec4 uLit;
@@ -198,11 +208,11 @@ export function sceneryMaterial(env, textures, scans = null, tiles = null) {
   const known = scans ? levels(textures) : null;
   m.onBeforeCompile = (s) => {
     sky?.(s);
-    Object.assign(s.uniforms, { uStone: { value: textures }, uTile: { value: tiles ?? Array.from({ length: textures.image.depth }, () => new THREE.Vector2(4, 4)) }, uSkyHorizon: env.uniforms.uSkyHorizon, uSkyTop: env.uniforms.uSkyTop, uLit: env.uniforms.uLit, ...windUniforms(env), ...(scans ? { ...scans, uLevel: { value: known }, uSunDir: env.uniforms.uSunDir } : {}) });
+    Object.assign(s.uniforms, { uStone: { value: textures }, uTile: { value: tiles ?? Array.from({ length: textures.image.depth }, () => new THREE.Vector2(4, 4)) }, uSkyHorizon: env.uniforms.uSkyHorizon, uSkyTop: env.uniforms.uSkyTop, uLit: env.uniforms.uLit, uWalls: env.uniforms.uWalls, ...windUniforms(env), ...(scans ? { ...scans, uLevel: { value: known }, uSunDir: env.uniforms.uSunDir } : {}) });
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec2 face; attribute vec4 kind;${VARY}\n${WIND}\n${CLOTH}\n${MOVES}\n${PLANT}\n${SWAYS}`)
+      .replace('#include <common>', `#include <common>\nattribute vec2 face; attribute vec4 kind; uniform float uWalls;${VARY}\n${WIND}\n${CLOTH}\n${MOVES}\n${PLANT}\n${SWAYS}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvec3 blown = vec3(0.0); bool leaf = kind.y > ${LEAF_OPEN - 1}.5; if (leaf) { blown = swayed(); objectNormal = normalize(objectNormal + blown * 0.8); } else if (kind.y > 8.5) { blown = moved(); objectNormal = clothLit; }`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += blown; vWall = uv; vFace = leaf ? vec2(0.0) : face; vKind = leaf ? vec4(kind.x, 0.0, 0.0, 0.0) : kind;');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += blown; vWall = uv; vFace = leaf ? vec2(0.0) : face; vKind = leaf ? vec4(kind.x, 0.0, 0.0, 0.0) : kind;' + INWARD);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>${VARY}${FRAG.replace('TILES', textures.image.depth)}${scans ? ROOM : 'vec3 room_(vec3 lamp, float seed) { return lamp * 0.6; }'}${scans ? SCAN.replaceAll('LAYERS', known.length) : ''}`)
       .replace('#include <color_fragment>', `
@@ -212,6 +222,7 @@ ${scans ? SCANNED : STONE}
           if (up > 0.25) stone = weathered(stone, vWall, floor(vKind.z + 0.5), up);
         }
         if (vKind.y < 5.5 && (vKind.x < 3.5 || abs(vKind.x - 10.0) < 0.5 || vKind.x > 11.5)) stone = stained(stone, vWall, floor(vKind.z + 0.5), abs(vKind.x - 2.5) < 0.6);
+        if (vKind.y < 0.5 && vKind.w > ${HEART - 0.5}) stone *= 1.0 - 0.9 * vFace.x; // the inside of a wall whose stones are drawn
         vec3 glow = vec3(0.0); vec2 px = max(fwidth(vWall), vec2(1e-4));
         float shine = 0.0;
         if (vKind.y > 0.5 && vKind.y < 7.5) {

@@ -119,7 +119,7 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
       if (geo.isInstancedBufferGeometry) out.instanceCount = geo.instanceCount;
       for (const [k, a] of Object.entries(geo.attributes)) {
         if (a.isInstancedBufferAttribute || a.data?.isInstancedInterleavedBuffer) { out.setAttribute(k, a); continue; }
-        const z = a.itemSize, d = new Float32Array(n * z); for (let i = 0; i < n; i++) { const v = ix.getX(i); for (let q = 0; q < z; q++) d[i * z + q] = a.getComponent(v, q); }
+        const z = a.itemSize, d = new Float32Array(n * z), half = a.isFloat16BufferAttribute ? THREE.DataUtils.fromHalfFloat : (v) => v; for (let i = 0; i < n; i++) { const v = ix.getX(i); for (let q = 0; q < z; q++) d[i * z + q] = half(a.getComponent(v, q)); } // three.js hands half floats over as they are stored
         out.setAttribute(k, new THREE.BufferAttribute(d, z));
       }
       out.groups = geo.groups; out.drawRange = geo.drawRange; loose.set(geo, out); copies.push(out); return out;
@@ -133,7 +133,7 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
       for (const g of copies.splice(0)) { g.dispose(); loose.clear(); } await pause();
     };
     say('Taking the shapes…');
-    const names = { grass: 'grass', rocks: 'rocks', plants: 'plants', land: 'land' };
+    const names = { grass: 'grass', rocks: 'rocks', 'field stones': 'rocks', plants: 'plants', land: 'land' };
     for (const o of [...scene.children]) {
       if (o.isLight) continue;
       if (o === scenery.group || o === geography.group) for (const q of [...o.children]) await draw(q, names[q.name] ?? 'built');

@@ -72,23 +72,23 @@ level is used for all the islands. In the game the tide moves the water; the lan
 
 ## Sea marks
 
-`src/scilly/marks-data.js` lists them and `marks.js` draws them. Positions, colours and lights are OpenStreetMap's; the list and
-the lights were read against [eOceanic's sailing directions](https://eoceanic.com/sailing/routes/57). The shapes:
+`src/scilly/marks-data.js` lists them. What floats is drawn by `marks.js`, what stands on rock or sand by `landmarks.js`; the models of both are in `src/scenery/made/seamarks.js`,
+from parts in `src/scenery/kit/seamarks.js`. Positions, colours and lights are OpenStreetMap's; the list and the lights were read against
+[eOceanic's sailing directions](https://eoceanic.com/sailing/routes/57). The shapes:
 
-| Mark | Known from | Estimated |
+| Mark | Known from | Judged |
 |---|---|---|
-| Crow Rock | photographs; its size from the surveyed width of the rock it stands on | 8 m tall, give or take a fifth |
-| Woolpack | photographs: the same iron pattern as Crow Rock | its height, from Crow Rock's |
-| Bartholomew Ledges | photographs: a plain red column | its height and width |
-| Tins Walbert | photographs; length, bearing and top (16.3 m) measured in the laser survey. Built by Seacore for Trinity House in 2002 | its thickness |
-| Harbour leading marks | photographs; top of the rear one measured | the front one's size |
-| Cardinal buoys | a photograph of the Hats buoy, scaled by a 3 m float (Irish Lights' Type 2) | |
-| Red and green buoys, wave buoy | distant photographs only | sizes and shapes |
-| Hulman, Little Rag Ledge, Higher Town, Bryher, the plain poles | OpenStreetMap's tags only | everything but place and colour |
+| Crow Rock | photographs of two beacons: a slim pole with two great balls (until May 2013 at least), a legged one (by October 2016) | the year of the change, drawn as 2014; the older one's height, taken as the newer's |
+| Woolpack | the same iron pattern; green with a cone since 2017, [notice 17/2016](https://www.trinityhouse.co.uk/notice-to-mariners/17/2016-woolpack-lighted-beacon) | the cone is from the notice, in no photograph; before it, one distant photograph |
+| Bartholomew Ledges | photographs; its can topmark went in 2017, [notice 38/2017](https://www.trinityhouse.co.uk/notice-to-mariners/38/2017-bartholomew-ledges-lighted-beacon) | its width |
+| Hulman, Little Rag Ledge, Tins Walbert, the harbour's leading marks | photographs; Tins Walbert's length, bearing and top (16.3 m), and the rear leading mark's top, measured in the laser survey | the front leading mark's size |
+| North Bartholomew and the Hats | photographs close to (P266, Geograph 6141584, 6140094, 7589592), scaled by a 3 m float (Irish Lights' [buoy sizes](https://www.irishlights.ie/media/10521/Buoy-Services.pdf)) | the float's size |
+| The other red, green and cardinal buoys | drawn to those two patterns | that they are alike; their names are left off |
+| Bryher's mark, the plain poles, the wave buoy | OpenStreetMap's tags only | everything but place and colour |
 
 **Years.** An almanac correction of March 2004 to a 2001 edition adds the lights on Crow Rock, Hulman and Spanish Ledge, the
 Bartholomew beacon, and the Bacon Ledge, Spencers Ledge and Steeple Rock buoys. The game takes 2002 for all of these; the true
-years are not known. What the older marks looked like before then is not known either, so they are drawn as they are now.
+years are not known. What the older marks looked like before the first photographs is not known either, so they are drawn as these show them.
 Flash lengths are guesses except Round Island's.
 
 ## Files

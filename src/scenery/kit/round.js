@@ -196,3 +196,14 @@ const glossy = (m, look, draw, about) => { const M = m.mesh, k = M.kind.length, 
 const side = (m, p, way, look) => m.flat(FLAT, p.map(([a, b, c]) => [a, c, b]), [way[0], way[2], way[1]], look);
 const patch = (m, p, c, look) => { const g = p.reduce((t, v) => t.map((w, i) => w + v[i] / p.length), [0, 0, 0]); side(m, p, g.map((v, i) => v - c[i]), look); };
 const FLAT = new Frame(0, 0, 1, 0);
+
+// A tall round steel chimney in rolled sections, painted, with a white head under a collar and a dark flue standing out of it (the power station on St Mary's, P472, P1904). y: the ground; top: where the flue ends; r: of the shaft; section: between two joints, counted down from the head; white: how deep the head is painted afresh.
+export function steelStack(m, { x, z, y, top, r = 1.2, section = 4.3, white = 2.85, shaft = gloss(0xdad8cd, 'cream', 150), head = gloss(0xeeeeea, 'cream', 150), flue = gloss(0x24262c, 'black', 190) }) {
+  const near = m.level > 2, n = near ? 64 : m.level > 1 ? 36 : 16, w = top - white, turn = (rings, look, dye) => spun(m, { x, z, rings, sides: n, ...look, ...(dye && near ? { dye } : {}) });
+  const soil = (d, h) => { const c = shaft.color, a = chance(Math.round(d / 9) * 3.7) * chance(Math.round(d / 9) * 1.3 + 4), k = 1 - 0.1 * a * Math.max(0, 1 - ((w - h) % section) / section) - 0.05 * Math.max(0, 1 - (h - y) / 5); return [c[0] * k, c[1] * k * 0.998, c[2] * k * 0.985]; };
+  const steps = [y - 0.6]; for (let h = w; h > y; h -= section) steps.splice(1, 0, h); const rings = []; steps.forEach((h, i) => { if (i && i < steps.length - 1 && m.level > 1) rings.push([r, h - 0.03], [r + 0.012, h - 0.028], [r + 0.012, h + 0.028], [r, h + 0.03]); else rings.push([r, h]); if (near && i < steps.length - 1) for (const t of [0.25, 0.5, 0.75]) rings.push([r, h + 0.03 + (steps[i + 1] - h - 0.06) * t]); });
+  turn(rings, shaft, soil);
+  turn([[r, w], [r + 0.004, w + 0.01], [r + 0.004, top - 1.44], [r + 0.22, top - 1.43], [r + 0.22, top - 1.24], [r + 0.02, top - 1.23], [r + 0.02, top - 0.5], [r + 0.05, top - 0.49], [r + 0.05, top - 0.42], [r * 0.76, top - 0.41]], { ...head, whole: true });
+  turn([[r * 0.78, top - 0.43], [r * 0.78, top], [r * 0.7, top], [r * 0.7, top - 1.2], [0, top - 1.2]], { ...flue, whole: true });
+  if (m.level > 1) for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832, c = Math.cos(a), q = Math.sin(a); m.mesh.bar([x + (r + 0.13) * c, top - 1.47, z + (r + 0.13) * q], [x + (r + 0.13) * c, top - 1.2, z + (r + 0.13) * q], 0.022, head, near ? 6 : 3); } // the bolts through its collar
+}

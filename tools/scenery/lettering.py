@@ -20,6 +20,25 @@ from shapely.ops import unary_union
 
 # name: text, package, weight, stretch across, extra space between letters, extra between words (shares of a capital), what is added to every stroke
 SIGNS = {
+    "cap A": ("A", "arimo", 700, 1.0, 0.0, 0, 0.02),  # single capitals that run down the boards and drums of the buoys (P266, Geograph 7589592), as do the next eleven
+    "cap B": ("B", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "cap E": ("E", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "cap H": ("H", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "cap L": ("L", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "cap M": ("M", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "cap N": ("N", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "cap O": ("O", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "cap R": ("R", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "cap S": ("S", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "cap T": ("T", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "cap W": ("W", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "smith memory": ("IN MEMORY OF", "arimo", 700, 0.95, 0.08, -0.05, 0.0),  # raised capitals on the marble tablet on the Smith Monument, Tresco (P180), as are the next six
+    "smith name": ("AUGUSTUS SMITH", "arimo", 700, 0.95, 0.08, -0.05, 0.0),
+    "smith years": ("39 YEARS", "arimo", 700, 0.95, 0.08, -0.05, 0.0),
+    "smith lord": ("LORD PROPRIETOR OF THESE ISLANDS", "arimo", 700, 0.95, 0.08, -0.05, 0.0),
+    "smith died": ("DIED AT PLYMOUTH JULY 31 1872", "arimo", 700, 0.95, 0.08, -0.05, 0.0),
+    "smith remains": ("HIS REMAINS LIE", "arimo", 700, 0.95, 0.08, -0.05, 0.0),
+    "smith buryan": ("AT ST BURYAN", "arimo", 700, 0.95, 0.08, -0.05, 0.0),
     "teania": ("TEANIA", "tinos", 700, 1.0, 0.12, 0.1, 0.0),  # pale capitals on the small black plate at the corner of Teania, Middle Town, St Martin's (P982)
     "boat club old town": ("OLD TOWN", "open-sans", 800, 1.0, 0.03, 0.05, 0.03),  # navy on the plate fixed to a stone by the quay road at Old Town (P1127), as is the next
     "boat club boat": ("Boat Club", "open-sans", 700, 1.0, 0.0, 0, 0.0),

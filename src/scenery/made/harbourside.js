@@ -165,26 +165,16 @@ function quay(m, f, decked) {
   for (const [p, out] of [[[[a - e, d + e], [b + e, d + e], [b - 1.1, mid], [a + 1.1, mid]], [0, 1, 1]], [[[a - e, c - e], [b + e, c - e], [b - 1.1, mid], [a + 1.1, mid]], [0, -1, 1]], [[[a - e, c - e], [a - e, d + e], [a + 1.1, mid]], [-1, 0, 1]], [[[b + e, c - e], [b + e, d + e], [b - 1.1, mid]], [1, 0, 1]]]) m.flat(f, p.map(([u, o]) => [u, o, o === mid ? R : Y + 0.06]), out, PALE);
   if (fine) { m.box(f, (a + b) / 2 - 0.012, (a + b) / 2 + 0.012, d + 0.03, d + 0.04, 3.85, 5.6, DARK); const w = f.across(a, mid, -1); m.box(w, 0.15, 0.6, 0, 0.03, 5.15, 5.45, YELLOW); drain(m, w, -0.85, 0, 3.6, 5.6, DARK); m.box(w, -0.9, 0.55, 0, 0.6, 4.72, 4.8, SEAT, { under: true }); m.box(w, -0.4, 0.4, 0.05, 0.55, 3.7, 4.55, RED, { under: true }); }
 
-  // rails along the edge, with gaps for the ladders, the store and the steps
-  for (const [s0, s1] of [[58.2, 48.8], [43, 30.6], [20.4, 9.7]]) rail(m, f, [[U(s0), edge], [U(s1), edge]], 3.95);
-  rail(m, f, [[U(9.4), O(-5.2)], [U(0.6), O(-5.2)], [U(0.6), O(-8.2)]], 4.0);
   if (!decked) { // steel containers beside the store in 2011
     m.box(f, U(8.1), U(5.8), 0.05, 2, 4, 6.62, BOX); m.box(f, U(0.7), U(-5.35), O(0.85), O(-1.6), 4.2, 7.0, BOX, { back: true });
   }
   containers(m, f, decked); quayPaving(m, decked);
   if (!fine) return;
-  // two flights down the wall: one at the step in the quay by the store, one further along towards the town
-  const flight = (s0, y0, s1, y1, t0, t1) => { const n = Math.round((y0 - y1) / (fine ? 0.24 : 0.8)); for (let i = 0; i < n; i++) { const p = U(s0 + ((s1 - s0) * i) / n), q = U(s0 + ((s1 - s0) * (i + 1)) / n), h = y0 - ((y0 - y1) * (i + 1)) / n; m.box(f, Math.min(p, q), Math.max(p, q), O(t0), O(t1), h - 0.45, h, TREAD, { under: true }); } };
-  flight(8.7, 3.95, 2.6, -2.2, -5.3, -6.5); flight(67.6, 3.7, 62.9, 0.3, -6.3, -7.6); m.box(f, U(62.9), U(61.7), O(-6.3), O(-7.6), -0.2, 0.3, TREAD, { under: true }); flight(61.7, 0.3, 57.9, -2.4, -6.3, -7.6);
-  for (const [p, q] of [[[67.6, 3.7], [62.9, 0.35]], [[61.7, 0.35], [57.9, -2.35]]]) m.mesh.bar(f.at(U(p[0]), O(-7.66), p[1] - 0.15), f.at(U(q[0]), O(-7.66), q[1] - 0.15), 0.13, TIMBER, 4);
-  for (const s of [45.6, 43.9, 28.5, 27.3, 9.1]) m.box(f, U(s) - 0.17, U(s) + 0.17, O(-6), O(-6.95), -4, 4.0, TIMBER); // fender piles; ladders between
-  if (fine) for (const s of [44.75, 27.9]) { for (const w of [-0.22, 0.22]) m.mesh.bar(f.at(U(s) + w, O(-6.85), -2.5), f.at(U(s) + w, O(-6.85), 4.9), 0.03, GREY, 5); for (let y = -2.2; y < 4; y += 0.3) m.mesh.bar(f.at(U(s) - 0.22, O(-6.85), y), f.at(U(s) + 0.22, O(-6.85), y), 0.018, GREY, 4); }
   m.mesh.bar(f.at(U(4.9), O(2.1), 9.4), f.at(U(4.9), O(2.1), 14.1), 0.025, GREY, 5); m.mesh.bar(f.at(U(1.3), O(5.5), 7), f.at(U(1.3), O(5.5), 12.3), 0.09, TIMBER, 6); m.mesh.bar(f.at(U(1.3), O(5.5), 12.25), f.at(U(1.6), O(4.7), 12.4), 0.07, IRON, 5);
   for (const s of [29.3, 18.4]) { const [x, , z] = f.at(U(s), O(-5.45), 0); m.mesh.lathe({ x, z, sides: 12, rings: [[0.3, 3.7], [0.24, 3.85], [0.19, 4.25], [0.34, 4.34], [0.34, 4.44], [0.02, 4.5]], ...WHITE }); }
   for (const [s, t] of [[26.1, -4.5], [18.5, -4.9]]) { m.box(f, U(s) - 0.5, U(s) + 0.5, O(t) - 0.32, O(t) + 0.32, 3.8, 4.4, YELLOW, { back: true }); m.box(f, U(s) - 0.42, U(s) + 0.42, O(t) - 0.24, O(t) + 0.24, 4.4, 4.6, YELLOW, { back: true }); } // grit bins
   for (const [s, t] of [[9.7, -6.1], [73.1, -6.6]]) { m.mesh.lathe({ x: f.at(U(s), O(t) + 0.18, 0)[0], z: f.at(U(s), O(t) + 0.18, 0)[2], sides: 12, rings: [[0.1, 4.33], [0.3, 4.4], [0.38, 4.75], [0.3, 5.1], [0.1, 5.17]], ...RED }); } // lifebuoys in round red cases
   for (const s of [60.4, 53]) m.box(f, U(s) - 0.35, U(s) + 0.35, edge - 0.22, edge - 0.04, 4.35, 4.95, GREY, { under: true, back: true });
-  for (const [s, y] of [[5.4, 3.35], [65.2, 2.95]]) m.box(f, U(s) - 0.5, U(s) + 0.5, O(-6), O(-6.75), y - 0.2, y + 0.25, paint(0x4f9cc4), { under: true });
   if (!decked) { picnic(m, f, 24.3, 2.6, 3.9); picnic(m, f, 14.3, 2.2, 3.8); }
 }
 

@@ -3,6 +3,7 @@ import { Frame, lin } from '../parts.js';
 import { castStain } from './concrete.js';
 import { gloss, of } from './basics.js';
 import { tyre } from './furniture.js';
+import { lettering } from './lettering.js';
 import { chance } from '../kit.js';
 import { GRIT } from '../granite.js';
 
@@ -206,4 +207,33 @@ export function slabWay(m, line, { wide = () => 0.7, slabs = [1.6, 3.4], level =
     for (const [face, back] of [[first, false], [was, true]]) { const c = face.slice(1, -1), foot = (p) => [p[0], s === 0 || e === long ? face[0][1] : p[1] - 0.45, p[2]]; for (let j = 1; j < c.length; j++) { const q = [foot(c[j - 1]), foot(c[j]), c[j], c[j - 1]]; m.mesh.poly(back ? q.reverse() : q, under); } } s = e;
   }
   return { at, long };
+}
+
+// A ladder of tube down a quay's face, its two sides carried up over the edge and bent back down to the deck for a hold (St Mary's Quay, P199, P928). u: its middle; top, low: heights of the deck and of its foot; over: how far the loops stand over the deck; back: how far in from the edge they come down.
+export function loopLadder(m, f, u, o, top, { low = -2.6, wide = 0.42, over = 1.05, back = 0.62, r = 0.024, look = gloss(0x7c8284, 'grey') } = {}) {
+  if (m.level < 1) return; const near = m.level > 2, n = near ? 8 : 4, R = m.level > 1 ? r : 0.05, c = 0.2, k = near ? 5 : 2;
+  for (const s of [-1, 1]) { const x = u + (s * wide) / 2, P = [[x, o, low]], turn = (oo, a0) => { for (let i = 0; i <= k; i++) { const a = a0 + (i / k) * (Math.PI / 2); P.push([x, oo + c * Math.cos(a), top + over - c + c * Math.sin(a)]); } }; turn(o - c, 0); turn(-back + c, Math.PI / 2); P.push([x, -back, top - 0.05]); for (let i = 1; i < P.length; i++) m.mesh.bar(f.at(...P[i - 1]), f.at(...P[i]), R, look, n); }
+  if (m.level < 2) return; for (let y = low + 0.15; y < top + 0.02; y += near ? 0.28 : 0.56) m.mesh.bar(f.at(u - wide / 2, o, y), f.at(u + wide / 2, o, y), r * 0.7, look, near ? 7 : 3); m.mesh.bar(f.at(u - wide / 2, -back, top + 0.42), f.at(u + wide / 2, -back, top + 0.42), r * 0.8, look, n);
+  for (let y = top - 0.35; y > low; y -= 1.3) for (const s of [-1, 1]) m.mesh.bar(f.at(u + (s * wide) / 2, o, y), f.at(u + (s * wide) / 2, 0, y), r * 0.8, look, near ? 6 : 3);
+}
+
+// A squared timber stood up against a quay's face for boats to lie on, its head worn round, grey above and weeded below the tide (St Mary's Quay, P928, P199). u: its middle; foot, top: heights; wide along the quay, deep out from o; lean: how far its foot stands out of the upright.
+export function quayTimber(m, f, u, o, { foot = -5.5, top, wide = 0.32, deep = 0.3, look = of('boards', 0x8a7357), weed = [0.2, 1.7], lean = 0, seed = 1 } = {}) {
+  const a = u - wide / 2, b = u + wide / 2, c = m.level > 2 ? 0.05 : 0, e = (y) => o + deep + (top - y) * lean, dry = look.color, wet = [0.16, 0.14, 0.1], t = (v) => Math.min(1, Math.max(0, v)), skin = (k) => ({ ...look, whole: true, uv: (p) => [p[1], p[0] * f.t[0] + p[2] * f.t[1] + seed], color: ([x, y, z]) => { const s = t((y - weed[0] + 0.3 * Math.sin(x * 3.1 + z * 2.3 + seed)) / (weed[1] - weed[0])), p = (0.82 + 0.3 * chance(seed + Math.round(y * 2))) * k; return dry.map((v, i) => p * (v * s + v * wet[i] * (1 - s))); } });
+  const ys = m.level > 1 ? [foot, -2.6, -1, weed[0], (weed[0] + weed[1]) / 2, weed[1], top - c].filter((y, i, l) => y >= foot && (!i || y > l[i - 1])) : [foot, weed[0], weed[1], top];
+  for (let i = 1; i < ys.length; i++) { const [p, q] = [ys[i - 1], ys[i]]; m.flat(f, [[a, e(p), p], [b, e(p), p], [b, e(q), q], [a, e(q), q]], [0, 1, 0], skin(1)); for (const [s, x] of [[-1, a], [1, b]]) m.flat(f, [[x, o, p], [x, e(p), p], [x, e(q), q], [x, o, q]], [s, 0, 0], skin(0.8)); }
+  const E = e(top), y = top; m.flat(f, [[a + c, o, y], [b - c, o, y], [b - c, E - c, y], [a + c, E - c, y]], [0, 0, 1], skin(1.1)); if (c) { m.flat(f, [[a, E, y - c], [b, E, y - c], [b - c, E - c, y], [a + c, E - c, y]], [0, 1, 1], skin(1)); for (const [s, x] of [[-1, a], [1, b]]) m.flat(f, [[x, o, y - c], [x, E, y - c], [x - s * c, E - c, y], [x - s * c, o, y]], [s, 0, 1], skin(0.9)); }
+  m.flat(f, [[a, o, foot], [b, o, foot], [b, o, top], [a, o, top]], [0, -1, 0], skin(0.7)); // its back, where it stands over the edge
+}
+
+// A black fender pile on a quay's face, its head cut at a slant towards the quay, its bolts worn bright (the head of St Mary's Quay, P209, blog of 2014). u: its middle; top: of its back; wide, deep.
+export function slantFender(m, f, u, o, { foot = -5.5, top, wide = 0.36, deep = 0.3, slant = 0.28, look = of('render', 0x211f1e), seed = 1 } = {}) {
+  const a = u - wide / 2, b = u + wide / 2, e = o + deep, y = top - slant; m.flat(f, [[a, e, foot], [b, e, foot], [b, e, y], [a, e, y]], [0, 1, 0], look); m.flat(f, [[a, e, y], [b, e, y], [b, o, top], [a, o, top]], [0, 0.7, 1], shade(look, 1.5)); for (const [s, x] of [[-1, a], [1, b]]) m.flat(f, [[x, o, foot], [x, e, foot], [x, e, y], [x, o, top]], [s, 0, 0], shade(look, 0.8));
+  if (m.level > 2) for (let h = y - 0.5, i = 0; h > -1.5; h -= 1.15, i++) for (const s of [-0.08, 0.08]) { const p = gloss(0x9a9c98, 'grey'), x = u + s, v = h + 0.05 * (chance(seed + i) - 0.5); m.mesh.bar(f.at(x, e - 0.01, v), f.at(x, e + 0.014, v), 0.022, p, 7); }
+}
+
+// A tide board: black, marked off in tenths of a metre in yellow, the upper half of each metre yellow with its number at the head (the head of St Mary's Quay, 2026). u: its middle; from, to: its foot and its head; datum: the height of the 0 it counts from; the numbers are signs called 'tide 0' to 'tide 7'.
+export function tideBoard(m, f, u, o, { from, to, datum = -2.91, wide = 0.22, black = of('render', 0x1c1b1a), yellow = of('render', 0xe0a020) } = {}) {
+  m.box(f, u - wide / 2, u + wide / 2, o, o + 0.03, from, to, black, { under: true }); if (m.level < 2) return; const q = (a, b, y0, y1, k, look) => { const lo = Math.max(from, y0), hi = Math.min(to, y1); if (hi - lo > 0.005) m.flat(f, [[a, o + 0.03 + k, lo], [b, o + 0.03 + k, lo], [b, o + 0.03 + k, hi], [a, o + 0.03 + k, hi]], [0, 1, 0], { ...look, whole: true }); };
+  for (let n = Math.floor(from - datum); n <= Math.ceil(to - datum); n++) { const y = datum + n, a = u - wide / 2 + 0.01, b = u + wide / 2 - 0.01; q(a, b, y - 0.5, y, 0.003, yellow); for (let i = 0; i < 10; i++) if (i % 2) { const t = y - 0.1 * (i + 1), top = t + 0.1; q(u + 0.02, b, t, top, 0.006, i < 5 ? black : yellow); } if (n >= 0 && n < 8 && y < to && y - 0.16 > from) lettering(m, f, `tide ${n}`, { mid: u - 0.045, o: o + 0.04, y: y - 0.17, high: 0.15, look: black }); }
 }

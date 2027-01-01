@@ -41,6 +41,7 @@ import { churchQuayCoat } from './made/churchquay.js';
 import { oldGrimsbyCoat } from './made/oldgrimsbyquay.js';
 import { lifeboatSlipCoat } from './made/lifeboatslip.js';
 import { seaWallCoat } from './made/quayseawall.js';
+import { quayHeadCoat } from './made/stmarysharbourface.js';
 import { quaysOf, skin } from './quays.js';
 import { carver } from '../scilly/carve.js';
 import { FEET } from './made/feet.js';
@@ -93,8 +94,8 @@ export async function createScenery(ctx, geography) {
     const wall = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, ...(grain ? { bumpMap: map, bumpScale: grain } : {}), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); wall.receiveShadow = true; wall.name = called; group.add(wall); return wall;
   };
   for (const q of quaysOf(quayFile, ctx.year ?? 9999)) { const s = skin(q); if (s) await coat(s, 'quay-wall.webp', 'quay wall'); }
-  const seaWalls = await Promise.all([...[false, true].map((since) => coat(seaWallCoat(since), 'quay-sea-wall.webp', "St Mary's Quay, sea wall", 1.5)), coat(higherTownCoat(), 'higher-town-quay.webp', 'Higher Town Quay, walls', 1.5), coat(stAgnesCoat(), 'st-agnes-quay.webp', 'St Agnes Quay, walls', 1.5), coat(newGrimsbyCoat(), 'new-grimsby-quay.webp', 'New Grimsby Quay, walls', 1.5), coat(churchQuayCoat(), 'church-quay.webp', 'Church Quay, walls', 1.5), coat(oldGrimsbyCoat(), 'old-grimsby-quay.webp', 'Old Grimsby Quay, walls', 1.5), coat(lifeboatSlipCoat(), 'lifeboat-slip.webp', 'Lifeboat slip, walls', 1.5)]);
-  const shown = () => { const year = ctx.year ?? 9999; seaWalls.forEach((w, i) => { w.visible = [year < 2015, year >= 2015, year >= 2008, year >= 2008, year >= 2006, year >= 2007, true, year >= 1899][i]; }); }; shown();
+  const seaWalls = await Promise.all([...[false, true].map((since) => coat(seaWallCoat(since), 'quay-sea-wall.webp', "St Mary's Quay, sea wall", 1.5)), coat(higherTownCoat(), 'higher-town-quay.webp', 'Higher Town Quay, walls', 1.5), coat(stAgnesCoat(), 'st-agnes-quay.webp', 'St Agnes Quay, walls', 1.5), coat(newGrimsbyCoat(), 'new-grimsby-quay.webp', 'New Grimsby Quay, walls', 1.5), coat(churchQuayCoat(), 'church-quay.webp', 'Church Quay, walls', 1.5), coat(oldGrimsbyCoat(), 'old-grimsby-quay.webp', 'Old Grimsby Quay, walls', 1.5), coat(lifeboatSlipCoat(), 'lifeboat-slip.webp', 'Lifeboat slip, walls', 1.5), ...[false, true].map((since) => coat(quayHeadCoat(since), 'quay-head.webp', "St Mary's Quay, head", 1.5))]);
+  const shown = () => { const year = ctx.year ?? 9999; seaWalls.forEach((w, i) => { w.visible = [year < 2015, year >= 2015, year >= 2008, year >= 2008, year >= 2006, year >= 2007, true, year >= 1899, year < 2015, year >= 2015][i]; }); }; shown();
   geography.setMaterial?.(ground); ctx.ahead?.also(...blanks(ground));
   geography.setCarve?.(carver([...quayFile.quays, ...FEET], geography.heightAt));
   if (ahead) geography.settle?.(ahead.position, ahead.fov);

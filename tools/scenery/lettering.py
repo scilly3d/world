@@ -20,6 +20,14 @@ from shapely.ops import unary_union
 
 # name: text, package, weight, stretch across, extra space between letters, extra between words (shares of a capital), what is added to every stroke
 SIGNS = {
+    "tide 0": ("0", "arimo", 700, 1.0, 0.0, 0, 0.02),  # the numbers on a tide board, as do the next seven (the head of St Mary's Quay)
+    "tide 1": ("1", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "tide 2": ("2", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "tide 3": ("3", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "tide 4": ("4", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "tide 5": ("5", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "tide 6": ("6", "arimo", 700, 1.0, 0.0, 0, 0.02),
+    "tide 7": ("7", "arimo", 700, 1.0, 0.0, 0, 0.02),
     "cap A": ("A", "arimo", 700, 1.0, 0.0, 0, 0.02),  # single capitals that run down the boards and drums of the buoys (P266, Geograph 7589592), as do the next eleven
     "cap B": ("B", "arimo", 700, 1.0, 0.0, 0, 0.02),
     "cap E": ("E", "arimo", 700, 1.0, 0.0, 0, 0.02),

@@ -36,6 +36,7 @@ import { RUNWAY_MARKINGS } from './made/runways.js';
 import { APRON_PAINT } from './made/apron.js';
 import { HIGHER_TOWN_QUAY, higherTownQuay } from './made/highertownquay.js';
 import { ST_AGNES_QUAY, stAgnesQuay } from './made/stagnesquay.js';
+import { NEW_GRIMSBY_QUAY, newGrimsbyQuay } from './made/newgrimsbyquay.js';
 import { QUAY_SEA_WALL } from './made/quayseawall.js';
 import { buzzaTowerNear } from './made/buzzatower.js';
 import { cromwellsCastleNear } from './made/cromwellscastle.js';
@@ -257,6 +258,7 @@ export const LANDMARKS = [
   ...QUAY_SEA_WALL.map(([name, at, near]) => ({ name, from: 0, at, make: (m, year) => near(m, 0.5, null, Maker, year), near })),
   { name: 'Higher Town Quay', from: 2008, at: HIGHER_TOWN_QUAY, make: (m) => higherTownQuay(m, 0.5, null, Maker), near: higherTownQuay },
   { name: 'St Agnes Quay', from: 2008, at: ST_AGNES_QUAY, make: (m) => stAgnesQuay(m, 0.5, null, Maker), near: stAgnesQuay },
+  { name: 'New Grimsby Quay', from: 2006, at: NEW_GRIMSBY_QUAY, make: (m) => newGrimsbyQuay(m, 0.5, null, Maker), near: newGrimsbyQuay },
   { name: 'Garrison Tower', from: 0, at: [-197, -334], make: (m) => garrisonTowerNear(m, 0, null, Maker), near: garrisonTowerNear },
   { name: 'Mounting block on the Garrison road', from: 0, at: [74, -569], make: (m) => mountingBlockGarrison(m, 0.5, null, Maker), near: mountingBlockGarrison },
   { name: 'Great cypress on the Garrison road', from: 0, at: [70, -555], make: (m) => garrisonCypress(m, 0.5, null, Maker), near: garrisonCypress },

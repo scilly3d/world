@@ -8,8 +8,8 @@ const GRANITE = [0xb3a58f, 0xa89b86, 0xbfb29d, 0x9d9283, 0xa8957a, 0xb8ad9b, 0x9
 const chance = (seed) => { let s = seed | 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; }; };
 
 // line: [x, z, top, foot] posts; the water, or whatever side is looked at, is on its right hand going along it (`both`: seen from both sides).
-// high, long: the size of a stone, least and most. coping: 'cement' a hummocked cap of render, 'stones' upright rounded ones, or none.
-export function stoneWall(m, line, { wide = 0.7, high = [0.32, 0.62], long = [0.35, 1.1], coping, both = false, lean = 0.08, seed = 1, swell = 0.09, weed = 1.5, road = null }, level) {
+// high, long: the size of a stone, least and most; tones: their colours. coping: 'cement' a hummocked cap of render, 'stones' upright rounded ones, or none.
+export function stoneWall(m, line, { wide = 0.7, high = [0.32, 0.62], long = [0.35, 1.1], coping, both = false, lean = 0.08, seed = 1, swell = 0.09, weed = 1.5, road = null, tones = GRANITE }, level) {
   const next = chance(seed * 7919), run = [0];
   for (let i = 1; i < line.length; i++) run.push(run[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
   const way = line.map((_, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; }); // out to the right
@@ -44,7 +44,7 @@ export function stoneWall(m, line, { wide = 0.7, high = [0.32, 0.62], long = [0.
     while (u < end) {
       let w = long[0] + (long[1] - long[0]) * next() ** 1.7; if (end - u - w < long[0]) w = end - u;
       const v = u + w, last = v >= end, c = last ? end : v + slant(), d = last ? end : v + slant(), m0 = (a + c) / 2, m1 = (b + d) / 2;
-      const y = (bed(m0, k) + bed(m1, k + 1)) / 2, tone = GRANITE[Math.floor(next() * GRANITE.length)], shade = 0.55 + 0.4 * next(), wet = Math.min(1, Math.max(0, (weed - y) / 0.8 + next() * 0.3));
+      const y = (bed(m0, k) + bed(m1, k + 1)) / 2, tone = tones[Math.floor(next() * tones.length)], shade = 0.55 + 0.4 * next(), wet = Math.min(1, Math.max(0, (weed - y) / 0.8 + next() * 0.3));
       stone([[a, bed(a, k)], [m0, bed(m0, k)], [c, bed(c, k)], [d, bed(d, k + 1)], [m1, bed(m1, k + 1)], [b, bed(b, k + 1)]], s, tone.map((t, i) => (t + (WEEDY[i] - t) * wet * 0.8) * shade));
       u = v; a = c; b = d;
     }

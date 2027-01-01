@@ -2,6 +2,7 @@
 import { Frame, lin } from '../parts.js';
 import { castStain } from './concrete.js';
 import { gloss, of } from './basics.js';
+import { tyre } from './furniture.js';
 import { chance } from '../kit.js';
 
 const GAP = of('concrete', 0x26241f), IRON = gloss(0x24262a, 'black', 150), RUSTY = of('render', 0x6b4a35), YELLOW = of('concrete', 0xd2a636), SEABED = -5.5;
@@ -96,4 +97,59 @@ export function framedMark(m, f, u, o, y, { high = 5, wide = [0.9, 0.52], tall =
   const t = flat / 2, e = 0.008; for (let i = 0; i < 2; i++) { const a = turn + i * 1.5708, g = new Frame(x, z, Math.cos(a), Math.sin(a)), [p, q] = [wide[0] / 2, wide[1] / 2], Y = y + high, H = Y + tall, bar = (pts) => { for (const s of [1, -1]) m.flat(g, pts.map(([c, h]) => [c, s * e, h]), [0, s, 0], { ...paint, whole: true }); if (fine) pts.forEach(([c, h], j) => { const [b, l] = pts[(j + 1) % 4], n = [l - h, 0, c - b]; m.flat(g, [[c, -e, h], [b, -e, l], [b, e, l], [c, e, h]], n, paint); }); };
     bar([[-p, Y], [p, Y], [p - t * 0.6, Y + flat], [-p + t * 0.6, Y + flat]]); bar([[-q - t * 0.5, H - flat], [q + t * 0.5, H - flat], [q, H], [-q, H]]); for (const s of [1, -1]) bar(s > 0 ? [[p - flat, Y], [p, Y], [q, H], [q - flat, H]] : [[-p, Y], [-p + flat, Y], [-q + flat, H], [-q, H]]); }
   if (m.level < 1) return; const h = y + high + tall; m.mesh.bar([x, y + high - 0.1, z], [x, h + 0.05, z], r * 1.15, { ...paint, whole: true }, fine ? 12 : 4); m.mesh.lathe({ x, z, sides: fine ? 14 : 6, rings: [[0.09, h + 0.1], [0.09, h + 0.16], [0.07, h + 0.17], [0.075, h + 0.33], [0.04, h + 0.38], [0.002, h + 0.385]], looks: [paint, paint, gloss(0xc9d2c8), gloss(0xc9d2c8), gloss(0xc9d2c8)], ...paint });
+}
+
+// The frame `f` of a wall that leans back: its o grows by `k` for every metre below the height y. ends: [u, u] where the face meets another that leans as well, so that it grows wider there as it goes down; null where it meets none.
+export const leaning = (f, y, k, [a, b] = [null, null]) => Object.assign(Object.create(Object.getPrototypeOf(f)), f, { at(u, o, h) { const d = Math.max(0, y - h) * k, s = a !== null && u <= a + 0.01 ? -d : b !== null && u >= b - 0.01 ? d : 0; return [f.x + f.t[0] * (u + s) + f.n[0] * (o + d), h, f.z + f.t[1] * (u + s) + f.n[1] * (o + d)]; } });
+
+const CAST_YELLOW = gloss(0xd9a31c, 'cream', 90), OLD_RUST = of('concrete', 0x6a3f2a), BLACK_TYRE = of('render', 0x17181a), OLD_CHAIN = of('concrete', 0x3f3026);
+// A cast bollard on a broad flange with bolts, its barrel spreading to a flat round head (New Grimsby Quay, P910, P162). y: the deck; wide: of its flange; worn: how much rust shows through the paint at its edges.
+export function mushroomBollard(m, f, u, o, y, { high = 0.48, wide = 0.6, look = CAST_YELLOW, worn = OLD_RUST } = {}) {
+  const [x, , z] = f.at(u, o, 0), n = m.level > 2 ? 28 : m.level > 1 ? 12 : 6, R = wide / 2, r = R * 0.5; if (m.level < 1) { m.mesh.bar([x, y, z], [x, y + high, z], r * 1.2, look, 5); return; }
+  m.mesh.lathe({ x, z, sides: n, rings: [[R * 0.98, y - 0.02], [R, y + 0.015], [R, y + 0.045], [R * 0.96, y + 0.06], [r * 1.35, y + 0.085], [r * 1.12, y + 0.13], [r, y + 0.2], [r * 0.96, y + high * 0.55], [r * 1.02, y + high * 0.7], [r * 1.2, y + high * 0.8], [r * 1.42, y + high * 0.86], [r * 1.48, y + high * 0.9], [r * 1.46, y + high * 0.95], [r * 1.34, y + high], [r * 0.6, y + high + 0.004], [0.005, y + high]], looks: [worn, look, look, look, look, look, look, look, look, look, look, worn, look, look, look], ...look });
+  if (m.level > 2) for (let i = 0; i < 8; i++) { const a = i * 0.7854 + 0.3; m.mesh.bar([x + R * 0.82 * Math.cos(a), y + 0.05, z + R * 0.82 * Math.sin(a)], [x + R * 0.82 * Math.cos(a), y + 0.095, z + R * 0.82 * Math.sin(a)], 0.024, worn, 6); }
+}
+
+// A stout iron post to make fast to, two short horns standing out of it at different heights and worn to the rust, on a plate (New Grimsby Quay, P157). turn: which way the horns point, in radians from more u.
+export function hornedPost(m, f, u, o, y, { high = 0.5, r = 0.13, turn = 1.57, look = CAST_YELLOW, worn = OLD_RUST } = {}) {
+  const [x, , z] = f.at(u, o, 0), n = m.level > 2 ? 20 : 7, d = [f.t[0] * Math.cos(turn) + f.n[0] * Math.sin(turn), f.t[1] * Math.cos(turn) + f.n[1] * Math.sin(turn)]; if (m.level > 1) m.mesh.lathe({ x, z, sides: n, rings: [[0.24, y - 0.02], [0.24, y + 0.03], [0.14, y + 0.035]], ...worn });
+  m.mesh.lathe({ x, z, sides: n, rings: [[r * 1.04, y], [r, y + 0.05], [r, y + high - 0.03], [r * 0.93, y + high], [r * 0.72, y + high - 0.005], [0.005, y + high - 0.03]], ...look }); if (m.level < 1) return;
+  for (const [s, h] of [[1, high * 0.5], [-1, high * 0.56]]) { const P = (q, e) => [x + d[0] * s * q, y + h + e, z + d[1] * s * q]; m.mesh.bar(P(r * 0.5, 0), P(r + 0.09, 0.01), 0.05, look, m.level > 2 ? 12 : 5); if (m.level > 1) m.mesh.bar(P(r + 0.085, 0.01), P(r + 0.15, 0.025), 0.058, worn, m.level > 2 ? 12 : 5); }
+}
+
+// Old tyres hung one under another down a quay's face on a chain, for boats to lie against (New Grimsby Quay, P284, P910). y: the quay's edge; from: how far under it the first hangs; n: how many; r: of a tyre, w: how wide. The frame may lean (`leaning`).
+export function tyreString(m, f, u, o, y, { from = 0.25, n = 4, r = 0.33, w = 0.19, gap = 0.04, seed = 1 } = {}) {
+  if (m.level < 1) { m.box(f, u - r * 0.8, u + r * 0.8, o, o + w, y - from - n * (2 * r + gap), y - from, BLACK_TYRE); return; } const near = m.level > 2, at = (i) => u + 0.1 * (chance(seed + i * 3.1) - 0.5);
+  for (let i = 0; i < n; i++) tyre(m, f, at(i), o + w / 2 + 0.03, y - from - (i + 1) * 2 * r - i * gap, r * (0.94 + 0.1 * chance(seed + i)), w, BLACK_TYRE);
+  if (m.level < 2) return; const link = (a, b, k) => { if (!near) { m.mesh.bar(f.at(...a), f.at(...b), 0.018, OLD_CHAIN, 3); return; } const c = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.075)); for (let j = 0; j < c; j++) { const P = (t) => a.map((v, e) => v + (b[e] - v) * t), s = (j + k) % 2 ? 0.016 : 0; for (const q of [-1, 1]) { const p = P(j / c), v = P((j + 1) / c); m.mesh.bar(f.at(p[0] + q * (0.016 - s), p[1] + q * s, p[2]), f.at(v[0] + q * (0.016 - s), v[1] + q * s, v[2]), 0.009, OLD_CHAIN, 4); } } };
+  link([at(0), o - 0.25, y + 0.02], [at(0), o + 0.03, y + 0.01], 0); link([at(0), o + 0.03, y + 0.01], [at(0), o + w / 2 + 0.03, y - from - 0.03], 1); for (let i = 1; i < n; i++) link([at(i - 1), o + w / 2 + 0.03, y - from - i * 2 * r - (i - 1) * gap + 0.05], [at(i), o + w / 2 + 0.03, y - from - i * (2 * r + gap) - 0.05], i);
+}
+
+// A mooring ring lying on a deck: a plate on four bolts with an eye, a ring of stout bar through it, a patch of yellow paint under it (New Grimsby Quay, P162). turn: which way the ring lies, in radians from more u.
+export function ringPlate(m, f, u, o, y, { turn = 0, long = 0.36, wide = 0.25, r = 0.12, look = gloss(0x7f8a90, 'grey'), paint = YELLOW } = {}) {
+  if (m.level < 1) return; const near = m.level > 2, c = Math.cos(turn), s = Math.sin(turn), g = new Frame(...[0, 2].map((i) => f.at(u, o, 0)[i]), f.t[0] * c + f.n[0] * s, f.t[1] * c + f.n[1] * s), P = (a, b, h) => g.at(a, b, y + h);
+  if (paint) m.flat(g, [[-long * 0.66, -wide * 0.7], [long * 0.5, -wide * 0.95], [long * 0.72, wide * 0.5], [long * 0.1, wide * 0.92], [-long * 0.74, wide * 0.75]].map(([a, b]) => [a, b, y + 0.004]), [0, 0, 1], { ...paint, whole: true });
+  m.box(g, -long / 2, long / 2, -wide / 2, wide / 2, y, y + 0.024, look, { back: true }); if (m.level < 2) return; const k = near ? 16 : 7, e = near ? 7 : 4;
+  for (const a of [-1, 1]) for (const b of [-1, 1]) m.mesh.bar(P(a * (long / 2 - 0.045), b * (wide / 2 - 0.045), 0.02), P(a * (long / 2 - 0.045), b * (wide / 2 - 0.045), 0.06), 0.02, look, near ? 6 : 4);
+  const eye = (i) => { const a = (i / 8) * 3.1416; return P(0, 0.05 * Math.cos(a), 0.02 + 0.075 * Math.sin(a)); }; for (let i = 0; i < 8; i++) m.mesh.bar(eye(i), eye(i + 1), 0.013, look, e);
+  const ring = (i) => { const a = (i / k) * 6.2832, q = r + r * Math.cos(a) - 0.02; return P(q, r * Math.sin(a), 0.072 - 0.19 * q); }; for (let i = 0; i < k; i++) m.mesh.bar(ring(i), ring(i + 1), 0.016, look, e);
+}
+
+// A warning plate on a quay's end, slanting red bars on yellow between two white lines (New Grimsby Quay, P157): from u0 to u1, y0 to y1 on the face at o.
+export function hazardPlate(m, f, { u0, u1, y0, y1, o = 0, bars = 6 }) {
+  if (m.level < 1) return; const Y = gloss(0xe0ab22, 'cream'), R = gloss(0xb02024, 'red'), W = gloss(0xe9e7df), h = y1 - y0, l = u1 - u0, d = o + 0.022; m.box(f, u0, u1, o, d, y0, y1, Y, { under: true }); if (m.level < 2) return;
+  const q = (pts, e, look) => m.flat(f, pts.map(([u, y]) => [Math.max(u0 + 0.01, Math.min(u1 - 0.01, u)), d + e, y]), [0, 1, 0], { ...look, whole: true }); for (let i = 0; i < bars; i++) { const a = u0 + (l * (i + 0.15)) / bars, w = (l / bars) * 0.55, s = h * 0.45; q([[a, y0 + 0.012], [a + w, y0 + 0.012], [a + w + s, y1 - 0.012], [a + s, y1 - 0.012]], 0.002, R); } for (const t of [0.3, 0.66]) q([[u0 + 0.02, y0 + h * t], [u1 - 0.02, y0 + h * t], [u1 - 0.02, y0 + h * (t + 0.13)], [u0 + 0.02, y0 + h * (t + 0.13)]], 0.004, W);
+}
+
+// Where an edge of old concrete has broken away: a dark rough hollow in the deck and the face below it, drawn on both. u: its middle; long: along the edge; deep: in from it; down: on the face.
+export function brokenEdge(m, f, u, o, y, { long = 0.5, deep = 0.18, down = 0.14, look = of('concrete', 0x6c6557), seed = 1 } = {}) {
+  if (m.level < 3) return; const n = 9, r = (i) => 0.6 + 0.55 * chance(seed + i * 5.3), at = (i, d) => { const t = i / (n - 1); return [u + long * (t - 0.5), d * Math.sin(t * Math.PI) ** 0.7 * r(i)]; }, l = { ...look, whole: true };
+  m.flat(f, [[u - long / 2, o + 0.012, y + 0.005], [u + long / 2, o + 0.012, y + 0.005], ...Array.from({ length: n - 2 }, (_, i) => { const [a, d] = at(n - 2 - i, deep); return [a, o - d, y + 0.005]; })], [0, 0, 1], l);
+  m.flat(f, [[u - long / 2, o + 0.016, y + 0.005], ...Array.from({ length: n - 2 }, (_, i) => { const [a, d] = at(i + 1, down); return [a, o + 0.016, y - d]; }), [u + long / 2, o + 0.016, y + 0.005]], [0, 1, 0], { ...l, color: look.color.map((v) => v * 0.7) });
+}
+
+// A crooked crack across a deck along [u, o] places; top: (u, o) => its height. Only close to.
+export function deckCrack(m, f, line, top, { w = 0.014, look = of('concrete', 0x4a463d), seed = 1 } = {}) {
+  if (m.level < 3) return; const pts = []; for (let i = 1; i < line.length; i++) { const [a, p] = line[i - 1], [b, q] = line[i], n = Math.max(1, Math.round(Math.hypot(b - a, q - p) / 0.22)); for (let k = i > 1 ? 1 : 0; k <= n; k++) pts.push([a + ((b - a) * k) / n + 0.05 * (chance(seed + i * 9 + k * 2.3) - 0.5), p + ((q - p) * k) / n + 0.07 * (chance(seed + i * 7 + k * 4.1) - 0.5)]); }
+  for (let i = 1; i < pts.length; i++) { const [a, p] = pts[i - 1], [b, q] = pts[i], l = Math.hypot(b - a, q - p) || 1, k = (w / 2) * (0.5 + chance(seed + i)), x = (-(q - p) / l) * k, y = ((b - a) / l) * k; m.flat(f, [[a - x, p - y], [b - x, q - y], [b + x, q + y], [a + x, p + y]].map(([u, o]) => [u, o, top(u, o) + 0.004]), [0, 0, 1], { ...look, whole: true }); }
 }

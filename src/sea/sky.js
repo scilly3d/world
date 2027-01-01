@@ -86,14 +86,15 @@ export class Sky {
     };
     this.now = { value: new THREE.Vector2() }; // where the clouds have drifted to at this moment; the map's are a little ahead
     this.sunlit = new Light(renderer, { ...u, uDrift: this.now }); u.uLight.value = this.sunlit.texture;
-    this.night = new Night(); this.night.sky = this.uniforms;
+    const seen = { uView: { value: null }, uViewSize: { value: new THREE.Vector2(1, 1) }, uViewOn: { value: 0 } }; // the view's own clouds, which the dome and the stars share
+    this.night = new Night(); this.night.sky = { ...this.uniforms, ...seen };
     this.paint = new Pass(PAINT, { ...u, uFogK: { value: 0 }, uFogTop: { value: 120 }, uDrift: { value: new THREE.Vector2() }, uFrom: { value: new THREE.Vector3(0, 2, -4000) } });
     this.air = new Pass(AIR, u);
     this.clouds = clouds ? new Clouds(renderer, { ...u, uDrift: this.now }, clouds) : null;
     this.shrink = new Pass('in vec2 vUv; out vec4 o; uniform sampler2D uMap; uniform float uLod; void main() { o = textureLod(uMap, vUv, uLod); }', { uMap: { value: null }, uLod: { value: 5 } });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, side: THREE.BackSide, depthWrite: false, depthTest: false,
-      uniforms: { ...env.uniforms, ...this.uniforms, ...this.night.uniforms, uView: { value: null }, uViewSize: { value: new THREE.Vector2(1, 1) }, uViewOn: { value: 0 } },
+      uniforms: { ...env.uniforms, ...this.uniforms, ...this.night.uniforms, ...seen },
       vertexShader: 'out vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 2000.0, 1.0); }', // beyond the near plane however high the eye is (high.js)
       fragmentShader: `precision highp float; in vec3 vD; out vec4 o; uniform vec3 uSunDir, uSunDisc; uniform sampler2D uView; uniform vec2 uViewSize; uniform float uViewOn; ${SKY_GLSL}${NIGHT_GLSL}
         void main() { vec3 d = normalize(vD); vec2 uv = skyUv(d); vec4 a; if (uViewOn > 0.5) a = textureLod(uView, gl_FragCoord.xy / uViewSize, 0.0);

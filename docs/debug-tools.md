@@ -61,6 +61,9 @@ size against the screen, which is at most 3840 wide.
 - Against a low sun the exposure is set for the sky (`Sky.meter`). The finish then opens the land as far as an eye turned to it would be (`lift`, 1.8 times under a January sunset
   with nine tenths of cloud), and the sea and wet sand by the root of that, as photographs of such evenings have them. Foam goes with the land. By day it is 1.
 - The tracer's rough water mirrors a quarter to a third less than the sea's own sum does (worked out for ripples of 0.05 to 0.3: 0.23 against 0.32 seen at 2 degrees over 0.2), so its mirror is raised by 1.35.
+- After dark the lit panes, the lamps and the streaks they lay on the water are a picture of their own (`glow`), added in the finish. The lamps and the nearest of the lit windows, 160 at most, are also
+  real lights for the tracer (`lampsNear`), as strong as the game has them but stopped by walls, which the game's are not: so a lane behind a house is darker than in the game. Lighthouses have
+  no sweeping beam. The stars and planets are seen but give no light. Colours are kept in the dark, as a camera keeps them; the game greys them, as an eye does.
 - Not exact: what the eye cannot see is coloured by its corners; leaves and grass let no light through, so their colour is raised by 1.6;
   spray and smoke are left out; the sea's own colour is the game's, and only its mirror is traced.
 - Every push to main takes the last build's files off the site, so a page left open can no longer fetch this. It then asks the site whether there is a newer build

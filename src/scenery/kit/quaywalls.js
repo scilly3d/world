@@ -4,6 +4,7 @@ import { castStain } from './concrete.js';
 import { gloss, of } from './basics.js';
 import { tyre } from './furniture.js';
 import { chance } from '../kit.js';
+import { GRIT } from '../granite.js';
 
 const GAP = of('concrete', 0x26241f), IRON = gloss(0x24262a, 'black', 150), RUSTY = of('render', 0x6b4a35), YELLOW = of('concrete', 0xd2a636), SEABED = -5.5;
 const blendHex = (a, b, t) => (t ? [16, 8, 0].reduce((s, k) => s * 256 + Math.round(((a >> k) & 255) + (((b >> k) & 255) - ((a >> k) & 255)) * t), 0) : a);
@@ -14,6 +15,9 @@ function* pieces(a, b, low, high) {
   const d = (u) => high(u) - low(u), [p, q] = [d(a), d(b)]; if (p <= 0.01 && q <= 0.01) return;
   const c = p < 0 || q < 0 ? a + ((b - a) * p) / (p - q) : null, [s, e] = c === null ? [a, b] : p < 0 ? [c, b] : [a, c]; if (e - s > 0.01) yield [s, e, low(s), low(e), Math.max(low(s), high(s)), Math.max(low(e), high(e))];
 }
+
+// Where a line of straight parts, bending at `bends`, goes through the level h between a and b.
+const through = (line, a, b, h, bends) => { const us = [a, ...bends.filter((u) => u > a && u < b).sort((p, q) => p - q), b], cut = []; for (let i = 1; i < us.length; i++) { const p = line(us[i - 1]) - h, q = line(us[i]) - h; if (p * q < 0) cut.push(us[i - 1] + ((us[i] - us[i - 1]) * p) / (p - q)); } return cut; };
 
 // The same, cut first wherever the line above bends (`bends`: [u, ...]), since each part runs straight from end to end.
 function* bent(a, b, low, high, bends) { const us = [a, ...bends.filter((u) => u > a + 0.01 && u < b - 0.01).sort((p, q) => p - q), b]; for (let i = 1; i < us.length; i++) yield* pieces(us[i - 1], us[i], low, high); }
@@ -38,7 +42,7 @@ export function blockQuay(m, f, { u0, u1, o = 0, top, joints = [], first, high =
     const a = us[i - 1] + (i > 1 ? g : 0), b = us[i] - (i < us.length - 1 ? g : 0), mid = (a + b) / 2, head = first(mid), luck = (n) => 1 - vary[0] * 0.55 + vary[0] * chance(seed + i * 7.7 + n * 3.1);
     if (beam) { const cuts = notches.filter((n) => n > a && n < b).flatMap((n) => [n - wide / 2, n + wide / 2]), list = [a, ...cuts, b]; for (let k = 0; k < list.length; k += 2) { const [p, q] = [list[k], list[k + 1]]; if (q - p > 0.02) block(p, q, top(p) - beam, top(q) - beam, top(p), top(q), 1.04 * luck(40)); } }
     if (band) for (const q of bent(a, b, (u) => Math.max(base(u), head + g), under, bends)) block(...q, luck(30));
-    for (let y = head, n = 0; y > low; y -= high, n++) for (const q of bent(a, b, (u) => Math.max(base(u), y - high + g), (u) => Math.min(y - g, band ? 99 : under(u), under(u)), bends)) block(...q, luck(n), q[4] - q[2] > high * 0.7);
+    for (let y = head, n = 0; y > low; y -= high, n++) for (const q of bent(a, b, (u) => Math.max(base(u), y - high + g), (u) => Math.min(y - g, under(u)), [...bends, ...through(under, a, b, y - g, bends)])) block(...q, luck(n), q[4] - q[2] > high * 0.7);
   }
   const last = first((u0 + u1) / 2), foot = last - Math.ceil((last - low) / high) * high; if (!m.coat) for (const q of bent(u0, u1, base, (u) => Math.min(foot + high, under(u)), bends)) face(q[0], q[1], q[2], q[3], q[4], q[5], 0.7, o - proud + 0.004);
 }
@@ -178,4 +182,28 @@ export function sagChain(m, f, a, b, { sag = 0.15, look = gloss(0x8f9596, 'grey'
 export function weepSlot(m, f, u, o, { y0, y1, wide = 0.17 }) {
   if (m.level < 2) return; const e = o + 0.012, h = wide / 2, edge = (y, i) => h * (1 + 0.5 * Math.min(1, (y1 - y) * 0.16) + 0.16 * Math.sin(y * 7 + i * 2.1)), ys = Array.from({ length: 9 }, (_, i) => y1 - 0.2 - ((y1 - 0.2 - y0) * i) / 8), look = { ...of('concrete', 0x17180f), whole: true };
   m.flat(f, [[u - edge(ys[0], 0), e, ys[0]], [u + edge(ys[0], 1), e, ys[0]], [u + 0.01, e, y1]], [0, 1, 0], look); for (let i = 1; i < 9; i++) { const [p, q] = [ys[i - 1], ys[i]]; m.flat(f, [[u - edge(q, 0), e, q], [u + edge(q, 1), e, q], [u + edge(p, 1), e, p], [u - edge(p, 0), e, p]], [0, 1, 0], look); }
+}
+
+// An iron to make a boat fast to: a plate bolted down near the brink with a thick bar lying across it on two lugs (Old Grimsby Quay, P1356). u, o: its middle; y: the deck; turn: of the bar, in radians from the wall's line.
+export function barCleat(m, f, u, o, y, { long = 0.5, wide = 0.24, r = 0.028, turn = 0, look = OLD_RUST } = {}) {
+  if (m.level < 2) return; const [x, , z] = f.at(u, o, 0), c = Math.cos(turn), s = Math.sin(turn), g = new Frame(x, z, f.t[0] * c + f.n[0] * s, f.t[1] * c + f.n[1] * s), n = m.level > 2 ? 10 : 4, l = { ...look, whole: true }, box = (a, b, p, q, lo, hi) => m.box(g, a, b, p, q, lo, hi, l, { back: true });
+  box(-long / 2, long / 2, -wide / 2, wide / 2, y - 0.01, y + 0.018); for (const d of [-1, 1]) box(d * long * 0.25 - 0.014, d * long * 0.25 + 0.014, -0.045, 0.045, y + 0.018, y + 0.085); m.mesh.bar(g.at(-long * 0.36, 0, y + 0.085), g.at(long * 0.36, 0, y + 0.085), r, l, n);
+  if (m.level > 2) for (const a of [-1, 1]) for (const b of [-1, 1]) { m.mesh.bar(g.at(a * long * 0.43, b * wide * 0.34, y + 0.018), g.at(a * long * 0.43, b * wide * 0.34, y + 0.04), 0.021, l, 6); m.mesh.bar(g.at(a * long * 0.43, b * wide * 0.34, y + 0.04), g.at(a * long * 0.43, b * wide * 0.34, y + 0.058), 0.011, l, 6); }
+}
+
+// A low way of great slabs cast one after another on the rocks, each a little out of step with the next, its edges broken and worn round (Ruin Beach, P1318). line: [x, z, height, how far down its sides go] in the world, which it goes round in a smooth curve;
+// wide: s => half its width, s metres along; slabs: [least, most] of their length; level: s => 0 to 1, how far a slab lies level there, so that the way goes down in steps, and is not aslant; tones; patchy: what is stained. Returns the way: at(s) gives [x, z, height, down, along x, along z], and its length.
+export function slabWay(m, line, { wide = () => 0.7, slabs = [1.6, 3.4], level = () => 0, tones = [0xb3a184, 0xab9a80, 0xbba88a, 0xa39379], stain = {}, seed = 1 }) {
+  const bend = (a, b, c, d, t) => a.map((_, k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3)), P = [[...line[0], 0]], R = (n) => chance(seed * 3.1 + n * 1.37);
+  for (let i = 1; i < line.length; i++) for (let j = 1; j <= 8; j++) { const p = bend(line[Math.max(0, i - 2)], line[i - 1], line[i], line[Math.min(line.length - 1, i + 1)], j / 8), q = P.at(-1); P.push([...p, q[4] + Math.hypot(p[0] - q[0], p[1] - q[1])]); }
+  const long = P.at(-1)[4], at = (s) => { let i = P.findIndex((p) => p[4] >= s); if (i < 1) i = i < 0 ? P.length - 1 : 1; const a = P[i - 1], b = P[i], L = b[4] - a[4] || 1, t = (s - a[4]) / L; return [...[0, 1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * t), (b[0] - a[0]) / L, (b[1] - a[1]) / L]; }, near = m.level > 2, cell = near ? 0.28 : m.level > 1 ? 0.8 : 99, k = m.level < 1 ? 5 : 1;
+  for (let s = 0, n = 0; s < long - 0.05; n++) {
+    let e = s + k * (slabs[0] + (slabs[1] - slabs[0]) * R(n)); if (long - e < slabs[0] * 0.6) e = long; const mid = at((s + e) / 2)[2], drop = 0.03 * (R(n + 0.3) - 0.5), skew = near ? 0.16 * (R(n + 0.6) - 0.5) : 0, M = Math.max(1, Math.round((e - s) / cell)), look = { ...of('concrete', tones[Math.floor(R(n + 0.8) * tones.length)]), door: GRIT }, skin = { ...look, whole: true, color: m.level > 1 ? castStain(look, { ...stain, seed: seed + n }) : look.color }, side = shade(look, 0.8), under = { ...side, whole: true, color: m.level > 1 ? castStain(side, { ...stain, seed: seed + n + 0.5 }) : side.color };
+    const W = near ? 5 : m.level > 1 ? 2 : 1, rough = (i, j, g) => (near ? 2 * (R(n * 13.7 + i * 1.9 + j * 5.3 + g) - 0.5) : 0), ring = (i) => { const o = s + ((e - s) * i) / M, p = at(o), h = p[2] + (mid - p[2]) * level((s + e) / 2) + drop, w = wide(o), low = p[2] - p[3], end = near && (i === 0 || i === M) ? 0.05 : 0, out = [];
+      const put = (v, y, q = 0) => { const u = q + skew * (v / w) * (i === 0 || i === M ? 1 : 0) + (i === 0 ? 0.008 : i === M ? -0.008 : 0); out.push([p[0] - p[5] * v + p[4] * u, y, p[1] + p[4] * v + p[5] * u]); }, edge = (g) => w * (1 - end) + 0.028 * rough(i, g, 1) + 0.03 * rough(Math.floor(i / 3), g, 2);
+      const a = edge(0), b = edge(9); put(-a - 0.05, low); if (near) put(-a - 0.01, h - 0.16 + 0.03 * rough(i, 0, 3)); put(-a, h - (near ? 0.05 : 0) - end * 0.5); for (let j = near ? 0 : 1; j <= (near ? W : W - 1); j++) { const t = near ? j / W : j / W; put(-a + 0.06 * (near ? 1 : 0) + (a + b - (near ? 0.12 : 0)) * t, h + 0.014 * rough(i, j, 4) - end * 0.25); } put(b, h - (near ? 0.05 : 0) - end * 0.5); if (near) put(b + 0.01, h - 0.16 + 0.03 * rough(i, 9, 3)); put(b + 0.05, low); return out; };
+    let was = ring(0); const first = was, skirt = near ? 2 : 1; for (let i = 1; i <= M; i++) { const now = ring(i); for (let j = 1; j < now.length; j++) m.mesh.poly([was[j - 1], was[j], now[j], now[j - 1]], j <= skirt || j >= now.length - skirt ? under : skin); was = now; }
+    for (const [face, back] of [[first, false], [was, true]]) { const c = face.slice(1, -1), foot = (p) => [p[0], s === 0 || e === long ? face[0][1] : p[1] - 0.45, p[2]]; for (let j = 1; j < c.length; j++) { const q = [foot(c[j - 1]), foot(c[j]), c[j], c[j - 1]]; m.mesh.poly(back ? q.reverse() : q, under); } } s = e;
+  }
+  return { at, long };
 }

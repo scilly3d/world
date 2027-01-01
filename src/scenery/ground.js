@@ -189,7 +189,7 @@ export async function groundMaterial(env, stones = false, scans = null) {
             // Weed the tides left: a thick line low down and thinner, broken ones above, each wandering a little up and down the beach.
             // Measured along the beach and not up it, or on flat sand the lines would curl about.
             float rise = max(0.02, sqrt(max(0.0, 1.0 - lie.y * lie.y))), high = vWorld.y; ${stones ? '' : 'if (vUnder.y > 0.5 && vUnder.z > 0.0 && vUnder.z < 1.0) { rise = max(0.02, vUnder.w * 0.25); high = 0.5 + 2.55 * vUnder.z; }'}
-            float full = wrackFull(mid, broad), off = wrackOff(high, rise, close, mid), lines = wrack(off, rise, full, close, mid);
+            float full = wrackFull(mid, broad, xz), off = wrackOff(high, rise, close, mid), lines = wrack(off, rise, full, close, mid);
             lines = max(lines, (0.24 + 0.22 * full) * smoothstep(0.35, 0.9, high) * (1.0 - smoothstep(1.3, 2.3, high)) * smoothstep(0.3, 0.6, close.b * 0.5 + mid.g * 0.5)); // and scraps all over the sand below
             // Close to, the weed lies in shreds with sand between.
             float near = 1.0 - smoothstep(25.0, 90.0, far), shred = texture2D(uNoise, mat2(0.81, 0.59, -0.42, 0.57) * xz).b * 0.34 + texture2D(uNoise, mat2(-0.77, 1.9, 1.3, 0.53) * xz + 0.3).g * 0.33 + texture2D(uNoise, mat2(3.1, 2.2, -1.5, 2.6) * xz + 0.7).r * 0.33;
@@ -212,11 +212,12 @@ export async function groundMaterial(env, stones = false, scans = null) {
             float tuft = smoothstep(0.3, 0.6, close.b); d = mix(vec3(0.36, 0.31, 0.23) * (0.9 + 0.15 * close.a), mix(d * 1.1, vec3(0.074, 0.082, 0.02), 0.9) * (0.55 + 0.8 * close.b), max(tuft, 0.62 + 0.38 * mid.r)); dune = 1.0 - max(tuft, 0.62 + 0.38 * mid.r); bump = close.b * 0.5; }
           else if (kind == 9.0) d *= 0.92 + 0.16 * close.a;
           else if (kind == 8.0) d *= 0.6 + 0.5 * close.b;
+          else if (kind == 17.0) { d = seaTurf(broad, mid, close); bump = close.b * 0.28; }
           else if (kind == 16.0) { d = worn(broad, mid, close); bump = close.b * 0.25; }
           else if (kind == 6.0) { d = lawn(d, xz, broad, mid, close, far); bump = close.b * 0.1; float drift = daisies(broad, mid, close) * (1.0 - 0.85 * uSeason2.y); // daisies: white dots two to the hand close to, a pale bloom from farther off
             if (drift > 0.0) { vec2 q = xz * 13.0, w = floor(q), at_ = fract(sin(vec2(dot(w, vec2(127.1, 311.7)), dot(w, vec2(269.5, 183.3)))) * 43758.5453); float dot_ = 1.0 - smoothstep(0.08, 0.13, length(fract(q) - 0.2 - 0.6 * at_)), some = step(1.0 - 0.6 * drift, fract(at_.x * 57.0 + at_.y * 31.0)); d = mix(d, vec3(0.62, 0.62, 0.58), mix(dot_ * some, 0.016 * drift, smoothstep(9.0, 26.0, far))); } }
           else { d *= 0.82 + 0.36 * close.b * (0.6 + 0.8 * close.a); bump = close.b * 0.1; }
-          if (uSeason2.y > 0.0 && ((kind > 4.5 && kind < 7.5) || kind == 10.0 || kind == 11.0 || kind == 16.0)) d = lushly(d);
+          if (uSeason2.y > 0.0 && ((kind > 4.5 && kind < 7.5) || kind == 10.0 || kind == 11.0 || kind > 15.5)) d = lushly(d);
           d = greened(d, kind);
           if (salt > 0.0 && kind != 13.0) d = mix(d, vec3(0.47, 0.21, 0.33) * (0.45 + 0.9 * close.a), salt * mix(0.4, 1.0, smoothstep(10.0, 40.0, far)) * thriftAt(broad, mid, close) * (kind == 4.0 ? 0.25 : 0.42) * (1.0 - smoothstep(20.0, 30.0, y)));
           if (bulbs > 0.0) { // rows of narcissi: bare earth between banks of leaves, and the flowers over them

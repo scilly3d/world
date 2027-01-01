@@ -4,6 +4,7 @@ import gardens from './gardens.gen.js';
 import { clippedHedge, plant } from '../garden.js';
 import { PAINTS, block, chance, glazing, gutter, ridge } from '../kit.js';
 import { house } from '../kit-house.js';
+import { FINE } from '../granite.js';
 import { LAYER } from '../textures.js';
 import { Frame, LOOK, lin } from '../parts.js';
 import { built as by, gloss, mix, paint } from '../kit/basics.js';
@@ -15,7 +16,7 @@ import { forkedPalm, palmMops } from '../kit/planting.js';
 // over a low stone wall, whose roof runs on down over a side door; a brick porch glazed on its south side. The west side, and the porch's front close to, are judged; of the north side P355 shows one small window and a pipe, and P1629 the blue boards of the lower part there.
 // s runs north along the house from the garden room's south-west corner, e to the east, so that s and e are a Frame's u and o.
 const S = new Frame(-1914.3, -5205.3, 0.1935, -0.9811);
-const WHITE = paint(0xe9e7e0, LAYER.limewash), SLATE = paint(0x66646a, LAYER.slate), CLAY = paint(0xa9583c, LAYER.concrete), RUBBLE = paint(0x9c8d76, LAYER.dry), SMOOTH = paint(0xe9e7e0), BRICK = paint(0xc08a70, LAYER.coursed), STACK = paint(0x94604c, LAYER.coursed);
+const WHITE = paint(0xe9e7e0, LAYER.limewash), SLATE = paint(0x66646a, LAYER.slate), CLAY = paint(0xa9583c, LAYER.concrete), RUBBLE = paint(0x9c8d76, LAYER.dry), SMOOTH = paint(0xe9e7e0), BRICK = { ...paint(0xc08a70, LAYER.coursed), door: FINE }, STACK = { ...paint(0x94604c, LAYER.coursed), door: FINE };
 const SKY = gloss(0x86a6c6), SLATY = gloss(0x7089a0), PIPE = gloss(0xe3e4e2), FLAGS = paint(0x9c9288, LAYER.concrete), STONE = paint(0x9b9083, LAYER.concrete), GRANITE = [0xa39c90, 0x968d7e, 0xaba294, 0x8d8474].map((c) => paint(c, LAYER.concrete)), BROWN = [0x8f7d62, 0x9c8a6d, 0x83735c].map((c) => paint(c, LAYER.concrete));
 function chafford(m) {
   const fine = m.level > 1, A = 4.57, B = 14.97, F = 0.69, apex = 19.65, base = 13.15, pair = { split: [0.5], grid: [2, 3] }, y = (h) => h - base;

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mirror } from './close.js';
 import { SQUARE, UNIT } from './fieldwalls.js';
+import { GRAINED, TILE, grain } from './granite.js';
 import { LOOKS, PLACE, SHAPE, box } from './stones.js';
 
 const LEVELS = [[4, 3], [2, 2], [1, 1], [1, 0]]; // as in stones.js
@@ -20,6 +21,11 @@ const shape = sized(SHAPE, 'look.xzy * ', '0.0322'), place = sized(PLACE, 'look.
 
 // Old dry walls: coarse grey granite, its white crystals standing out, under pale grey-green lichen in crusts and freckles, a little gold, moss low down and on
 // their tops, and dark between the stones (P952, P745, P820, P834).
+const ROUGH = /* glsl */ `${GRAINED}
+vec4 gritty(vec3 p, vec3 w, out vec3 turned) { // the grain from three sides, and how it turns the face
+  vec4 x = texture(uGrain, p.zy), y = texture(uGrain, p.xz), z = texture(uGrain, p.xy);
+  turned = (vec3(0.0, x.ab - 0.5) * w.x + vec3(y.b - 0.5, 0.0, y.a - 0.5) * w.y + vec3(z.ba - 0.5, 0.0) * w.z) * 2.0; return x * w.x + y * w.y + z * w.z;
+}`;
 const COLOUR = /* glsl */ `
   float far = length(vWorld - cameraPosition), id = floor(vBlock.x + 0.5), over = vBlock.z; vec3 own = vOwn + id * vec3(1.37, 2.11, 0.73) + floor(vWorld.x * 0.07) * 0.31, ownN = normalize(vOwnN); gBump = vec3(0.0); gRough = 0.92;
   float mid = texture2D(uNoise, vWorld.xz * 0.043 + 0.3).b, wide = noise3(own * 3.1), fine = noise3(own * 8.3 + 5.0), small = noise3(own * 23.0 + 9.0), pixel = length(fwidth(own));
@@ -33,9 +39,11 @@ const COLOUR = /* glsl */ `
   float freckle = smoothstep(0.64, 0.74, small * 0.7 + fine * 0.3 + 0.3 * coarse); c = mix(c, vec3(0.37, 0.375, 0.325), freckle * 0.5);
   float gold = smoothstep(0.70, 0.78, 0.3 * coarse + noise3(own * 6.1 + 31.0) * 0.7 + small * 0.25 + 0.08 * up); c = mix(c, vec3(0.245, 0.215, 0.065), gold * 0.5);
   float moss = smoothstep(0.56, 0.68, 0.3 * coarse + fine * 0.5 + mid * 0.28 + 0.16 * up + 0.14 * (1.0 - smoothstep(0.0, 0.45, over))); c = mix(c, vec3(0.072, 0.086, 0.028) * (0.6 + 0.9 * small), moss * 0.6);
+  vec3 side = ownN * ownN; side *= side; side /= side.x + side.y + side.z; vec3 small_, broad_; vec4 grit = gritty(own / ${TILE}, side, small_), lump = gritty(own.yzx * 0.23 / ${TILE} + 0.37, side.yzx, broad_); // rough all over (granite.js)
+  c *= grained(vec4(grit.r, mix(0.5, grit.g, 0.6), grit.ba), lump.r, 1.0);
   // Towards the middle of the wall, and under a stone's own brow, little of the sky is seen.
   float out_ = smoothstep(0.05, 0.70, abs(vBlock.y)), open = max(out_, smoothstep(0.35, 0.9, up) * smoothstep(0.3, 0.8, over)) * mix(0.45, 1.0, smoothstep(-0.75, 0.25, up)); c *= mix(0.12, 1.0, open) * mix(0.55, 1.0, smoothstep(-0.05, 0.45, over));
-  gBump = turned * 1.2 * close + (vec3(noise3(own * 61.0), noise3(own * 61.0 + 17.0), noise3(own * 61.0 + 43.0)) - 0.5) * 0.8 * show; gRough = mix(0.92, 0.75 + 0.25 * worn, close);
+  gBump = turned * 0.9 * close + small_ * 1.7 + broad_.zxy * 1.0; gRough = mix(0.92, 0.75 + 0.25 * worn, close);
   diffuseColor.rgb = c;`;
 
 const GROW = `vec3 heart = vec3(at.x, at.z, at.y) * 0.01 - way * vec3(0.0, tall, 0.0);
@@ -44,11 +52,11 @@ const GROW = `vec3 heart = vec3(at.x, at.z, at.y) * 0.01 - way * vec3(0.0, tall,
 function material(env, { noise, pictures, on }) {
   const m = mirror(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), env), before = m.onBeforeCompile;
   m.onBeforeCompile = (s) => {
-    before(s); Object.assign(s.uniforms, { uNoise: { value: noise }, uTime: env.uniforms.uTime, uSkyHorizon: env.uniforms.uSkyHorizon, uTide: env.uniforms.uTide, uSurge: env.uniforms.uSurge, uSurgeAt: env.uniforms.uSurgeAt, uScanColour: pictures.uScanColour, uScanShape: pictures.uScanShape, uScans: on, uWalls: env.uniforms.uWalls });
+    before(s); Object.assign(s.uniforms, { uNoise: { value: noise }, uGrain: { value: grain() }, uTime: env.uniforms.uTime, uSkyHorizon: env.uniforms.uSkyHorizon, uTide: env.uniforms.uTide, uSurge: env.uniforms.uSurge, uSurgeAt: env.uniforms.uSurgeAt, uScanColour: pictures.uScanColour, uScanShape: pictures.uScanShape, uScans: on, uWalls: env.uniforms.uWalls });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${shape}\nuniform float uWalls;`)
       .replace('#include <beginnormal_vertex>', `${place}${GROW} vec3 objectNormal = way * ownN;`)
       .replace('#include <begin_vertex>', `vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vOwn = own; vOwnN = ownN; vBlock = vec4(lie.w, own.z / (look.y * ${UNIT}), at.w * 0.01 + transformed.y - heart.y, look.w / 255.0); vAlong = way[0]; vUp = way[1];`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${LOOKS}`).replace('#include <color_fragment>', COLOUR)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${LOOKS}${ROUGH}`).replace('#include <color_fragment>', COLOUR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.2, 1.0);')
       .replace('#include <normal_fragment_maps>', `{ vec3 n = normalize(vOwnN), g = gBump - n * dot(gBump, n); normal = normalize(normal + (viewMatrix * vec4(mat3(vAlong, vUp, cross(vAlong, vUp)) * g, 0.0)).xyz); }`)
       .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * vec3(1.0, 0.9, 0.76) * dot(uSkyHorizon, vec3(0.333)) * 0.3; // as in ground.js

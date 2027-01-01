@@ -85,12 +85,12 @@ export class Craft {
     const far = group.position.distanceTo(eye), finer = this.detail?.finer ?? 1, want = finer >= FINE && far < REACH * finer; if (want && !this.levels.full) this.levels.full = this.made('');
     const full = want && this.levels.full?.ready; this.levels.lite.body.visible = !full; if (this.levels.full) this.levels.full.body.visible = full;
     // engines take some seconds to run up and down; a helicopter's rotor keeps near one speed from start to stop
-    const to = pose.effort > 0.01 ? Math.min(1, 0.55 + pose.effort) : 0; this.spin += Math.max(-dt * 0.09, Math.min(dt * 0.14, to - this.spin)); if (this.fresh) { this.spin = to; this.fresh = false; }
+    const to = pose.effort > 0.01 ? Math.min(1, 0.55 + pose.effort) : 0; this.spin += Math.max(-dt * 0.09, Math.min(dt * 0.14, to - this.spin)); const fresh = this.fresh; if (fresh) { this.spin = to; this.fresh = false; }
     for (const t of this.turners) {
       const rate = this.spin * (t.flat || t.side ? t.rate : t.idle + (t.rate - t.idle) * pose.effort), fast = t.flat ? this.spin : rate > 6 ? 1 : 0; t.turn = ((t.turn ?? 0.4) + rate * dt) % 1; t.fast.value = fast; t.d.visible = rate > 2.5; t.d.material.uniforms.uHow.value = t.flat ? 0.55 * this.spin : Math.min(1, rate / 12);
       for (const p of t.parts) { p.rotation.z = t.turn * Math.PI * 2 * t.way; p.visible = (p.userData.level === '') === !!full; }
     }
-    if (K.gear) { const down = pose.air < 0.5 || pose.y < 60 || (pose.v < 50 && pose.pitch > -0.05); this.wheels += Math.max(-dt / 6, Math.min(dt / 6, (down ? 1 : 0) - this.wheels)); for (const l of Object.values(this.levels)) if (l) { l.gear.visible = this.wheels > 0.02; l.gear.position.y = (1 - this.wheels) * 0.75; } } // they fold up into her; the way they swing is not modelled
+    if (K.gear) { const down = pose.air < 0.5 || pose.y < 60 || (pose.v < 50 && pose.pitch > -0.05); this.wheels = fresh ? +down : this.wheels + Math.max(-dt / 6, Math.min(dt / 6, +down - this.wheels)); for (const l of Object.values(this.levels)) if (l) { l.gear.visible = this.wheels > 0.02; l.gear.position.y = (1 - this.wheels) * 0.75; } } // they fold up into her; the way they swing is not modelled
     const live = this.spin > 0.05, size = 1 + Math.min(6, far / 260); for (const s of this.lights) { const { when, size: z } = s.userData, on = when === 'on' ? 0.9 : when === 'beat' ? ((time * 0.85) % 1 < 0.12 ? 1 : 0) : pose.air > 0.02 && pose.y < 420 && pose.v > 3 ? 1 : 0; s.visible = live && on > 0; s.scale.setScalar(z * size * (0.45 + 0.55 * night)); s.material.opacity = on * (when === 'on' ? 0.25 + 0.75 * night : 0.6 + 0.4 * night); }
   }
   settle() { return Promise.allSettled(Object.values(this.levels).filter(Boolean).map((l) => l.loading)); } // for a tool that wants her whole

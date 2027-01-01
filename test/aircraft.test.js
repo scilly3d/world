@@ -53,3 +53,16 @@ for (const wind of WINDS) test(`with the wind from ${wind.from} they keep to the
 test('each flight is down by its time and off at its time', () => {
   for (const f of planDay(DAY, WINDS[0]).flights) { assert.equal(f.at(f.begins - 1), null); assert.equal(f.at(f.ends + 1), null); assert.ok(f.at(f.lands + 60).v === 0); assert.ok(f.at(f.leaves + 30).v > 0 || f.at(f.leaves + 30).h !== f.parked.h); assert.ok(f.ends - f.begins < 7 * 3600); }
 });
+
+test('going from one flight to the other brings the other aircraft, not the first one under its name', async (t) => {
+  const { createAircraft } = await import('../src/air/index.js'), { Vector3 } = await import('three');
+  const pen = new Proxy({}, { get: () => () => ({ width: 1 }), set: () => true }), doc = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => pen }) }; globalThis.Path2D ??= class {}; t.after(() => { globalThis.document = doc; }); // her registration is painted on a canvas
+  t.mock.method(console, 'error', () => {}); // no models are fetched here
+  const ctx = { year: 2026, camera: { position: new Vector3(0, 9000, 0) }, env: { uniforms: { uNight: { value: 0 } } } }, sea = { conditions: { date: '2026-07-01', time: '03:00', wind: { speed: 5, from: 225 } } };
+  const air = createAircraft(ctx, sea); let now = 0; const flying = () => { air.update(0.03, now += 0.03); return air.group.children.filter((g) => g.visible).map((g) => g.name).sort().join(); };
+  for (const kind of ['helicopter', 'twinotter', 'helicopter', 'helicopter', 'twinotter']) { air.show(null); air.show(kind); assert.equal(flying(), [kind, 'islander'].sort().join()); } // the page ends one scene and opens the next with no frame between
+  air.show(null); assert.equal(flying(), 'islander');
+  for (const [date, time] of [['2026-07-01', '12:00'], ['2026-07-02', '12:20'], ['2026-07-04', '09:00'], ['2026-02-03', '14:00']]) { // and another day's list has other aircraft in the same places
+    sea.conditions = { ...sea.conditions, date, time }; const seen = flying(), want = ['islander', ...air.plan.flights.filter((f) => f.at(air.clock)).map((f) => f.kind)].sort().join(); assert.equal(seen, want, `${date} ${time}`);
+  }
+});

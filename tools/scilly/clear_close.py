@@ -14,7 +14,7 @@ from scipy.interpolate import LinearNDInterpolator
 
 HERE = os.path.dirname(os.path.abspath(__file__)); DTM, OUT, WHICH = sys.argv[1], sys.argv[2], int(sys.argv[3]); N = 258
 exec(re.search(r'def pack\(.*?\n\n\n', open(f'{HERE}/build_close.py').read(), re.S)[0])
-ring = json.loads(open(f'{HERE}/../../src/scilly/shores.js').read().split('default ')[1].strip().rstrip(';'))[WHICH]; down = ring.get('down', []); stones, walls, carn, ring = ring['stones'], ring.get('walls', []), ring.get('carn'), ring['clear']
+ring = json.loads(open(f'{HERE}/../../src/scilly/shores.js').read().split('default ')[1].strip().rstrip(';'))[WHICH]; down = ring.get('down', []); stones, walls, carn, level, ring = ring['stones'], ring.get('walls', []), ring.get('carn'), ring.get('level', []), ring['clear']
 burn = lambda x0, z0, w, h: rasterize([({'type': 'Polygon', 'coordinates': [[(x - x0, z - z0) for x, z in ring + ring[:1]]]}, 1)], (h, w), dtype='u1') > 0
 m, step = json.load(open(f'{OUT}/scilly/map.json')), json.load(open(f'{OUT}/scilly/close.json'))['step']
 for i, j in json.load(open(f'{OUT}/scilly/close.json'))['patches']:
@@ -26,8 +26,9 @@ for i, j in json.load(open(f'{OUT}/scilly/close.json'))['patches']:
     stony = np.unpackbits(b[2 * n:])[:n].reshape(N, N) > 0; assert pack(q, stony) and np.array_equal(np.frombuffer(gzip.decompress(pack(q, stony)), 'u1'), b)
     ground = np.round((rasterio.open(DTM).read(1, window=Window(x0 + 10000, z0 + 10000, N, N)).astype('f4') / 100 - 0.29) / step).astype('i4')
     zz, xx = np.mgrid[:N, :N] + 0.5; hump = np.zeros((N, N), bool)
-    if walls: # only entries made since this was; the older ones were levelled without it
-        for x, z, a, *_ in stones: hump |= np.hypot(xx + x0 - x, zz + z0 - z) < a + 1.2
+    for x, z, a in level: hump |= np.hypot(xx + x0 - x, zz + z0 - z) < a
+    if walls or level: # only entries made since this was; the older ones were levelled without it
+        for x, z, a, *_ in stones if walls else []: hump |= np.hypot(xx + x0 - x, zz + z0 - z) < a + 1.2
         for line, _, size in walls:
             for (ax, az), (bx, bz) in zip(line, line[1:]):
                 t = np.clip(((xx + x0 - ax) * (bx - ax) + (zz + z0 - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); hump |= np.hypot(xx + x0 - ax - t * (bx - ax), zz + z0 - az - t * (bz - az)) < 1.6 + size

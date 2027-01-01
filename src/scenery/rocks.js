@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 
 const WIDE = 4, WIDE_FROM = 1600; // farther off than this, past any the survey's own blocks take the place of (scilly/close.js, FAREST), so many blocks by so many are drawn as one
+const ONE_FROM = 450; // and than this, the four kinds of one block
 const CELL = 256, FAR = 3200; // m: size of the blocks they are drawn in, and where the last of them stop
 const rand = (n) => { const s = Math.sin(n * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -45,13 +46,14 @@ export async function createRocks(file, material) {
     for (const l of levels) { l.instanceMatrix = levels[0].instanceMatrix; l.instanceColor = levels[0].instanceColor; l.boundingSphere = levels[0].boundingSphere; group.add(l); }
     blocks.push({ square: name.split(' ')[0], levels, size, at: levels[0].boundingSphere });
   }
-  const wide = new Map(); for (const b of blocks) { const k = b.square.split('_').map((v) => Math.floor(v / WIDE)).join(); if (!wide.has(k)) wide.set(k, []); wide.get(k).push(b); }
-  const groups = [...wide.values()].map((parts) => {
-    // all four kinds as one, as at this distance each is a few pixels; the biggest first, as in the blocks
+  // Some blocks as one, all four kinds in the same shape, as at this distance each is a few pixels; the biggest first, as in the blocks.
+  const join = (parts) => {
     const list = parts.flatMap((b) => b.size.map((size, k) => [size, b.levels[0], k])).sort((a, b) => b[0] - a[0]), all = new THREE.InstancedMesh(kinds[0][2], material, list.length);
     list.forEach(([, from, k], i) => { from.getMatrixAt(k, M); all.setMatrixAt(i, M); from.getColorAt(k, C); all.setColorAt(i, C); });
     all.computeBoundingSphere(); all.visible = false; group.add(all); return { parts, all, size: list.map((l) => l[0]), at: all.boundingSphere };
-  });
+  };
+  const sorted = (list, key) => { const m = new Map(); for (const b of list) { const k = key(b); if (!m.has(k)) m.set(k, []); m.get(k).push(b); } return [...m.values()]; };
+  const groups = sorted(blocks, (b) => b.square.split('_').map((v) => Math.floor(v / WIDE)).join()).map((parts) => ({ ...join(parts), squares: sorted(parts, (b) => b.square).map(join) }));
   const big = (size, least) => { let n = size.length; if (least > size[n - 1]) { let lo = 0; while (lo < n) { const m = (lo + n) >> 1; if (size[m] >= least) lo = m + 1; else n = m; } } return n; }; // how many are worth drawing
   let looked = null, turn; // where from, and at which turn of the stones, what to show was last settled
   return {
@@ -64,11 +66,13 @@ export async function createRocks(file, material) {
       const on = [];
       for (const g of groups) {
         const off = Math.max(0, g.at.center.distanceTo(camera.position) - g.at.radius), whole = off > WIDE_FROM; g.all.visible = false;
-        if (whole) { for (const b of g.parts) for (const l of b.levels) l.visible = false; const n = off > FAR ? 0 : big(g.size, off / 600); if (n) { g.all.visible = true; g.all.count = n; on.push(g.all); } continue; }
-        for (const b of g.parts) {
-        const gap = Math.max(0, b.at.center.distanceTo(camera.position) - b.at.radius), want = gap > FAR ? -1 : gap < 20 ? 0 : gap < 250 ? 1 : 2, least = gap / 600;
-        const n = big(b.size, least);
-        b.levels.forEach((l, i) => { l.visible = i === want && n > 0 && !stones?.shows(b.square); if (l.visible) { l.count = n; on.push(l); } });
+        if (whole) { for (const q of g.squares) { q.all.visible = false; for (const b of q.parts) for (const l of b.levels) l.visible = false; } const n = off > FAR ? 0 : big(g.size, off / 600); if (n) { g.all.visible = true; g.all.count = n; on.push(g.all); } continue; }
+        for (const q of g.squares) {
+          const away = Math.max(0, q.at.center.distanceTo(camera.position) - q.at.radius), one = away > ONE_FROM, stood = !!stones?.shows(q.parts[0].square), many = one && !stood && away <= FAR ? big(q.size, away / 600) : 0; q.all.visible = many > 0; if (many) { q.all.count = many; on.push(q.all); }
+          for (const b of q.parts) {
+            const gap = Math.max(0, b.at.center.distanceTo(camera.position) - b.at.radius), want = one || stood ? -1 : gap < 20 ? 0 : gap < 250 ? 1 : 2, n = want < 0 ? 0 : big(b.size, gap / 600);
+            b.levels.forEach((l, i) => { l.visible = i === want && n > 0; if (l.visible) { l.count = n; on.push(l); } });
+          }
         }
       }
       group.children = on; // three.js goes through a group's list several times a frame, and nearly all of these are away

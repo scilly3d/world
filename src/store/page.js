@@ -11,7 +11,7 @@
   const QUIET = 8000, STALLED = 30000, GIVE_UP = 180000, TRIES = 12; // ms with nothing arriving until the page says so, until all is asked for again, and until it gives up; and how often one file is asked for that brings nothing
   const net = window.fetch.bind(window), sw = navigator.serviceWorker, now = () => performance.now(), wait = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
   const had = {}; // what has come, by address, in bytes as sent: { got, of, kept: it was on the device }
-  const live = new Set(), queue = [], coming = new Map(), flow = []; let running = 0, last = now(), any = false, lost = null;
+  const live = new Set(), queue = [], coming = new Map(), flow = []; let running = 0, small = 0, last = now(), any = false, lost = null;
   const store = () => caches.open(STORE);
   const typed = (body, type, weighs) => new Response(body, { headers: { 'content-type': type ?? 'application/octet-stream', 'x-weighs': weighs } });
   const hashOf = async (bytes) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -49,7 +49,7 @@
   }
   setInterval(() => { const t = now(); if (live.size && t - last > STALLED) for (const it of live) if (t - it.at > STALLED) it.stop.abort(); }, 2000);
 
-  const next = () => { while (queue.length && running < (speed() > FAST ? MANY : FEW)) { if (!running) last = now(); running++; queue.shift()(); } };
+  const next = () => { while (queue.length && running < (small || speed() > FAST ? MANY : FEW)) { if (!running) last = now(); running++; queue.shift()(); } };
   const inTurn = (job) => new Promise((ok, no) => { queue.push(() => job().then(ok, no).finally(() => { running--; next(); })); next(); });
 
   const lists = { [HOME]: Promise.resolve(JSON.parse(document.getElementById('files').textContent)) };
@@ -71,7 +71,8 @@
     }
     const long = (list) => list.reduce((n, p) => n + p[1], 0), fresh = [...new Map(pieces.filter(([n]) => !have.has(n))).entries()]; if (long(fresh) > long(pieces) / 2) return null;
     const rest = had[key] = { got: 0, of: weighs, kept: true }, sources = {}, got = {}; let sent = 0;
-    await Promise.all(fresh.map(async ([n]) => { const it = await inTurn(() => download(`${HOME}pieces/${n}.txt?v=${n}`)); if (!it.bytes) throw new Error(`no piece ${n}`); got[n] = it.bytes; sent += it.weighs; }));
+    small++; // some 10 kB each, so what they wait for is the answer, not the line: many at a time
+    await Promise.all(fresh.map(async ([n]) => { const it = await inTurn(() => download(`${HOME}pieces/${n}.txt?v=${n}`)); if (!it.bytes) throw new Error(`no piece ${n}`); got[n] = it.bytes; sent += it.weighs; })).finally(() => { small--; });
     const bytes = new Uint8Array(long(pieces)); let at = 0;
     for (const [n, size] of pieces) {
       let b = got[n]; if (!b) { const { from, start } = have.get(n); b = (sources[from] ??= new Uint8Array(await (await s.match(from)).arrayBuffer())).subarray(start, start + size); }
@@ -108,10 +109,17 @@
     return signal ? Promise.race([given, new Promise((_, no) => { const stop = () => no(signal.reason); if (signal.aborted) stop(); else signal.addEventListener('abort', stop, { once: true }); })]) : given;
   };
 
+  // Waits for the worker to be in charge, 3 s at most and once a page: where there can be none (a browser that refuses it, a page loaded afresh with shift) each script and scan waited the 3 s over again.
+  let charge = null;
+  async function inCharge() {
+    const none = Promise.resolve(window.__worker).then((it) => !it || it.active?.state === 'activated', () => true); let never = false; none.then((n) => { never = n; });
+    for (let i = 0; sw && !sw.controller && !never && i < 30; i++) await wait(100);
+  }
+
   // Has files on the device before something else asks for them that does not come through here: a script, or a worker. The worker that gives them must be in charge by then.
   async function warm(urls) {
     await Promise.all(urls.map(async (u) => { await (await file(new URL(u, document.baseURI).href))?.kept; }));
-    for (let i = 0; sw && !sw.controller && i < 30; i++) await wait(100);
+    await (charge ??= inCharge());
   }
   // The big scripts one after another, as the second is mostly made of pieces of the first. Then the old ones may go.
   async function heavy() { for (const f of GIVEN.heavy ?? []) await warm([f]); sw?.controller?.postMessage({ made: true }); }

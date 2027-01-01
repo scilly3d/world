@@ -8,13 +8,17 @@ import { KIND_GLSL } from './flowerland.js';
 import { COVER, WEEDY, groundTextures } from './ground.js';
 import { CAST, MAT, LINE, BED, LOOSE, PLACED, WARM } from '../scilly/blocks.js';
 import { mirror } from './close.js';
+import { STAND_IN } from '../app/shade.js';
 import { loadScans } from './scans.js';
 import { WASH_GLSL } from '../sea/wash.js';
 import { WRACK_GLSL } from './wrack.js';
 import { GRITTY, TILE, grain } from './granite.js';
 
-const LEVELS = [[5, 3], [2, 2], [1, 1], [1, 0]]; // each drawing of a block: pieces across the middle of a side, and round each edge
-const BIG = [35, 110, 420], SMALL = [14, 45, 90]; // m, times the detail: how far each of the first three serves
+const LEVELS = [[5, 3], [3, 2], [2, 1], [1, 1], [1, 0]]; // each drawing of a block: pieces across the middle of a side, and round each edge
+const BIG = [35, 61, 137, 420], SMALL = [11.6, 20, 45, 90]; // m, times the detail: how far each of the first four serves. Where one gives way to the next, a piece is about 9 dots across at 4K
+const PEBBLE = 0.47; // m across: under this none is ever drawn at its very finest, as beside the eye there are thousands
+const LAST = LEVELS.length - 1;
+const FULL = { big: 3.6, small: 1.2 }; // m across: a smaller stone is drawn simply that much sooner, when it looks as small
 const LEAST = 0.0026; // of its distance: how big across a small stone must be to be worth drawing
 const FINE = 0.9; // the detail setting from which rock has its scanned surface
 const SPECKS = 420, TUFTS = 110; // m, times the detail: where the small stones and the wrack's own fronds stop
@@ -63,7 +67,7 @@ vec3 form(vec3 q, vec3 size, float round_, float id, float free) {
 void stone(out vec3 p, out vec3 n) {
   vec3 size = look.xzy * 0.0322, q = position; float id = lie.w, round_ = look.w / 255.0, free = at.w > PLACED_ ? 0.3 : round_ < 0.11 ? 0.22 : 1.0; p = form(q, size, round_, id, free);
   vec3 f = abs(q.x) > 0.999 ? vec3(0, 1, 0) : vec3(1, 0, 0), t = normalize(cross(q, f)), v = normalize(cross(q, t)); // how it lies: from two points close by
-  n = normalize(cross(form(q + 0.09 * t, size, round_, id, free) - form(q - 0.09 * t, size, round_, id, free), form(q + 0.09 * v, size, round_, id, free) - form(q - 0.09 * v, size, round_, id, free))); n *= sign(dot(n, p / size) + 1e-6);
+  n = normalize(cross(form(q + 0.09 * t, size, round_, id, free) - p, form(q + 0.09 * v, size, round_, id, free) - p)); n *= sign(dot(n, p / size) + 1e-6); // one side of it only: this is most of what a stone costs to draw
 }
 mat3 laid() { float a = lie.x / 255.0 * 6.2831853, c = cos(a), s = sin(a); vec2 lean = (lie.yz - 128.0) / 127.0 * 1.2; vec3 u = normalize(vec3(1.0, lean.x, 0.0)), v = vec3(0.0, lean.y, 1.0), up = normalize(cross(v, u)); v = cross(u, up);
   mat3 turn = mat3(c, 0, s, 0, 1, 0, -s, 0, c); return turn * mat3(u, up, v); }`;
@@ -221,14 +225,14 @@ function weedMaterial(env, noise, kinds, bed, reach) {
 // Which tiles are drawn together: runs of neighbours, [first, last], that lie one after another in the square's list and want the same drawing. want: [level, how
 // many of its stones] for each tile. Each separate thing costs the script about as much as 1,000 more stones cost the graphics card, so a tile that leaves out only a few of its smallest
 // is drawn whole to keep its run together. most: triangles of each level; a run stops at MOST_TRIANGLES, so that what is behind the eye can still be left out.
-const MOST_TRIANGLES = 60000, WHOLE = 0.7;
+const MOST_TRIANGLES = 60000, WHOLE = 0.7, FEW = 6000; // the last: triangles that are not worth another thing to draw
 export function runsOf(tiles, want, most) {
   const runs = []; let run = null, sum = 0;
   tiles.forEach(({ count }, i) => {
     const [l, n] = want[i]; if (l < 0 || !n) { run = null; return; }
-    const cost = count * most[l];
-    if (run && run.l === l && sum + cost <= MOST_TRIANGLES) { run.last = i; run.n += n >= count * WHOLE ? count : n; sum += cost; } else { run = { l, first: i, last: i, n: n >= count * WHOLE ? count : n }; runs.push(run); sum = cost; }
-    if (n < count * WHOLE) run = null; // what follows does not lie next to it
+    const cost = count * most[l], whole = n >= count * WHOLE || (count - n) * most[l] < FEW;
+    if (run && run.l === l && sum + cost <= MOST_TRIANGLES) { run.last = i; run.n += whole ? count : n; sum += cost; } else { run = { l, first: i, last: i, n: whole ? count : n }; runs.push(run); sum = cost; }
+    if (!whole) run = null; // what follows does not lie next to it
   });
   return runs;
 }
@@ -242,24 +246,27 @@ export async function createStones(ctx) {
   const exact = !!ctx.query?.has('shot'); // for stills
   ctx.ahead?.also(Object.assign(new THREE.Mesh(shapes[0], stuff), { castShadow: true, customDepthMaterial: stuff.shade }), new THREE.Mesh(tufts[0], wrack));
   let turn = 0, settled = null; // turn: counts changes to which squares there are and show; settled: where from, and how finely, update last chose
-  const drop = (name) => { const s = squares.get(name); if (!s) return; group.remove(s.group); for (const k of s.kinds) for (const list of k.drawn) for (const m of list) m.geometry.dispose(); squares.delete(name); turn++; };
+  const drop = (name) => { const s = squares.get(name); if (!s) return; group.remove(s.group); for (const k of s.kinds) for (const list of k.drawn) for (const m of list) { m.geometry.dispose(); m.userData.shade?.geometry.dispose(); } squares.delete(name); turn++; };
   function put(name, x, z, blocks) {
     drop(name); const s = { group: new THREE.Group(), kinds: [], bare: blocks.bare }; fresh.push([x, z]); s.group.position.set(x, 0, z); s.group.visible = false;
     for (const kind of ['big', 'small', 'weed', 'beds']) {
       const { at, look, tiles } = blocks[kind]; if (!at.length) continue;
       const A = new THREE.InstancedInterleavedBuffer(at, 4), B = new THREE.InstancedInterleavedBuffer(look, 8), soft = kind === 'weed' || kind === 'beds', live = kind === 'weed' ? tufts : soft ? fronds : shapes, mine = { kind, tiles: [], drawn: live.map(() => []), triangles: live.map((g) => g.index.count / 3) }; s.kinds.push(mine);
       for (const [first, count, tx, tz, side, low, high] of tiles) {
-        const size = kind === 'small' ? Array.from({ length: count }, (_, i) => Math.sqrt(look[(first + i) * 8] * look[(first + i) * 8 + 1]) * 0.06) : null;
-        mine.tiles.push({ first, count, size, at: new THREE.Vector3(x + tx + side / 2, (low + high) / 2, z + tz + side / 2), half: side / 2, box: [tx - 2, tx + side + 2, low, high, tz - 2, tz + side + 2] });
+        const size = !soft ? Array.from({ length: count }, (_, i) => Math.sqrt(look[(first + i) * 8] * look[(first + i) * 8 + 1]) * 0.06) : null;
+        mine.tiles.push({ first, count, size, near: size ? Math.min(1, size[0] / FULL[kind]) : 1, at: new THREE.Vector3(x + tx + side / 2, (low + high) / 2, z + tz + side / 2), half: side / 2, box: [tx - 2, tx + side + 2, low, high, tz - 2, tz + side + 2] });
       }
       // A thing to draw runs with, at level l. It is used again for another run, as letting go of it would let go of the whole square's list on the graphics card.
-      mine.make = (l) => { const g = new THREE.InstancedBufferGeometry(); g.setIndex(live[l].index); for (const k in live[l].attributes) g.setAttribute(k, live[l].attributes[k]); g.boundingSphere = new THREE.Sphere();
-        const m = new THREE.Mesh(g, soft ? wrack : stuff); m.name = kind; m.receiveShadow = true; m.castShadow = !soft; if (m.castShadow) m.customDepthMaterial = stuff.shade; m.visible = false; m.matrixAutoUpdate = false; m.userData.run = ''; s.group.add(m); m.matrixWorld.copy(s.group.matrixWorld); return m; };
+      // What throws the shadow of the three finest is a plainer one, which nobody sees: in the shadow maps a stone is a few dots.
+      mine.make = (l, unseen = false) => { const g = new THREE.InstancedBufferGeometry(); g.setIndex(live[l].index); for (const k in live[l].attributes) g.setAttribute(k, live[l].attributes[k]); g.boundingSphere = new THREE.Sphere();
+        const m = new THREE.Mesh(g, soft ? wrack : stuff); m.name = kind; m.receiveShadow = true; m.castShadow = !soft && (unseen || l > 2); if (!soft) m.customDepthMaterial = stuff.shade; if (unseen) { m.layers.set(STAND_IN); m.raycast = () => {}; } else if (!soft && l < 3) m.userData.shade = mine.make(Math.min(3, l + 2), true); m.visible = false; m.matrixAutoUpdate = false; m.userData.run = ''; s.group.add(m); m.matrixWorld.copy(s.group.matrixWorld); return m; };
       mine.aim = (m, r) => {
         const own = mine.tiles.slice(r.first, r.last + 1), from = own[0].first, g = m.geometry, b = [0, 1, 2, 3, 4, 5].map((i) => own.reduce((v, t) => (i % 2 ? Math.max(v, t.box[i]) : Math.min(v, t.box[i])), i % 2 ? -Infinity : Infinity));
+        m.userData.run = r.name; if (m.userData.shade) mine.aim(m.userData.shade, r);
         if (m.userData.from !== from) { m.userData.from = from; g.setAttribute('at', new THREE.InterleavedBufferAttribute(A, 4, from * 4)); g.setAttribute('look', new THREE.InterleavedBufferAttribute(B, 4, from * 8)); g.setAttribute('lie', new THREE.InterleavedBufferAttribute(B, 4, from * 8 + 4)); }
         g.boundingSphere.center.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2); g.boundingSphere.radius = Math.hypot(b[1] - b[0], b[3] - b[2], b[5] - b[4]) / 2;
       };
+      mine.show = (m, n) => { m.visible = n > 0; if (n) m.geometry.instanceCount = n; if (m.userData.shade) mine.show(m.userData.shade, n); };
     }
     s.group.updateMatrixWorld(true); s.group.matrixAutoUpdate = false; squares.set(name, s); group.add(s.group); turn++;
   }
@@ -282,14 +289,14 @@ export async function createStones(ctx) {
           const want = k.tiles.map((t) => {
             const d = Math.hypot(Math.max(0, Math.abs(p.x - t.at.x) - t.half), p.y - t.at.y, Math.max(0, Math.abs(p.z - t.at.z) - t.half)) / finer; let l;
             if (k.kind === 'weed' || k.kind === 'beds') l = d > TUFTS ? -1 : d < 9 ? 0 : d < 32 ? 1 : 2;
-            else { const R = k.kind === 'big' ? BIG : SMALL; l = k.kind === 'small' && d > SPECKS ? -1 : R.findIndex((r) => d < r); if (l < 0 && !(k.kind === 'small' && d > SPECKS)) l = 3; }
-            let n = t.count; if (l >= 0 && t.size) { if (t.size[n - 1] < d * LEAST) { let lo = 0; while (lo < n) { const m = (lo + n) >> 1; if (t.size[m] >= d * LEAST) lo = m + 1; else n = m; } } }
+            else { const R = k.kind === 'big' ? BIG : SMALL; l = k.kind === 'small' && d > SPECKS ? -1 : R.findIndex((r) => d < r * t.near); if (l < 0 && !(k.kind === 'small' && d > SPECKS)) l = LAST; if (!l && t.size[0] < PEBBLE) l = 1; }
+            let n = t.count; if (l >= 0 && k.kind === 'small') { if (t.size[n - 1] < d * LEAST) { let lo = 0; while (lo < n) { const m = (lo + n) >> 1; if (t.size[m] >= d * LEAST) lo = m + 1; else n = m; } } }
             return [l, n];
           });
           const runs = runsOf(k.tiles, want, k.triangles), free = k.drawn.map((list) => new Set(list)), still = [];
-          for (const r of runs) { r.name = `${r.first} ${r.last}`; const m = k.drawn[r.l].find((o) => o.userData.run === r.name); if (m && free[r.l].delete(m)) { m.visible = true; m.geometry.instanceCount = r.n; } else still.push(r); }
-          for (const r of still) { let [m] = free[r.l]; if (m) free[r.l].delete(m); else k.drawn[r.l].push((m = k.make(r.l))); k.aim(m, r); m.userData.run = r.name; m.visible = true; m.geometry.instanceCount = r.n; }
-          for (const list of free) for (const m of list) m.visible = false;
+          for (const r of runs) { r.name = `${r.first} ${r.last}`; const m = k.drawn[r.l].find((o) => o.userData.run === r.name); if (m && free[r.l].delete(m)) k.show(m, r.n); else still.push(r); }
+          for (const r of still) { let [m] = free[r.l]; if (m) free[r.l].delete(m); else k.drawn[r.l].push((m = k.make(r.l))); k.aim(m, r); k.show(m, r.n); }
+          for (const list of free) for (const m of list) k.show(m, 0);
         }
       }
     },

@@ -19,9 +19,10 @@ test('a square no longer wanted is let go of half planted', () => {
 });
 
 test('neighbours at one level are drawn as one, every stone once', () => {
-  const tiles = [10, 20, 30, 40, 50, 60].map((count) => ({ count })), runs = (want, most = [1, 1]) => runsOf(tiles, want, most).map((r) => [r.l, r.first, r.last, r.n]);
+  const tiles = [10, 20, 30, 40, 50, 60].map((count) => ({ count })), runs = (want, most = [300, 300]) => runsOf(tiles, want, most).map((r) => [r.l, r.first, r.last, r.n]);
   assert.deepEqual(runs([[0, 10], [0, 20], [1, 30], [1, 40], [-1, 50], [1, 60]]), [[0, 0, 1, 30], [1, 2, 3, 70], [1, 5, 5, 60]]);
   assert.deepEqual(runs([[0, 10], [0, 15], [0, 10], [0, 40], [0, 0], [0, 60]]), [[0, 0, 2, 40], [0, 3, 3, 40], [0, 5, 5, 60]], 'one that leaves out few is whole; one that leaves out many is the last of its run');
+  assert.deepEqual(runs([[0, 10], [0, 1], [0, 10], [-1, 0], [-1, 0], [-1, 0]], [10, 10]), [[0, 0, 2, 60]], 'nor is a tile cut short to save a few triangles');
   assert.equal(runs(tiles.map((t) => [0, t.count]), [1000, 1]).length, 4, 'a run has an end');
 });
 

@@ -8,7 +8,7 @@
 // fitBlocks(h, x0, z0) -> { big, small, weed, beds }, or null where no rock shows. Each has { at: Int16Array, look: Uint8Array, tiles }:
 //   at    x, z (cm from the square's corner), top y (cm), how far below the top its foot is hidden (cm; less than nothing: lichen has it, however low; LOOSE more: a cobble moved about too much for weed; PLACED more: a stone of a shape read off photographs, drawn truer to its box; WARM more: the same, of bare fawn and orange granite)        for each block
 //   look  half length, half width, half height (3 cm), roundness | turn, lean ahead, lean across, its own number
-//   tiles [first, count, x, z, side, low, high], runs of them in one part of the square, biggest first
+//   tiles [first, count, x, z, side, low, high], runs of them in one part of the square, biggest first. Stones of each size (BANDS) have tiles of their own, so that small ones are drawn simply sooner
 // For weed and beds: x, z, y, reach (cm) | lean ahead, lean across (as above, along x and z), kind, its own number. Kinds from CAST are thrown up on sand; from LINE, only
 // where ground.js draws a strand line, and then the first two are strand()'s: stones.js works out where. BED is for the beds of weed in the shallows: long
 // fronds that lie along the top of the water once it is shallow enough. MAT is green weed, thick over stones and sand.
@@ -64,6 +64,8 @@ function heaps(loose) {
   return some && on;
 }
 
+// Each one more has the script draw more things, so they are few.
+const BANDS = [2, 0.9, 0.45]; // m across
 export function fitBlocks(h, x0, z0, beds = null, loose = null) {
   const { cobbles, rough } = h; let stony = h.stony; const wide = beds && Math.sqrt(beds.length), edge = beds && (wide - SIDE / 4) / 2, kindAt = (x, z) => (beds && x >= 0 && z >= 0 && x < SIDE && z < SIDE ? beds[((z >> 2) + edge) * wide + (x >> 2) + edge] : 0), inBed = (x, z) => (kindAt(x, z) & 1) === 1; // where the survey has no rock to go by in rock that is dark from space, it is weedy stones too if (!stony.some((v) => v) && !beds?.some((v) => v === 1 || v === 2) && !loose?.length) return null;
   const heaped = heaps(loose); if (heaped) h = Object.assign(new Float32Array(h), { stony: stony.map((v, k) => (heaped[k] ? 0 : v)) }), stony = h.stony;
@@ -335,12 +337,14 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
   const inside = (b) => b.whole || b.x >= 0 && b.z >= 0 && b.x < SIDE && b.z < SIDE, lean = (v) => clamp(Math.round((v / LEAN) * 127), -127, 127) + 128;
   const pack = (list, side, put) => {
     list = list.filter(inside);
-    const w = SIDE / side, key = (b) => clamp((b.z / side) | 0, 0, w - 1) * w + clamp((b.x / side) | 0, 0, w - 1); for (const b of list) b.key = key(b);
+    // The tiles of the small ones are smaller too, as only those right beside the eye are drawn finely.
+    const band = (b) => (b.a ? BANDS.filter((m) => 2 * Math.sqrt(b.a * b.b) < m).length : 0), sideOf = (n) => (n ? side / 2 : side), MANY = 1024; // more than the tiles in a square
+    for (const b of list) { const n = band(b), s = sideOf(n), w = SIDE / s; b.key = n * MANY + clamp((b.z / s) | 0, 0, w - 1) * w + clamp((b.x / s) | 0, 0, w - 1); }
     list.sort((p, q) => p.key - q.key || (p.a ? q.a * q.b - p.a * p.b : 0));
     const at = new Int16Array(list.length * 4), look = new Uint8Array(list.length * 8), tiles = [];
     list.forEach((b, i) => {
       put(b, at, i * 4, look, i * 8); const last = tiles.at(-1), y = b.y;
-      if (last && last.key === b.key) { last[1]++; last[5] = Math.min(last[5], y - 3); last[6] = Math.max(last[6], y + 1); } else tiles.push(Object.assign([i, 1, (b.key % w) * side, ((b.key / w) | 0) * side, side, y - 3, y + 1], { key: b.key }));
+      if (last && last.key === b.key) { last[1]++; last[5] = Math.min(last[5], y - 3); last[6] = Math.max(last[6], y + 1); } else { const s = sideOf((b.key / MANY) | 0), w = SIDE / s, k = b.key % MANY; tiles.push(Object.assign([i, 1, (k % w) * s, ((k / w) | 0) * s, s, y - 3, y + 1], { key: b.key })); }
     });
     return { at, look, tiles: tiles.map((t) => [...t]) };
   };

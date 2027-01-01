@@ -100,7 +100,7 @@ test('a built page carries the list of its files and starts the worker', () => {
 
 // The page's own part (src/store/page.js): files[path] is the text; breaks[path] how many bytes come before the line goes, one for each time it is asked for.
 const pageCode = readFileSync(new URL('../src/store/page.js', import.meta.url), 'utf8');
-function page(data, { breaks = {}, ranges = true, old = {}, down = () => false, kept = new Map(), home = {}, heavy = [], weighs = 0 } = {}) {
+function page(data, { breaks = {}, ranges = true, old = {}, down = () => false, kept = new Map(), home = {}, heavy = [], weighs = 0, sw, worker } = {}) {
   data = { ...data, ...home }; const asked = []; let clock = 0, most = 0, running = 0;
   const list = Object.fromEntries(Object.entries(data).map(([f, text]) => [f, hash(text)]));
   const net = async (url, { headers = {} } = {}) => {
@@ -110,11 +110,11 @@ function page(data, { breaks = {}, ranges = true, old = {}, down = () => false, 
     let sent = false; const body = new ReadableStream({ pull: async (c) => { await new Promise((ok) => setImmediate(ok)); if (sent) { running--; if (stop !== undefined) c.error(new TypeError('network error')); else c.close(); return; } sent = true; const now = part.subarray(0, stop); if (now.length) c.enqueue(now); else c.enqueue(new Uint8Array(0)); } });
     return new Response(body, { status: ranges && from ? 206 : 200, headers: { 'content-length': part.length, ...(ranges && from && { 'content-range': `bytes ${from}-${bytes.length - 1}/${bytes.length}` }) } });
   };
-  const window = { fetch: net }, cache = { match: async (k) => kept.get(k)?.clone(), put: async (k, r) => { kept.set(k, r); }, keys: async () => [...kept.keys()].map((url) => ({ url })) };
+  const window = { fetch: net, __worker: worker }, cache = { match: async (k) => kept.get(k)?.clone(), put: async (k, r) => { kept.set(k, r); }, keys: async () => [...kept.keys()].map((url) => ({ url })) };
   vm.runInNewContext(pageCode.replace('GIVEN = {}', () => `GIVEN = ${JSON.stringify({ heavy, weighs })}`), { window, Response, Request, Headers, URL, AbortController, TextDecoder, Uint8Array, Map, Set, console: { ...console, error() {} }, crypto: globalThis.crypto, caches: { open: async () => cache }, location: { href: HOME },
-    navigator: { onLine: true, storage: { estimate: async () => ({ usage: 0, quota: 1e9 }) } }, performance: { now: () => clock }, setInterval() {}, setTimeout: (f, ms) => { clock += ms; setImmediate(f); },
+    navigator: { onLine: true, serviceWorker: sw, storage: { estimate: async () => ({ usage: 0, quota: 1e9 }) } }, performance: { now: () => clock }, setInterval() {}, setTimeout: (f, ms) => { clock += ms; setImmediate(f); },
     document: { readyState: 'complete', baseURI: HOME, getElementById: () => ({ textContent: JSON.stringify(Object.fromEntries(Object.entries(home).map(([f, text]) => [f, hash(text)]))) }), querySelectorAll: () => [] } });
-  return { kept, asked, get: (f) => window.fetch(`${SITE}/data/${f}`), mine: async (f) => (await window.fetch(HOME + f)).text(), most: () => most, told: () => window.__kept.told(), words: () => window.__kept.words(window.__kept.told(), true) };
+  return { kept, asked, clock: () => clock, warm: (...f) => window.__kept.warm(f.map((n) => `${SITE}/data/${n}`)), get: (f) => window.fetch(`${SITE}/data/${f}`), mine: async (f) => (await window.fetch(HOME + f)).text(), most: () => most, told: () => window.__kept.told(), words: () => window.__kept.words(window.__kept.told(), true) };
 }
 
 test('a download that breaks off goes on from where it stopped, and is kept once it is whole', async () => {
@@ -159,4 +159,10 @@ test('of a big script that has changed only the new pieces are fetched, and all 
   const short = { ...now }; for (const n of Object.keys(short)) if (n.startsWith('pieces/') && !(n in old)) delete short[n];
   const gap = page({}, { home: short, heavy: [f], kept: new Map(first.kept) }); assert.equal(await gap.mine(f), text); assert.ok(gap.asked.includes(f));
   const other = page({}, { home: published(f, script(30000, 50000)), heavy: [f], kept: new Map(first.kept) }); assert.equal(await other.mine(f), script(30000, 50000)); assert.ok(other.asked.includes(f) && !other.asked.some((a) => a.startsWith('pieces/')));
+});
+
+test('it waits for the worker once, 3 s at most, and not at all where there can be none', async () => {
+  const files = { 'a.webp': 'a', 'b.webp': 'b' }, waited = async (worker) => { const p = page(files, { sw: {}, worker }); await p.warm('a.webp'); await p.warm('b.webp'); return p.clock(); };
+  assert.equal(await waited(Promise.resolve({ active: null })), 3000); // being put in place, but never in charge
+  assert.ok(await waited(Promise.resolve(null)) <= 100); assert.ok(await waited(Promise.resolve({ active: { state: 'activated' } })) <= 100); // refused; loaded afresh with shift
 });

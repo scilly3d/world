@@ -33,7 +33,7 @@ Row and explore keep every file of the islands on the device once it has been fe
 - Both pages share what they keep of data. Old versions are thrown away on opening, unless another page of the site is open. Without the net, a page shows what it has.
 - It stops keeping more once the site takes half of what the browser allows it.
 - There is none in `npm run dev`, in the photo map, or in a build with another address for the data.
-- **Slow and broken connections.** The page downloads its own files, 6 at a time on a slow line. One that breaks off goes on from where it stopped, each is kept as soon as it is whole, and after 3 minutes with nothing arriving the page says so, with a button to try again. The worker must never carry a long download: browsers stop a worker that is at work for some minutes (less in some), and its downloads end with it.
+- **Slow and broken connections.** The page downloads its own files, 6 at a time on a slow line (the small pieces of a changed script 24 at a time). One that breaks off goes on from where it stopped, each is kept as soon as it is whole, and after 3 minutes with nothing arriving the page says so, with a button to try again. The worker must never carry a long download: browsers stop a worker that is at work for some minutes (less in some), and its downloads end with it.
 - **Updates to the code.** Scripts over 2 MB are also published in pieces of about 16 kB (`pieces/`, listed in `pieces.json`). The page makes a new script from the pieces of the old one, or of the other page's, and fetches only those it lacks; if what it made is not right, it fetches the whole script. That only saves anything while a file that has not changed is built the same each time, so `steady.js` shortens the names in each of our files by itself. Don't let the build shorten names across files, and don't put a date or version into a script of that size.
 - So fetch with `fetch()` or THREE's file loaders, and pictures with `src/app/picture.js`, not with `TextureLoader` or an `<img>`. Before a worker of our own asks for something big, `await globalThis.__kept?.warm(urls)`.
 - The bar under `#load-status` goes by what a first visit weighs, `weighs` in the app's `vite.config.js`. `tools/store/weigh.cjs` measures it. Where the islands are on the device already, the words under it count only what is downloaded, and say so if that is nothing. Scripts over 2 MB are counted and resumed too.
@@ -161,6 +161,10 @@ The first time a new kind of material is drawn, three.js builds its program and 
 On Windows a program is finished only when something is first drawn with it, 50 to 300 ms more on a fast PC, and again for a shape with whole numbers in it that are not squeezed to 0 to 1. So each is also drawn with once, out of sight: a triangle of no size, in the picture and in a shadow map. The browser and the driver remember, so time this with a change to every shader, or on the first visit after one.
 What is known from the start is done behind the loading card: a page calls `await world.prepare()` before `world.run()`, and takes its card down after.
 A group that lists only what shows, or makes its meshes as it goes, names one of each sort with `ctx.ahead?.also(mesh)`, so that they are ready before they come into sight, with `castShadow` and `customDepthMaterial` as the real ones have them. What is drawn outside the world's own scene goes in `apart` (src/sea/pass.js).
+
+## Many of one thing
+
+Each thing drawn by itself costs the script about 10 µs a frame on a fast PC, whatever its size, and script is what holds the PC back. So what stands in more than one place is drawn many at once (`THREE.InstancedMesh`), and not at all where the whole of it is under a dot. The modelled things of `close.js` were 6 of 13 ms until they were (1 January 2027). To find what costs most, count draws by name as well as triangles.
 
 ## Phone, licences and honesty
 

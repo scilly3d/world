@@ -38,6 +38,7 @@ import { HIGHER_TOWN_QUAY, higherTownQuay } from './made/highertownquay.js';
 import { CHURCH_QUAY, churchQuay } from './made/churchquay.js';
 import { RUIN_BEACH_WAY, ruinBeachWay } from './made/ruinbeachway.js';
 import { LIFEBOAT_SLIP, lifeboatSlip } from './made/lifeboatslip.js';
+import { OLD_TOWN_SEA_WALL, oldTownSeaWall, OLD_TOWN_WEST_WALL, oldTownWestWall } from './made/oldtownseawall.js';
 import { OLD_GRIMSBY_QUAY, oldGrimsbyQuay } from './made/oldgrimsbyquay.js';
 import { ST_AGNES_QUAY, stAgnesQuay } from './made/stagnesquay.js';
 import { ANNEKAS_QUAY, annekasQuay, annekasTimber } from './made/annekasquay.js';
@@ -293,6 +294,8 @@ export const LANDMARKS = [
   { name: 'Thrift on Round Island', from: 0, at: ISLAND_THRIFT, make: (m) => islandThrift(new Maker(m, 0.5)), near: (mesh, level, b, Make) => islandThrift(new Make(mesh, level)) },
   { name: 'Cabin behind Blockhouse Cottages', from: 0, at: BLOCKHOUSE_CABIN, make: (m) => blockhouseCabin(m, 0.5, null, Maker), near: blockhouseCabin },
   { name: 'Boulders, Great Porth', from: 0, at: GREAT_PORTH_BOULDERS, make: (m) => greatPorthBoulders(m, 0.5, null, Maker), near: greatPorthBoulders },
+  { name: 'Old Town sea wall', from: 0, at: OLD_TOWN_SEA_WALL, make: (m) => oldTownSeaWall(m, 0.5, null, Maker), near: oldTownSeaWall },
+  { name: 'Old Town wall below the churchyard', from: 0, at: OLD_TOWN_WEST_WALL, make: (m) => oldTownWestWall(m, 0.5, null, Maker), near: oldTownWestWall },
   { name: 'Quay road, Old Town', from: 0, at: OLD_TOWN_QUAY, make: (m) => oldTownQuay(m, 0.5, null, Maker), near: oldTownQuay },
   { name: 'Obelisk above Old Town Church', from: 0, at: SCHILLER_OBELISK, make: (m) => schillerObelisk(m, 0.5, null, Maker), near: schillerObelisk },
   { name: 'Kitchen garden and tunnels, Tresco Abbey', from: 2000, at: KITCHEN_GARDEN, make: (m) => kitchenGarden(m, 0.5, null, Maker), near: kitchenGarden },

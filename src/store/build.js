@@ -7,7 +7,8 @@ import { gzipSync } from 'node:zlib';
 const START = `(() => {
   const sw = navigator.serviceWorker; if (!sw) return;
   const first = !sw.controller; performance.setResourceTimingBufferSize(3000);
-  sw.register('./sw.js', { updateViaCache: 'none' }).then(() => first && sw.ready).then((it) => {
+  const asked = sw.register('./sw.js', { updateViaCache: 'none' }); window.__worker = asked.catch(() => null); // page.js waits by it
+  asked.then(() => first && sw.ready).then((it) => {
     if (it) new PerformanceObserver((l) => it.active.postMessage({ fill: l.getEntries().filter((f) => !f.workerStart && !f.name.includes('?v=')).map((f) => f.name) })).observe({ type: 'resource', buffered: true });
   }).catch((e) => console.warn('nothing is kept between visits:', e));
 })();`;

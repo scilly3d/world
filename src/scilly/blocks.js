@@ -76,7 +76,27 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
   const rock = (x, z) => stony[cell(x, z)];
   const isTaken = (x, z) => (x < 0 || z < 0 || x >= SIDE || z >= SIDE ? 1 : taken[((z * S) | 0) * M + ((x * S) | 0)]);
   const out = [], weed = [], fronds = [];
+  // Granite is split along joints that stand nearly straight, across and along, and lie between its courses: on photographs of the cliffs (P2102, P2157, P2056, P1983) a mass of rock is
+  // tight-set blocks of half a metre to two, in steps. Only the stones that show are made: all of the top course, the edge of the ones below, and what a missing stone lays open.
+  const split = (cx, cz, y1, a, b, foot, turn, gx, gz) => {
+    const r = chance(Math.imul(Math.round((x0 + cx) * 10), 7919) ^ Math.imul(Math.round((z0 + cz) * 10), 104729)), c = Math.cos(turn), s = Math.sin(turn), lx = c * gx + s * gz, lz = c * gz - s * gx; // the lean, along and across
+    const cuts = (half, size) => { const n = Math.max(1, Math.round((2 * half) / size)), w = []; let sum = 0; for (let i = 0; i < n; i++) { const d = 0.35 + 1.3 * r(); w.push(d); sum += d; } let at = -half; return w.map((d) => { const l = (d / sum) * 2 * half, q = [at + l / 2, l / 2]; at += l; return q; }); };
+    const rows = cuts(b, 0.95 + 1.0 * r()), long = rows.map(() => cuts(a, 1.3 + 1.7 * r())); let top = y1, open = null;
+    for (let deep = 0; deep < 6 && top > foot - 0.1; deep++) {
+      const thick = Math.min(0.35 + 1.1 * r() * r(), Math.max(0.35, top - foot + 0.25)), gone = [];
+      rows.forEach(([q, hb], j) => long[j].forEach(([p, ha], i) => {
+        const end = i === 0 || i === long[j].length - 1, side = j === 0 || j === rows.length - 1, edge = end || side;
+        if (!edge && deep && !open.some(([u, v]) => Math.abs(u - p) < 1.9 && Math.abs(v - q) < 1.6)) return;
+        if (!deep && top - foot > thick * 0.8 && r() < (end && side ? 0.55 : edge ? 0.22 : 0.07)) { gone.push([p, q]); return; }
+        const u = p + (end ? (i ? 1 : -1) * (r() - 0.6) * 0.22 : 0), v = q + (side ? (j ? 1 : -1) * (r() - 0.6) * 0.22 : 0), x = cx + c * u - s * v, z = cz + s * u + c * v, y = top + lx * u + lz * v + (deep ? 0 : (r() - 0.5) * 0.16);
+        if (deep) { let low = Infinity; for (let k = 0; k < 8; k++) { const e = Math.cos(k * TAU / 8) * (ha + 0.6), f = Math.sin(k * TAU / 8) * (hb + 0.6); low = Math.min(low, at(x + c * e - s * f, z + s * e + c * f)); } if (low > y - 0.15) return; } // behind the face
+        out.push({ x, z, y, a: ha + 0.05, b: hb + 0.05, h: thick / 2 + 0.06, turn: turn + (r() - 0.5) * 0.07, gx: gx + (r() - 0.5) * 0.09, gz: gz + (r() - 0.5) * 0.09, round: 0.03 + 0.07 * r(), foot: Math.max(0, y - foot), id: (r() * 256) | 0, piece: true });
+      }));
+      open = gone; top -= thick;
+    }
+  };
   const emit = (cx, cz, y1, a, b, foot, turn, gx, gz, round, least) => { // a block, and more under it down to its foot, none much taller than it is wide
+    if (a > 0.85 && b > 0.55 && round < 0.62 && rnd() < 0.85) return split(cx, cz, y1, a, b, foot, turn, gx, gz);
     const wide = Math.min(a, b); let top = y1, left = Math.max(0, y1 - foot) + 0.35, k = 0;
     while (left > 0 && k < 5) {
       const tall = k === 4 ? Math.min(left, 6) : clamp(left > Math.max(wide * 2.2, least) ? Math.max(least, wide * (0.75 + 0.9 * rnd())) : left, 0.35, 6), hh = Math.max(0.5, Math.min(tall, left + 0.2)) / 2, j = k ? 0.16 * wide : 0, more = 1 + (k ? (rnd() - 0.35) * 0.22 : 0);
@@ -154,7 +174,7 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
   for (const k of tops) {
     const x = (k % N) - SPARE + rnd(), z = ((k / N) | 0) - SPARE + rnd(), r1 = rnd(), r2 = rnd(), sea = clamp((6 - h[k]) / 4, 0, 1), carn = alone(k % N, (k / N) | 0) * (1 - sea); if (x < 0 || z < 0 || x >= SIDE || z >= SIDE || isTaken(x, z)) continue;
     let gx = (at(x + 2.5, z) - at(x - 2.5, z)) / 5, gz = (at(x, z + 2.5) - at(x, z - 2.5)) / 5; const g = Math.hypot(gx, gz), m = Math.min(g, r2 < 0.4 ? 0.12 : 0.2 + 0.35 * r2) / Math.max(g, 1e-6) * (1 - 0.6 * carn); gx *= m; gz *= m;
-    const turn = way(k) + (rnd() - 0.5) * 0.75 + 0.5 * Math.sin(x * 0.11 + z * 0.07) * Math.sin(z * 0.13 - x * 0.05), c = Math.cos(turn), s = Math.sin(turn), y0 = at(x, z);
+    const turn = way(k) + (rnd() - 0.5) * 0.3 + 0.3 * Math.sin(x * 0.11 + z * 0.07) * Math.sin(z * 0.13 - x * 0.05), c = Math.cos(turn), s = Math.sin(turn), y0 = at(x, z);
     for (const size of [1, 0.62, 0.4]) {
       const a = (1.4 + 4.4 * r1 * r1 * r1 + 1.6 * carn * (0.5 + r1)) * size, b = a * (0.45 + 0.45 * r2 + 0.1 * carn);
       // slid towards the higher rock, so that it does not hang out over its lower edge by more than a little
@@ -220,6 +240,13 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
     const wide = Math.min(a, b), y1 = sum / n + 0.03 + (r1 - 0.5) * 0.24 * Math.min(1, wide);
     const round = clamp(low > 0.4 && g < 0.7 ? 0.6 + 0.45 * rnd() - 0.1 * Math.min(2, wide) : face > 0.3 ? 0.15 + 0.25 * rnd() : 0.25 + 0.4 * rnd(), 0.05, 0.99);
     emit(cx, cz, y1, a, b, foot, turn, gx, gz, round, 0.6);
+  }
+  // No piece hangs in the air: one with neither ground nor stone under its middle goes down to the ground.
+  const by = new Map(), key = (i, j) => i * 4096 + j; for (const o of out) { const k = key(o.x >> 2, o.z >> 2); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
+  for (const o of out) {
+    if (!o.piece) continue; const foot = o.y - 2 * o.h, gap = foot - Math.min(h[cell(o.x, o.z)], at(o.x - 0.5, o.z), at(o.x + 0.5, o.z), at(o.x, o.z - 0.5), at(o.x, o.z + 0.5)); if (gap < 0.08) continue; let held = false;
+    for (let i = -2; i <= 2 && !held; i++) for (let j = -2; j <= 2 && !held; j++) held = !!by.get(key((o.x >> 2) + i, (o.z >> 2) + j))?.some((p) => { if (p === o || p.y < foot - 0.05 || p.y - 2 * p.h > foot) return false; const c = Math.cos(p.turn), s = Math.sin(p.turn), u = c * (o.x - p.x) + s * (o.z - p.z), v = c * (o.z - p.z) - s * (o.x - p.x); return Math.abs(u) < p.a && Math.abs(v) < p.b; });
+    if (!held) o.h += gap / 2 + 0.1;
   }
   // Loose stones on the shore, in the hollows and over the edge of the rock.
   const flat = (x, z) => Math.hypot(at(x + 1, z) - at(x - 1, z), at(x, z + 1) - at(x, z - 1)) / 2;

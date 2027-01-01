@@ -171,3 +171,18 @@ test('a bank of cobbles is small stones lying close, not blocks of rock, and bou
   for (const b of list(now.small)) { const y = h[(Math.floor(b.z) + ROUND) * W + Math.floor(b.x) + ROUND]; assert.ok(b.foot < LOOSE || b.y - y < 0.9, `a cobble ${b.y - y} m up at ${b.x}, ${b.z}`); }
   assert.ok(h.stony !== s.stony && !settle(h, new Uint8Array(66 * 66)).cobbles.some((v) => v), 'nothing changes where there are no cobbles');
 });
+
+test('the rock of a cliff is split along its joints, and no piece of it hangs in the air', async () => {
+  for (const [i, j, least] of [[54, 16, 6000], [45, 40, 2000]]) { // the Daymark's cove on St Martin's, and St Mary's
+    const h = await wide(i, j), w = Math.sqrt(h.length), off = (w - SIDE) / 2, ground = (x, z) => h[Math.floor(z + off) * w + Math.floor(x + off)], f = fitBlocks(h, map.x0 + i * SIDE, map.z0 + j * SIDE), near = new Map(), pieces = [], about = [-2, -1, 0, 1, 2];
+    for (const { at, look } of [f.big, f.small]) for (let n = 0; n < at.length / 4; n++) {
+      const [x, z, top] = [0, 1, 2].map((q) => at[n * 4 + q] / 100), [a, b, half, round, turn] = look.subarray(n * 8, n * 8 + 5), o = { x, z, top, a: a * 0.0322, b: b * 0.0322, foot: top - half * 0.06, turn: (turn / 255) * 2 * Math.PI }, key = `${x >> 2},${z >> 2}`;
+      if (!near.has(key)) near.set(key, []); near.get(key).push(o); if (round < 0.11 * 255 && Math.max(o.a, o.b) > 0.4) pieces.push(o);
+    }
+    assert.ok(pieces.length > least, `${pieces.length}`);
+    for (const o of pieces) {
+      const rests = (p) => { const c = Math.cos(p.turn), s = Math.sin(p.turn), x = o.x - p.x, z = o.z - p.z; return p !== o && p.foot < o.foot + 0.05 && p.top > o.foot - 0.12 && Math.abs(c * x + s * z) < p.a + 0.25 && Math.abs(c * z - s * x) < p.b + 0.25; };
+      assert.ok(ground(o.x, o.z) > o.foot - 0.15 || about.some((p) => about.some((q) => near.get(`${(o.x >> 2) + p},${(o.z >> 2) + q}`)?.some(rests))), `${i}_${j}: ${JSON.stringify(o)}`);
+    }
+  }
+});

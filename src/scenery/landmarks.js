@@ -39,6 +39,7 @@ import { CHURCH_QUAY, churchQuay } from './made/churchquay.js';
 import { RUIN_BEACH_WAY, ruinBeachWay } from './made/ruinbeachway.js';
 import { LIFEBOAT_SLIP, lifeboatSlip } from './made/lifeboatslip.js';
 import { OLD_TOWN_SEA_WALL, oldTownSeaWall, OLD_TOWN_WEST_WALL, oldTownWestWall } from './made/oldtownseawall.js';
+import { TOWN_BEACH_WALL, townBeachWall } from './made/townbeachwall.js';
 import { PORTHCRESSA_EAST, PORTHCRESSA_SLIP, PORTHCRESSA_WEST, porthcressaEast, porthcressaSlip, porthcressaWest } from './made/porthcressawall.js';
 import { OLD_GRIMSBY_QUAY, oldGrimsbyQuay } from './made/oldgrimsbyquay.js';
 import { ST_AGNES_QUAY, stAgnesQuay } from './made/stagnesquay.js';
@@ -297,6 +298,7 @@ export const LANDMARKS = [
   { name: 'Boulders, Great Porth', from: 0, at: GREAT_PORTH_BOULDERS, make: (m) => greatPorthBoulders(m, 0.5, null, Maker), near: greatPorthBoulders },
   { name: 'Old Town sea wall', from: 0, at: OLD_TOWN_SEA_WALL, make: (m) => oldTownSeaWall(m, 0.5, null, Maker), near: oldTownSeaWall },
   { name: 'Old Town wall below the churchyard', from: 0, at: OLD_TOWN_WEST_WALL, make: (m) => oldTownWestWall(m, 0.5, null, Maker), near: oldTownWestWall },
+  { name: 'Town Beach sea wall', from: 0, at: TOWN_BEACH_WALL, make: (m) => townBeachWall(m, 0.5, null, Maker), near: townBeachWall },
   { name: 'Porthcressa sea wall west', from: 0, at: PORTHCRESSA_WEST, make: (m) => porthcressaWest(m, 0.5, null, Maker), near: porthcressaWest },
   { name: 'Porthcressa sea wall east', from: 0, at: PORTHCRESSA_EAST, make: (m) => porthcressaEast(m, 0.5, null, Maker), near: porthcressaEast },
   { name: 'Porthcressa slip and rock bank', from: 0, at: PORTHCRESSA_SLIP, make: (m) => porthcressaSlip(m, 0.5, null, Maker), near: porthcressaSlip },

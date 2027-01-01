@@ -250,7 +250,8 @@ export async function createPlants(ctx, load) {
     all.computeBoundingSphere(); group.add(all);
     return { parts, kind, all, count: all.count, at: all.boundingSphere };
   });
-  ctx.ahead?.also(new THREE.Mesh(near[0], solid), ...groups.flatMap((g) => g.parts[0].levels[0])); // as the group holds only what shows
+  const like = (m) => Object.assign(new THREE.InstancedMesh(m.geometry, m.material, 1), { instanceColor: m.instanceColor && new THREE.InstancedBufferAttribute(new Float32Array(3), 3), castShadow: true });
+  ctx.ahead?.also(Object.assign(new THREE.Mesh(near[0], solid), { castShadow: true }), ...groups.flatMap((g) => [like(g.all), like(g.parts[0].levels[0])])); // as the group holds only what shows
   let others = null, settled = null; // others: what is not chosen here; settled: where from, and how coarsely, update last chose
   return {
     group, close: close.group,

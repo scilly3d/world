@@ -4,6 +4,7 @@
 // ridge, not of any drop's true path. The grid is laid only where the camera looks, finer near it and coarser far off, and
 // it is drawn into the bursts' own picture (burst.js), so the two mix. How high the foam stands and how it rolls are by eye, against gale photographs.
 import * as THREE from 'three';
+import { apart } from './pass.js';
 import { WINDOW_GLSL } from './surface.js';
 
 const SIDE = 16, EACH = SIDE * SIDE * 4, MOST = 900, ROOT = 512, FINEST = 4; // lumps along a block; in a block; blocks; metres across the largest and smallest block
@@ -45,7 +46,7 @@ export class Crests {
     const w = surface.uniforms, g = this.geometry = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0;
     this.uniforms = { ...uniforms, uShape: w.uShape, uSurf: w.uSurf, uWin: w.uWin, uBlocks: { value: this.data }, uGo: { value: this.go } };
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: this.uniforms, defines: { CREST: '' }, vertexShader: VERT, fragmentShader: frag, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, toneMapped: false }));
-    m.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(m);
+    m.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(m); apart.push(m);
   }
   // The largest swell and the wind say which way the waves go; the foam falls back a little from the crest it is on.
   setSea({ swell = [], wind }) {

@@ -9,7 +9,7 @@ import { SeaGpu } from './gpu.js';
 import { Sky } from './sky.js';
 import { Streaks } from './streaks.js';
 import { Surface } from './surface.js';
-import { Pass } from './pass.js';
+import { Pass, apart } from './pass.js';
 import { Wakes } from './wake.js';
 import { NearWater } from './near.js';
 import { Spray } from './spray.js';
@@ -107,7 +107,7 @@ export async function createSea({ renderer, scene, env, bathymetry = () => -20, 
   const dry = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); // keeps the sea out of open boats: drawn before it, in one go with it
   const size = new THREE.Vector2(), wakes = new Wakes(renderer, gpu), s0 = {};
   let spray = null;
-  const wet = new THREE.Scene(), shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; }; wet.matrixWorldAutoUpdate = false; surface.mesh.layers.enable(7);
+  const wet = new THREE.Scene(), shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; }; wet.matrixWorldAutoUpdate = false; surface.mesh.layers.enable(7); apart.push(surface.mesh);
   let masks = [], frame = 0, job = 0, owed = 0, now = 0, tides = null, solving = false; // solving: whether to go back to the solved water after the tide has run
 
   const sea = {
@@ -199,7 +199,7 @@ export async function createSea({ renderer, scene, env, bathymetry = () => -20, 
     removeWake(hull) { wakes.remove(hull); }, // or stop stepping her: her wake goes after a few seconds
     splash(p) { wakes.splash(p); spray.splash(p, sea.sample(p.x, p.z, now, s0).y); },
   };
-  spray = new Spray(sea, env, surface, d, bathymetry); over.add(spray.points);
+  spray = new Spray(sea, env, surface, d, bathymetry); over.add(spray.points); apart.push(spray.points);
   await sea.setConditions(conditions);
   return sea;
 }

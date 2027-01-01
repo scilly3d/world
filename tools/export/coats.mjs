@@ -4,6 +4,7 @@ import { higherTownCoat } from '../../src/scenery/made/highertownquay.js';
 import { seaWallCoat } from '../../src/scenery/made/quayseawall.js';
 import { stAgnesCoat } from '../../src/scenery/made/stagnesquay.js';
 import { newGrimsbyCoat } from '../../src/scenery/made/newgrimsbyquay.js';
+import { churchQuayCoat } from '../../src/scenery/made/churchquay.js';
 import { quaysOf, skin } from '../../src/scenery/quays.js';
 
 export const COATS = {
@@ -12,4 +13,5 @@ export const COATS = {
   'higher-town-quay': (year) => (year >= 2008 ? [higherTownCoat()] : []),
   'st-agnes-quay': (year) => (year >= 2008 ? [stAgnesCoat()] : []),
   'new-grimsby-quay': (year) => (year >= 2006 ? [newGrimsbyCoat()] : []),
+  'church-quay': (year) => (year >= 2007 ? [churchQuayCoat()] : []),
 };

@@ -93,8 +93,14 @@ export function makeShade(scene, env) {
       try { draw(casters, into, camera); } finally { scene.children = all; }
     };
   };
+  let speck = null; // a map of a few texels
   return {
     lights,
+    // Something drawn into a shadow map nobody looks at, so that its program for that is ready (ahead.js).
+    taste(renderer, thing) {
+      if (!renderer.shadowMap.enabled) return; const { shadow } = painter, { shadowMap } = renderer, auto = shadowMap.autoUpdate; speck ??= newShadow({ mapSize: new THREE.Vector2(4, 4), radius: 1 });
+      painter.shadow = speck; shadowMap.autoUpdate = true; try { paint(renderer, [thing], true); } finally { painter.shadow = shadow; shadowMap.autoUpdate = auto; }
+    },
     // For stills: the next frame draws every map afresh, with what stands there by then. Otherwise a still can lack the shadows of what came in since the last look round.
     again() { round.setScalar(Infinity); stale.fill(true); },
     // Something that mostly stands still has moved: the near map is drawn again, a part a frame.

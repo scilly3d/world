@@ -7,7 +7,7 @@
 // added up, in no order, into a picture of their own: how thick the water is and its colour, the nearest counting most.
 // The shape of the jets, the lumps' sizes and how white they are is by eye, against photographs of gales on these rocks.
 import * as THREE from 'three';
-import { Pass } from './pass.js';
+import { Pass, apart } from './pass.js';
 import { Crests } from './crest.js';
 
 const SLOTS = 48, ACROSS = 8, DOWN = 6, TILE = 128, LAND = 32, ROW = 4; // ACROSS x DOWN: the bursts' tiles in the sun's picture
@@ -120,7 +120,7 @@ export class Bursts {
     this.sun = new THREE.WebGLRenderTarget(ACROSS * TILE, DOWN * TILE, plain); this.sum = new THREE.WebGLRenderTarget(4, 4, { ...plain, count: 2 });
     this.uniforms = { ...shared, uData: { value: this.data }, uLand: { value: this.land }, uLit: { value: this.sun.texture }, uEach: { value: each }, uFirst: { value: 0 }, uThin: { value: 1 }, uRes: { value: new THREE.Vector2() }, uFull: shared.uRes };
     const g = this.geometry = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0;
-    const make = (frag, defines) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines, uniforms: this.uniforms, vertexShader: VERT, fragmentShader: frag, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, toneMapped: false })), s = new THREE.Scene(); m.frustumCulled = false; s.add(m); return s; };
+    const make = (frag, defines) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, defines, uniforms: this.uniforms, vertexShader: VERT, fragmentShader: frag, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, toneMapped: false })), s = new THREE.Scene(); m.frustumCulled = false; s.add(m); apart.push(m); return s; };
     this.asSun = make(SUN_FRAG, { SUN: '' }); this.asSeen = make(FRAG, {});
     this.crests = surface ? new Crests(this.uniforms, surface, FRAG) : null; this.far = far;
     this.show = new Pass(SHOW, { uSum: { value: this.sum.textures[0] }, uThick: { value: this.sum.textures[1] } }, { transparent: true, depthTest: false });

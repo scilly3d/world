@@ -3,6 +3,7 @@
 import { BIG, CLUTTER } from './clutter.js';
 import { lin, LOOK } from './parts.js';
 import { Mesh } from './mesh.js';
+import { FINE } from './granite.js';
 import { LAYER } from './textures.js';
 import { kindNow } from './season.js';
 import { clothOn } from './cloth.js';
@@ -157,7 +158,7 @@ const PLANTS = {
   mesem(m, x, y, z, size, seed, fine) { PLANTS.bush(m, x, y, z, size, seed, fine, [0x5f7a40, 0xd77fb6, 0xc85098, 0xdd90c0].map(flat), 0.3, 1.8); },
   // The Canary palm: a thick ringed trunk and a full round head of feathers, each a rib with narrow leaves in a V either side; old ones hang dry.
   palm(m, x, y, z, size, seed, fine, dead = 0.93, wide = 1, reach = 1) { // dead: how far down its fronds are green, of 1; wide: how thick its trunk is; reach: how long its fronds are
-    const bark = { layer: LAYER.rubble, color: lin(0x77654f) }, rings = []; for (let i = 0; i <= 8; i++) rings.push([(0.34 - 0.06 * Math.min(1, i / 3)) * wide + (i === 8 ? 0.16 : 0), y - 0.2 + ((size + 0.2) * i) / 8]);
+    const bark = { layer: LAYER.rubble, door: FINE, color: lin(0x77654f) }, rings = []; for (let i = 0; i <= 8; i++) rings.push([(0.34 - 0.06 * Math.min(1, i / 3)) * wide + (i === 8 ? 0.16 : 0), y - 0.2 + ((size + 0.2) * i) / 8]);
     m.lathe({ x, z, sides: fine ? 11 : 6, rings: [...rings, [0.1, y + size + 0.35]], ...bark });
     const from = m.vertices, n = fine ? 58 : 20, bits = fine ? 9 : 3, green = [0x4f6a34, 0x5f7a3a, 0x47602f].map(flat), dry = flat(0x8f7a4e);
     for (let i = 0; i < n; i++) {
@@ -647,7 +648,7 @@ const PLANTS = {
   bluntleaf(m, x, y, z, size, seed, fine) { PLANTS.leaved(m, x, y, z, size, seed, fine, { tones: [0x5d8750, 0x6d975a, 0x4f7646, 0x93b46a, 0x648e54], many: 720, long: 0.13, wide: 0.075, round: true, tall: 0.95, bare: 0.1, stem: 0x7a6a58 }); },
   // Pride of Madeira grown to a small tree: a bent bare trunk that forks low, and at the end of every shoot a rosette of narrow grey-green leaves with a grey-blue spire standing out of it (P1486). `size`: how broad its head is.
   pridetree(m, x, y, z, size, seed, fine, trunk = 0.62, tones = [0x8f90bb, 0x7f83b2, 0xa5a4c8, 0x8b94a4]) {
-    const wood = { layer: LAYER.rubble, color: lin(0x5f4d3e) }, leaf = [0x5a7748, 0x4a683c, 0x6c8a56, 0x7d9a5e].map(flat), blue = tones.map(flat), n = Math.round((fine ? 24 : 7) * size * (trunk ? 1 : 0.7)), R = size * 0.5, H = size * trunk, up = size * 0.42;
+    const wood = { layer: LAYER.rubble, door: FINE, color: lin(0x5f4d3e) }, leaf = [0x5a7748, 0x4a683c, 0x6c8a56, 0x7d9a5e].map(flat), blue = tones.map(flat), n = Math.round((fine ? 24 : 7) * size * (trunk ? 1 : 0.7)), R = size * 0.5, H = size * trunk, up = size * 0.42;
     const fork = [x + 0.14 * size, y + H * 0.45, z - 0.08 * size]; if (trunk) { m.bar([x, y - 0.1, z], fork, 0.035 * size + 0.02, wood, fine ? 8 : 4); for (let i = 0; i < 4; i++) { const a = i * 1.57 + seed; m.bar(fork, [x + Math.cos(a) * R * 0.5, y + H * 1.05, z + Math.sin(a) * R * 0.5], 0.03 + 0.008 * size, wood, fine ? 7 : 3); } }
     for (let i = 0; i < n; i++) {
       const u = 1 - (i + 0.5) / n * 1.05, a = i * 2.39996 + seed, e = Math.sqrt(Math.max(0, 1 - u * u)), c = Math.cos(a), s = Math.sin(a), p = [x + c * e * R, y + H + up * Math.max(0, u) - 0.05, z + s * e * R], root = trunk ? [x + c * R * 0.35 * e, y + H * 1.02, z + s * R * 0.35 * e] : [x + c * 0.05, y, z + s * 0.05]; if (fine) m.bar(root, p, 0.014, wood, 4);
@@ -789,7 +790,7 @@ const PLANTS = {
   // An old cabbage palm that has been cut or blown down and come again: many stems from one root, a head on each from the knee to the top, so
   // the leaves hang almost to the ground all round. `size` is how high the top head's middle stands.
   palmclump(m, x, y, z, size, seed, fine) {
-    const bark = { layer: LAYER.rubble, color: lin(0x4d4538) }, greens = [0x55642f, 0x687538, 0x46552b, 0x83864a, 0x99955a].map(flat), dead = [0x9a7f52, 0x86694a].map(flat), heads = fine ? 40 : 18;
+    const bark = { layer: LAYER.rubble, door: FINE, color: lin(0x4d4538) }, greens = [0x55642f, 0x687538, 0x46552b, 0x83864a, 0x99955a].map(flat), dead = [0x9a7f52, 0x86694a].map(flat), heads = fine ? 40 : 18;
     for (let h = 0; h < heads; h++) {
       const k = (h + 0.3) / heads, a = h * 2.39996 + seed, phi = 0.1 + 1.95 * Math.sqrt(k), swell = 0.88 + 0.24 * rand(seed + h * 7), out = size * 0.34 * Math.sin(phi) * swell, up = size * Math.max(0.17, 0.42 + 0.56 * Math.cos(phi) * swell), c = Math.cos(a), s = Math.sin(a), t = [x + c * out, y + up, z + s * out], knee = [x + c * out * 0.5, y + up * 0.62, z + s * out * 0.5];
       m.bar([x + c * 0.2, y - 0.2, z + s * 0.2], knee, 0.08, bark, fine ? 6 : 4); m.bar(knee, t, 0.06, bark, fine ? 6 : 4);
@@ -822,7 +823,7 @@ const PLANTS = {
   },
   // The cabbage palm of these gardens: a bare trunk that forks, a ball of narrow leaves on each head, dead ones hanging under.
   cordyline(m, x, y, z, size, seed, fine) {
-    const bark = { layer: LAYER.rubble, color: lin(0x8a7a66), whole: true }, fork = size * 0.62, heads = size > 3.4 ? 3 : size > 3.1 ? 2 : 1;
+    const bark = { layer: LAYER.rubble, door: FINE, color: lin(0x8a7a66), whole: true }, fork = size * 0.62, heads = size > 3.4 ? 3 : size > 3.1 ? 2 : 1;
     m.bar([x, y - 0.2, z], [x, y + fork, z], 0.1, bark, 7);
     for (let h = 0; h < heads; h++) {
       const a = (h / heads) * 6.28 + seed, r = heads > 1 ? 0.45 : 0.05, t = [x + Math.cos(a) * r, y + size * (0.9 + 0.12 * rand(seed + h)), z + Math.sin(a) * r];
@@ -838,7 +839,7 @@ const THINGS = {
   // An old cabbage palm, forked, each head a great shock of leaves with the old ones hanging (P1532). `size` is its whole height; it forks along `turn`, the lower head that way.
   // A younger one, one great mop of leaves on a trunk that leans the way it is turned, the lowest hanging straight down (P1533). `size` to the middle of the mop.
   mophead(m, x, y, z, size, turn, fine) {
-    const bark = { layer: LAYER.rubble, color: lin(0x96897a) }, greens = [0x6c8038, 0x5f7a34, 0x86954a, 0x4b6630].map(flat), old = [0xa39a4c, 0xb08f52, 0xc0a566].map(flat), n = fine ? 330 : 34, t = [x + Math.cos(turn) * size * 0.2, y + size, z + Math.sin(turn) * size * 0.2];
+    const bark = { layer: LAYER.rubble, door: FINE, color: lin(0x96897a) }, greens = [0x6c8038, 0x5f7a34, 0x86954a, 0x4b6630].map(flat), old = [0xa39a4c, 0xb08f52, 0xc0a566].map(flat), n = fine ? 330 : 34, t = [x + Math.cos(turn) * size * 0.2, y + size, z + Math.sin(turn) * size * 0.2];
     m.bar([x, y - 0.2, z], t, 0.11, bark, 8); const from = m.vertices;
     for (let i = 0; i < n; i++) { const k = i / n, q = rand(i * 1.3 + x), low = k > 0.72; strap(m, t[0], t[1] - 0.3 * k, t[2], i * 2.4, { long: 0.85 + 0.4 * q, wide: fine ? 0.05 : 0.17, lean: 0.06 + 2.0 * k ** 1.1 + 0.2 * q, droop: low ? 0.3 : 0.22, look: low && q < 0.55 ? old[i % 3] : greens[i % 4], bits: fine ? 4 : 3 }); }
     sways(m, from, t, 1.2, 1.1);
@@ -866,7 +867,7 @@ const THINGS = {
     }
   },
   cabbage(m, x, y, z, size, turn, fine) {
-    const bark = { layer: LAYER.rubble, color: lin(0x96897a) }, greens = [0x6c8038, 0x566b3a, 0x7d8a45, 0x47602f].map(flat), old = [0x9a8f4a, 0xa58a4c].map(flat), fork = y + size * 0.47;
+    const bark = { layer: LAYER.rubble, door: FINE, color: lin(0x96897a) }, greens = [0x6c8038, 0x566b3a, 0x7d8a45, 0x47602f].map(flat), old = [0x9a8f4a, 0xa58a4c].map(flat), fork = y + size * 0.47;
     m.bar([x, y - 0.2, z], [x + 0.03, fork, z], 0.13, bark, 8);
     for (const [way, up] of [[-0.42, 0.79], [0.6, 0.735]]) {
       const t = [x + Math.cos(turn) * way, y + size * up, z + Math.sin(turn) * way], n = fine ? 230 : 46; m.bar([x + 0.03, fork - 0.08, z], t, 0.095, bark, 7);

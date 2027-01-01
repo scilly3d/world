@@ -111,7 +111,7 @@ export async function createSea({ renderer, scene, env, bathymetry = () => -20, 
   let masks = [], frame = 0, job = 0, owed = 0, now = 0, tides = null, solving = false; // solving: whether to go back to the solved water after the tide has run
 
   const sea = {
-    conditions: null, waves: null, ground: bathymetry, sky, gpu, surface, over, wakes, get near() { return near; },
+    conditions: null, waves: null, ground: bathymetry, sky, gpu, surface, streaks, over, wakes, get near() { return near; },
     // Solved water on or off; says which it is now, or null if this machine cannot.
     solve(on = !near?.on) {
       if (tides) return false; // it is solved for one height of the tide

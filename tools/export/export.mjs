@@ -14,7 +14,7 @@ import { writeGlb } from './glb.mjs';
 
 // after stuff.mjs, which listens to what they load
 const { MADE_OF, SHAPES, SKIN, drawSkins, laid, saveSkins, shapes } = await import('./stones.mjs');
-const { CLOSE, NEAR, WIDE } = await import('../../src/scenery/squares.js'), { gather, reader, sortOut, fewer, joined } = await import('./build.mjs'), { NAMES } = await import('./look.mjs'), { makePictures, slug } = await import('./pictures.mjs');
+const { CLOSE, NEAR, WIDE } = await import('../../src/scenery/squares.js'), { gather, reader, sortOut, fewer, joined } = await import('./build.mjs'), { NAMES } = await import('./look.mjs'), { BUOYS } = await import('../../src/scilly/marks-data.js'), { fromGrid } = await import('../../src/app/grid.js'), { BUOY_LAMP, CARDINAL_LAMP } = await import('../../src/scenery/made/seamarks.js'), { makePictures, slug } = await import('./pictures.mjs');
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PLACES = { 'par-beach': [2700, -5600, 3350, -5000] };
@@ -38,7 +38,7 @@ function dress(parts) {
 
 // One file: 250 m square of built things, or 1 km of field walls. Its places are counted from its own middle, on the sea's level.
 function one(squares, { file, kind, keys, side, x, z, wide, year, season }, { out, sizes, white, was, measure }) {
-  const at = [x + wide / 2, 0, z + wide / 2], make = (key) => gather(squares, { kind, key, side, year, season }), sum = () => createHash('sha256').update(TOOL).update(JSON.stringify(white));
+  const at = kind === 'buoy' ? [0, 0, 0] : [x + wide / 2, 0, z + wide / 2], make = (key) => gather(squares, { kind, key, side, year, season }), sum = () => createHash('sha256').update(TOOL).update(JSON.stringify(white));
   const count = (h, m) => { for (const k of ['position', 'normal', 'uv', 'face']) h.update(new Float32Array(m[k])); h.update(new Uint8Array(m.color)).update(new Uint8Array(m.kind)).update(new Uint32Array(m.index)).update(JSON.stringify(m.stuff.filter((s, i) => s !== m.stuff[i - 1]))); };
   if (was && (measure || fs.existsSync(`${out}/${file}`))) { const h = sum(); for (const key of keys) count(h, make(key)); if (h.digest('hex').slice(0, 20) === was.same) return { ...was, kept: true }; }
   const all = new Map(), h = sum(); // the parts of its small squares, those of one material together; one square at a time, as a town's take gigabytes
@@ -49,7 +49,7 @@ function one(squares, { file, kind, keys, side, x, z, wide, year, season }, { ou
   const lo = [Infinity, Infinity, Infinity], hi = lo.map((v) => -v); if (!measure) for (const p of parts) for (let i = 0; i < p.position.length; i++) { const k = i % 3, v = p.position[i] + at[k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
   const looks = dress(parts), sheets = parts.map((p, i) => ({ ...p, material: i })), surfaces = {}; for (const p of parts) surfaces[p.material.surface] = (surfaces[p.material.surface] ?? 0) + p.index.length / 3;
   const bytes = measure ? parts.reduce((s, p) => s + p.bytes, 0) : writeGlb(`${out}/${file}`, { name: file.replace(/^.*\/|\.glb$/g, ''), at, parts: sheets, ...looks });
-  return { file, kind, origin: at, ...(!measure && { min: lo.map((v) => +v.toFixed(2)), max: hi.map((v) => +v.toFixed(2)) }), triangles: parts.reduce((s, p) => s + p.index.length / 3, 0), materials: parts.length, bytes, surfaces, same };
+  return { file, kind, ...(kind === 'buoy' && { name: keys[0].name, floats: [x, z], ...(keys[0].light && !(keys[0].litFrom > year) && { light: keys[0].light, lamp: BUOY_LAMP[keys[0].kind] ?? CARDINAL_LAMP }) }), origin: at, ...(!measure && { min: lo.map((v) => +v.toFixed(2)), max: hi.map((v) => +v.toFixed(2)) }), triangles: parts.reduce((s, p) => s + p.index.length / 3, 0), materials: parts.length, bytes, surfaces, same };
 }
 
 // The field walls' stones in a 250 m square: a file of 4 x 4 matrices, by columns, one a stone, those of the first shape in stones.glb first. `many`: how many there are of each.
@@ -81,6 +81,7 @@ async function main() {
   for (const key of built[CLOSE]) { const [i, j] = key.split(',').map(Number), a = Math.floor((i * CLOSE) / NEAR), b = Math.floor((j * CLOSE) / NEAR), k = `${a},${b}`; if (!by.has(k)) by.set(k, { file: `built_${a}_${b}.glb`, kind: 'built', keys: [], side: CLOSE, x: a * NEAR, z: b * NEAR, wide: NEAR, year, season }); by.get(k).keys.push(key); }
   for (const key of field) { const [a, b] = key.split(',').map(Number); by.set(`field ${key}`, { file: `walls_${a}_${b}.glb`, kind: 'field', keys: [key], side: WIDE, x: a * WIDE, z: b * WIDE, wide: WIDE, year, season }); }
   for (const key of stones) { const [a, b] = key.split(',').map((v) => Math.floor((v * CLOSE) / NEAR)), k = `stones ${a},${b}`; if (!by.has(k)) by.set(k, { file: `stones_${a}_${b}.bin`, kind: 'stones', keys: [], x: a * NEAR, z: b * NEAR, wide: NEAR }); by.get(k).keys.push(key); }
+  for (const b of BUOYS) { const { x, z } = fromGrid(b.e, b.n); if (!(b.from > year)) by.set(`buoy ${b.id}`, { file: `buoy_${b.id}.glb`, kind: 'buoy', keys: [b], x, z, wide: 0, year, season }); }
   const standing = new Set([...by.values()].map((j) => j.file)); for (const f of [...files.keys()]) if (!standing.has(f) && !f.startsWith('coat_') && f !== 'stones.glb') { files.delete(f); fs.rmSync(`${out}/${f}`, { force: true }); } // what has gone from the islands
   if (!measure && !(files.get('stones.glb')?.same === TOOL && fs.existsSync(`${out}/stones.glb`) && SKIN.every((f) => fs.existsSync(`${out}/textures/${f}`)))) files.set('stones.glb', await makeStones(out));
   if (!measure) for (const f of await coats(out, box, year)) files.set(f.file, f);

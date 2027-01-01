@@ -16,6 +16,7 @@ node tools/export/export.mjs --out DIR --all --measure            # writes no mo
 | `built_A_B.glb` | everything built in a square of 250 m: x from A × 250, z from B × 250 |
 | `walls_A_B.glb` | the dark inside of the field walls in a square of 1 km, and their foundations |
 | `stones.glb`, `stones_A_B.bin` | the stones of those walls: see below |
+| `buoy_*.glb` | the navigation buoys, each about 0, 0 with its water line at y = 0. They float: `floats` in the manifest is the x and z of each, and the height is the sea's. `lamp` is how high its light is, m |
 | `coat_*.glb` | the stained coats some quays wear, 8 to 12 mm off the walls they cover (`coats.mjs`: a new one goes in there) |
 | `models/*.glb` | the things modelled in Blender, in full, one file for each paint a thing is given |
 | `textures/` | pictures the built files share, which they name by a path beside them |

@@ -20,7 +20,7 @@ const PARTS = {
   slate: 'slated hungSlates slateRings slateLichen', 'clay tile': 'pantiles rolltiles capTiles ridge hungTiles', 'corrugated sheet': 'corrugated',
   granite: 'packed boulder cobble boulderWall heapedWall greatBoulder greatStone ruinWall boulderPier granitePier pillowWall cobbleTopWall seaCobbles crag ashlar faced', brick: 'brickStack herringboneRing brickPaving',
   'window frame': 'window glazing lightWall hippedDormer sashBay archedSash leadedLight', 'painted wood': 'shiplap door moulding dentils eave uprightBoards streetDoor', gutter: 'gutter', lettering: 'lettering', lichen: 'lichenFreckles lichenPatches', bicycle: 'bicycle',
-  'painted metal': 'tubeRail latticeTower castRail spearRails cableLadder drumDish kerbRailings feedDish chainRail chainPosts', terracotta: 'chimneyPot', polythene: 'polytunnel', 'stained glass': 'stainedGlass',
+  'painted metal': 'tubeRail latticeTower castRail spearRails cableLadder drumDish kerbRailings feedDish chainRail chainPosts', terracotta: 'chimneyPot', polythene: 'polytunnel', turf: 'mownLawn', 'stained glass': 'stainedGlass',
 };
 const OF = new Map(Object.entries(PARTS).flatMap(([stuff, names]) => names.split(' ').map((n) => [n, stuff])));
 
@@ -38,12 +38,13 @@ const within = (stuff, make) => function (m, ...more) { const mesh = m?.mesh ?? 
 globalThis.scenerySays = { mark, within };
 
 // A file's code with its names told, in lines put after its last.
-export function told(code) {
-  const looks = new Set(), parts = new Set();
+const GREEN = /^(blades|hedge|bush|palm|pine|shrub|grass|ivy|creeper|thicket|flowers|tussock|fern|bracken)/i; // parts that are plants, in whatever file
+export function told(code, url = '') {
+  const looks = new Set(), parts = new Map();
   for (const line of code.split('\n')) {
     if (/^(export )?const /.test(line)) for (const [, n] of line.matchAll(/(?:^(?:export )?const |, )([A-Z][A-Z0-9_]+) = /g)) looks.add(n);
-    const f = /^(?:export )?function (\w+)\(m\b/.exec(line)?.[1]; if (OF.has(f)) parts.add(f);
+    const f = /^(?:export )?function (\w+)\(m\b/.exec(line)?.[1]; if (/^(flowerTray|heap|stem|forkedTrunk)$/.test(f)) continue; if (OF.has(f)) parts.set(f, OF.get(f)); else if (f && (GREEN.test(f) || /\/(planting|thicket)\.js$/.test(url))) parts.set(f, 'foliage');
   }
-  return `${code}\n${[...looks].map((n) => `if (typeof ${n} !== 'undefined') scenerySays.mark('${n}', ${n});`).join('\n')}\n${[...parts].map((n) => `${n} = scenerySays.within('${OF.get(n)}', ${n});`).join('\n')}\n`;
+  return `${code}\n${[...looks].map((n) => `if (typeof ${n} !== 'undefined') scenerySays.mark('${n}', ${n});`).join('\n')}\n${[...parts].map(([n, s]) => `${n} = scenerySays.within('${s}', ${n});`).join('\n')}\n${/\/garden\.js$/.test(url) ? "for (const k in PLANTS) if (typeof PLANTS[k] === 'function') PLANTS[k] = scenerySays.within('foliage', PLANTS[k]);\n" : ''}`;
 }
-registerHooks({ load(url, context, next) { const r = next(url, context); return /\/src\/scenery\/.*\.js$/.test(url) && r.source ? { ...r, source: told(r.source.toString()) } : r; } });
+registerHooks({ load(url, context, next) { const r = next(url, context); return /\/src\/scenery\/.*\.js$/.test(url) && r.source ? { ...r, source: told(r.source.toString(), url) } : r; } });

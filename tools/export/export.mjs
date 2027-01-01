@@ -41,7 +41,7 @@ function one(squares, { file, kind, keys, side, x, z, wide, year, season }, { ou
   const count = (h, m) => { for (const k of ['position', 'normal', 'uv', 'face']) h.update(new Float32Array(m[k])); h.update(new Uint8Array(m.color)).update(new Uint8Array(m.kind)).update(new Uint32Array(m.index)).update(JSON.stringify(m.stuff.filter((s, i) => s !== m.stuff[i - 1]))); };
   if (was && (measure || fs.existsSync(`${out}/${file}`))) { const h = sum(); for (const key of keys) count(h, make(key)); if (h.digest('hex').slice(0, 20) === was.same) return { ...was, kept: true }; }
   const all = new Map(), h = sum(); // the parts of its small squares, those of one material together; one square at a time, as a town's take gigabytes
-  for (const key of keys) { const m = make(key); count(h, m); for (const p of sortOut(m, { at, white, sizes, ...(kind === 'field' && { longest: 1.5 }) })) { const k = p.material.name; if (!all.has(k)) all.set(k, []); all.get(k).push(measure ? { material: p.material, bytes: ['position', 'normal', 'tangent', 'uv', 'index'].reduce((t, k) => t + (p[k]?.byteLength ?? 0), 0), index: { length: p.index.length } } : p); } }
+  for (const key of keys) { const m = make(key); count(h, m); for (const p of sortOut(m, { at, white, sizes, ...(kind === 'field' && { longest: 1.5 }) })) { const k = p.material.name; if (!all.has(k)) all.set(k, []); all.get(k).push(measure ? { material: p.material, bytes: ['position', 'normal', 'tangent', 'uv', 'index'].reduce((t, k) => t + (p[k]?.byteLength ?? 0), 0), index: { length: p.index.length }, broad: p.broad } : p); } }
   const same = h.digest('hex').slice(0, 20);
   const parts = fewer([...all.values()].map(joined));
   if (!parts.length) return null;

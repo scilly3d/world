@@ -15,7 +15,7 @@ export class Told extends Mesh {
   constructor() { super(0); this.stuff = []; }
   say(look) { const s = look?.stuff ?? this.made ?? null; for (let i = this.stuff.length, n = this.vertices; i < n; i++) this.stuff.push(s); }
   poly(p, look) { super.poly(p, look); this.say(look); }
-  blade(p, n, look, ...more) { super.blade(p, n, look, ...more); this.say(look); }
+  blade(p, n, look, ...more) { super.blade(p, n, look, ...more); this.say(look.stuff ? look : { stuff: 'foliage' }); }
   patch(...a) { super.patch(...a); this.say(null); }
   lathe(a) { super.lathe(a); this.say(a); }
   // The coat of a garden's bush, as big and as green as the one leaves.js hangs on it (plants.js, `beds`), but every leaf a leaf.
@@ -64,7 +64,7 @@ class Part {
     const old = key !== null && this.seen.get(key); if (old !== false && old !== undefined) return old;
     const at = this.position.length / 3; this.position.push(...p); this.normal.push(...n); this.uv.push(uv[0], uv[1]); if (this.tangent) this.tangent.push(...t); if (key !== null) this.seen.set(key, at); return at;
   }
-  done() { return { material: this.material, position: this.position.done(), normal: this.normal.done(), ...(this.tangent && { tangent: this.tangent.done() }), uv: this.uv.done(), index: this.index.done() }; }
+  done() { return { material: this.material, position: this.position.done(), normal: this.normal.done(), ...(this.tangent && { tangent: this.tangent.done() }), uv: this.uv.done(), index: this.index.done(), broad: this.broad ?? 0 }; }
 }
 
 // at: what places are counted from. white, sizes: each picture's own (pictures.mjs, scans.json). Returns { parts, materials: [{ name, surface, tint?, rough? }] }
@@ -98,6 +98,7 @@ export function sortOut(m, { at, white, sizes, longest = LONGEST }) {
       const tiny = small ? [3, 2] : [1, 1]; // one stone's own shade need not be so exact
       const L = tiny[0] * Math.round(Math.log(mean[1]) / STEP / tiny[0]), r = tiny[1] * Math.round(Math.log(mean[0] / mean[1]) / HUE / tiny[1]), v = tiny[1] * Math.round(Math.log(mean[2] / mean[1]) / HUE / tiny[1]), quick = (((kindOf * 1024 + L + 512) * 256 + r + 128) * 256) + v + 128;
       const p = tinted.get(quick) ?? keep(quick, `scan ${layer} ${name} ${L} ${r} ${v}`, () => { const g = Math.exp(L * STEP); return { name: `${name}.${stuff ? `${LAYERS[layer]}.` : ''}${[L, r, v].map((w) => (w < 0 ? `m${-w}` : w)).join('_')}`, surface: name, picture: LAYERS[layer], tint: [g * Math.exp(r * HUE), g, g * Math.exp(v * HUE)].map((w) => +Math.min(1, w).toFixed(4)) }; });
+      if (!small) p.broad = (p.broad ?? 0) + 1;
       for (const q of [x, y, z]) { const old = p.seen.get(q.id); p.index.push(old ?? p.point(q.id, q.p, q.n, [q.t[0] / size[0], q.t[1] / size[1]], tangent(q.n))); }
     };
     const go = (x, y, z, deep) => {
@@ -137,11 +138,11 @@ export function sortOut(m, { at, white, sizes, longest = LONGEST }) {
     const ids = [I[i], I[i + 1], I[i + 2]], [a] = ids, layer = K[a * 4], open = K[a * 4 + 1], seed = K[a * 4 + 2], door = K[a * 4 + 3], stuff = tells(LAYERS[layer]) ? m.stuff[a] : null, q = ids.map(place), g = cross(sub(q[1], q[0]), sub(q[2], q[0])), area = Math.hypot(...g);
     if (open > 0 && open < 6 && layer !== LAYER.glasshouse && ids[1] === a + 1) { const ring = [a]; let j = i; while (j < I.length && I[j] === a) { if (j === i) ring.push(I[j + 1]); ring.push(I[j + 2]); j += 3; } drawn(ring, open, seed, door); }
     if (area < 1e-10) continue;
-    const leaf = open === 11 && layer === LAYER.render, flat = unit(g);
-    if (open === 11) { const key = ids.slice().sort((x, y) => x - y).join(); if (key === before) continue; before = key; } // a leaf is made twice, once for each side; here its material has both
+    const leaf = (open === 11 || stuff === 'foliage') && layer === LAYER.render, flat = unit(g);
+    if (leaf || open === 11) { const key = ids.slice().sort((x, y) => x - y).join(); if (key === before) continue; before = key; } // a leaf is made twice, once for each side; here its material has both
     const c = ids.map((v) => vec(C, v, 3).map((w) => w / 255)), t = ids.map((v) => vec(U, v, 2)), n = ids.map((v) => vec(N, v, 3));
     if (open === 7) { const f = vec(F, a, 2), low = Math.min(0, ...t.map((v) => v[0])); pane(q, flat, t.map(([x, y]) => [f[0] ? (x - low) / f[0] : 0.5, f[1] ? y / f[1] : 0.5]), seed + Math.round(f[0] * 20)); continue; }
-    const kind = { layer, open, seed };
+    const kind = { layer, open: leaf ? 11 : open, seed };
     if (leaf || open === 8 || open === 9 || open === 10) {
       const name = stuff ?? (leaf ? 'foliage' : open === 8 ? 'paint' : 'cloth'), rough = leaf ? 0.6 : open === 8 ? Math.max(0.05, Math.round((door / 255) * 20) / 20) : 0.9, l = open === 8 ? 1 : 1;
       plain(name, rough, q.map((v, k) => [v, leaf || open > 8 ? flat : n[k], shade(c[k], kind, t[k][0], t[k][1], n[k][1]).map((w) => w * l)]), ids); continue;
@@ -153,13 +154,13 @@ export function sortOut(m, { at, white, sizes, longest = LONGEST }) {
 }
 
 // Parts of a few triangles in a tint of their own are given the nearest tint that more has: a garden wall can hold hundreds of them, and every material costs whoever draws it.
-// few: triangles; near: how far the tint may be off, as a share of it, and for the fewest of all.
-export function fewer(parts, { few = 400, near = 0.16, rare = 24, off = 0.4 } = {}) {
+// few: triangles; near: how far the tint may be off, as a share of it, and for the fewest of all. Where any are of a broad face (`broad`), on which a step in colour shows, hardly at all.
+export function fewer(parts, { few = 400, near = 0.16, rare = 24, off = 0.4, smooth = 0.05 } = {}) {
   const kinds = new Map(), out = []; for (const p of parts) { if (!p.material.tint) { out.push(p); continue; } const k = `${p.material.surface} ${p.material.picture}`; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(p); }
   for (const list of kinds.values()) {
     const kept = []; list.sort((a, b) => b.index.length - a.index.length || (a.material.name < b.material.name ? -1 : 1));
     for (const p of list) {
-      const n = p.index.length / 3; let best = null, d = n < rare ? off : near;
+      const n = p.index.length / 3; let best = null, d = p.broad ? smooth : n < rare ? off : near;
       if (n < few) for (const q of kept) { const e = Math.max(...p.material.tint.map((v, i) => Math.abs(Math.log(v / q.part.material.tint[i])))); if (e < d) { d = e; best = q; } }
       if (best) best.more.push(p); else kept.push({ part: p, more: [] });
     }
@@ -169,8 +170,8 @@ export function fewer(parts, { few = 400, near = 0.16, rare = 24, off = 0.4 } = 
 }
 // Parts as one, of the first one's material.
 export function joined(list) {
-  if (list.length === 1) return list[0]; if (list[0].bytes) return { material: list[0].material, bytes: list.reduce((s, p) => s + p.bytes, 0), index: { length: list.reduce((s, p) => s + p.index.length, 0) } }; // only measured
+  if (list.length === 1) return list[0]; if (list[0].bytes) return { material: list[0].material, bytes: list.reduce((s, p) => s + p.bytes, 0), index: { length: list.reduce((s, p) => s + p.index.length, 0) }, broad: list.reduce((s, p) => s + p.broad, 0) }; // only measured
   const index = new Uint32Array(list.reduce((s, p) => s + p.index.length, 0)), all = (k) => { const a = new Float32Array(list.reduce((s, p) => s + p[k].length, 0)); let o = 0; for (const p of list) { a.set(p[k], o); o += p[k].length; } return a; };
   let o = 0, v = 0; for (const p of list) { for (const i of p.index) index[o++] = i + v; v += p.position.length / 3; }
-  return { material: list[0].material, position: all('position'), normal: all('normal'), ...(list[0].tangent && { tangent: all('tangent') }), uv: all('uv'), index };
+  return { material: list[0].material, position: all('position'), normal: all('normal'), ...(list[0].tangent && { tangent: all('tangent') }), uv: all('uv'), index, broad: list.reduce((s, p) => s + p.broad, 0) };
 }

@@ -1,7 +1,7 @@
 // Fetches and makes squares of close ground off the main thread, one at a time.
 import { fitBlocks } from './blocks.js';
 import { carver } from './carve.js';
-import { buildClose, inner, letDown, lower, ready, unpackClose, widen } from './close-build.js';
+import { buildClose, inner, letDown, lower, ready, settle, unpackClose, widen } from './close-build.js';
 
 let last = Promise.resolve();
 const packs = new Map(); // where the squares come joined in one file, for a host that takes few: url -> Promise of its bytes
@@ -18,6 +18,7 @@ onmessage = ({ data: { id, url, part, near, step, off, blocks, beds, loose, quay
     try {
       let h = await square({ url, part }, step); if (near) { const all = await Promise.all(near.map((n) => n && square(n, step))); h = widen(h, (i, j) => all[(j + 1) * 3 + i + 1]); }
       if (quays) h = lower(h, quays.x, quays.z, (at) => carver(quays.rings, at));
+      if (near && beds) h = settle(h, beds);
       await ready;
       const done = buildClose(near ? letDown(h) : h, off, quays ? 2 : 1); done.blocks = blocks && fitBlocks(h, ...blocks, beds, loose); if (done.blocks) done.blocks.bare = inner(h);
       const parts = done.blocks ? [done.blocks.bare.buffer, ...['big', 'small', 'weed', 'beds'].flatMap((k) => [done.blocks[k].at.buffer, done.blocks[k].look.buffer])] : [];

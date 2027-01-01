@@ -5,10 +5,10 @@ import { readFile } from 'node:fs/promises';
 import { Heights } from '../src/scilly/heights.js';
 import { LandMesh } from '../src/scilly/mesh.js';
 import { CloseLand, workers } from '../src/scilly/close.js';
-import { BED, CAST, MAT, WEED, fitBlocks } from '../src/scilly/blocks.js';
+import { BED, CAST, LOOSE, MAT, PLACED, WEED, fitBlocks } from '../src/scilly/blocks.js';
 import shores from '../src/scilly/shores.js';
 import { carver } from '../src/scilly/carve.js';
-import { ROUND, SIDE, UNIT, buildClose, inner, letDown, lower, ready, unpackClose, widen } from '../src/scilly/close-build.js';
+import { ROUND, SIDE, UNIT, buildClose, inner, letDown, lower, ready, unpackClose, settle, widen } from '../src/scilly/close-build.js';
 
 const from = (name) => readFile(new URL(`../public/scilly/${name}`, import.meta.url));
 const map = await Heights.load(async (name) => new Response(await from(name)));
@@ -159,4 +159,15 @@ test('a floor that is `only` its own ring leaves the land beside it alone; anoth
   assert.equal(at({ only: true }, 0), 9); assert.equal(at({}, 0), 9);
   assert.equal(at({ only: true }, 2), hill(2, 0)); assert.ok(at({}, 2) < hill(2, 0) - 0.3);
   assert.equal(carver([{ ring, floor: 9, only: true }], hill).rings[0].only, true); // the worker is told too
+});
+
+test('a bank of cobbles is small stones lying close, not blocks of rock, and boulders stay where the survey is uneven', async () => {
+  // The bar out to White Island, off St Martin's (P2163), all taken for shingle.
+  const h = await wide(49, 12), beds = new Uint8Array(66 * 66).fill(2), s = settle(h, beds), W = SIDE + 2 * ROUND, near = (b) => Math.hypot(b.x - 121, b.z - 90) < 30; // cm to m below
+  const list = ({ at, look }) => Array.from({ length: at.length / 4 }, (_, i) => ({ x: at[i * 4] / 100, z: at[i * 4 + 1] / 100, y: at[i * 4 + 2] / 100, foot: at[i * 4 + 3], long: 0.06 * Math.max(look[i * 8], look[i * 8 + 1]) })).filter(near);
+  const was = fitBlocks(h, 9 * SIDE, -28 * SIDE), now = fitBlocks(s, 9 * SIDE, -28 * SIDE, beds), rocks = (f) => [...list(f.big), ...list(f.small)].filter((b) => b.foot < LOOSE), cobbles = list(now.small).filter((b) => b.foot >= LOOSE && b.foot < PLACED).map((b) => b.long).sort((p, q) => p - q);
+  assert.ok(rocks(now).length < 0.5 * rocks(was).length && rocks(now).length > 20, `${rocks(was).length} rocks, now ${rocks(now).length}`);
+  const at = (p) => cobbles[Math.floor(p * cobbles.length)]; assert.ok(cobbles.length > 4000 && at(0.5) > 0.2 && at(0.5) < 0.45 && at(0.9) < 0.75, `${cobbles.length}: ${at(0.1)}, ${at(0.5)}, ${at(0.9)}`);
+  for (const b of list(now.small)) { const y = h[(Math.floor(b.z) + ROUND) * W + Math.floor(b.x) + ROUND]; assert.ok(b.foot < LOOSE || b.y - y < 0.9, `a cobble ${b.y - y} m up at ${b.x}, ${b.z}`); }
+  assert.ok(h.stony !== s.stony && !settle(h, new Uint8Array(66 * 66)).cobbles.some((v) => v), 'nothing changes where there are no cobbles');
 });

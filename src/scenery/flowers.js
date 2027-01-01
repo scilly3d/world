@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { greenery } from '../app/air.js';
 import { WIND, windUniforms } from '../app/wind.js';
 import { onDeck } from './bracken.js';
-import { offStands } from './close.js';
+import { standNear } from './close.js';
+import { Growing } from './growing.js';
 import { ROW, SEASON_GLSL, STRIDE, codes, fieldCode, salty, season, wayOf } from './flowerland.js';
 import { COVER, groundTextures } from './ground.js';
 import { offPath } from './paths.js';
@@ -61,10 +62,13 @@ export function cushion(level) {
 }
 
 // What stands in the square whose corner is x0, z0: x, y, z, turn for each, then size, its own luck and its kind. In a mixed order, so that the first few are spread about.
-export function plantFlowers(x0, z0, { codeAt, noise, paths, heightAt, stands = [], onRock = () => false }) {
+export function plantFlowers(x0, z0, what) { const steps = plantingFlowers(x0, z0, what); let s; do s = steps.next(); while (!s.done); return s.value; }
+// The same a little at a time (growing.js).
+export function* plantingFlowers(x0, z0, { codeAt, noise, paths, heightAt, stands = [], onRock = () => false }) {
   const out = { narcissus: [], thrift: [] }, data = noise.image.data, N = noise.image.width, { CELL, X0, Z0 } = COVER;
   const tile = (x, z, scale, k) => { const u = x * scale * N - 0.5, v = z * scale * N - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = (p, r) => data[((((r % N) + N) % N) * N + (((p % N) + N) % N)) * 4 + k] / 255; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
   for (let cz = z0; cz < z0 + SIDE; cz += CELL) for (let cx = x0; cx < x0 + SIDE; cx += CELL) {
+    yield;
     const code = codeAt(cx + 1, cz + 1), a = Math.round((cx - X0) / CELL), b = Math.round((cz - Z0) / CELL);
     const fields = new Set(); for (let q = -1; q < 2; q++) for (let p = -1; p < 2; p++) { const c = codeAt(cx + 1 + p * CELL, cz + 1 + q * CELL); if (codes(c)) fields.add(c); }
     for (const field of fields) { // every clump whose place falls in this cell: the rows run on from one to the next
@@ -74,13 +78,13 @@ export function plantFlowers(x0, z0, { codeAt, noise, paths, heightAt, stands = 
         const u = i * STRIDE, v = r * ROW; if (Math.floor((u * c - v * s - cx) / CELL) || Math.floor((u * s + v * c - cz) / CELL)) continue;
         if (chance(i, r, 4) < 0.06) continue; const U = u + (chance(i, r, 1) - 0.5) * 0.2, V = v + (chance(i, r, 2) - 0.5) * 0.22, x = U * c - V * s, z = U * s + V * c;
         if (fieldCode((i, j) => codeAt(X0 + (i + 0.5) * CELL, Z0 + (j + 0.5) * CELL), (x - X0) / CELL, (z - Z0) / CELL) !== field) continue;
-        if (offPath(paths, x, z) < 0.5 || offStands(stands, x, z) < 0.4) continue;
+        if (offPath(paths, x, z) < 0.5 || standNear(stands, x, z) < 0.4) continue;
         out.narcissus.push([chance(i, r, 3), x, heightAt(x, z), z, (chance(i, r, 5) - 0.5) * 1.6 + 0.6, 0.42 * (0.84 + 0.32 * chance(i, r, 6)), chance(i, r, 7), bulbs.kind]);
       }
     }
     if (salty(code) && !fields.size) for (let k = 0; k < 40; k++) { // the same drifts as the ground shows (thriftAt)
       const x = cx + chance(a, b, k * 3) * CELL, z = cz + chance(a, b, k * 3 + 1) * CELL, drift = tile(x, z, 0.031, 2) * 0.45 + tile(x, z, 0.17, 0) * 0.35 + tile(x, z, 0.0071, 0) * 0.2, luck = chance(a, b, k * 3 + 2); if (Math.min(1, Math.max(0, (drift - 0.49) / 0.09)) * (code === 36 ? 0.4 : 0.8) < luck) continue;
-      const y = heightAt(x, z); if (y < 4 || y > 27 || Math.abs(heightAt(x + 0.6, z) - heightAt(x - 0.6, z)) + Math.abs(heightAt(x, z + 0.6) - heightAt(x, z - 0.6)) > 1.1 || onRock(x, z) || offPath(paths, x, z) < 0.35 || offStands(stands, x, z) < 0.4) continue;
+      const y = heightAt(x, z); if (y < 4 || y > 27 || Math.abs(heightAt(x + 0.6, z) - heightAt(x - 0.6, z)) + Math.abs(heightAt(x, z + 0.6) - heightAt(x, z - 0.6)) > 1.1 || onRock(x, z) || offPath(paths, x, z) < 0.35 || standNear(stands, x, z) < 0.4) continue;
       out.thrift.push([chance(a, b, k + 200), x, y, z, luck * 40, 0.2 + 0.26 * chance(a, b, k + 300), chance(a, b, k + 400), 0]);
     }
   }
@@ -124,11 +128,12 @@ function material(env, kind, reach) {
 export async function createFlowers(ctx, heightAt, stands, stones, quays = []) {
   const pictures = await groundTextures(), group = new THREE.Group(), squares = new Map(), seen = new THREE.Vector3(Infinity), chosen = { finer: 0, p: new THREE.Vector3(), what: '' }; group.name = 'grass'; // the photo (photo/capture.js) takes it as grass
   const sorts = Object.fromEntries([['narcissus', narcissus], ['thrift', cushion]].map(([k, make]) => { const reach = { value: 0 }; return [k, { shapes: [0, 1, 2].map(make), reach, stuff: material(ctx.env, k, reach) }]; }));
+  for (const { shapes, stuff } of Object.values(sorts)) ctx.ahead?.also(new THREE.Mesh(shapes[0], stuff));
   let was = 0, left = [], fresh = true;
   const any = (x, z) => { for (let j = 2; j < SIDE; j += COVER.CELL) for (let i = 2; i < SIDE; i += COVER.CELL) if (pictures.codeAt(x + i, z + j) > 31) return true; return false; };
-  const make = (i, j) => {
+  const growing = new Growing(), make = function* (i, j) {
     const x = i * SIDE, z = j * SIDE, none = { ground: heightAt(x + SIDE / 2, z + SIDE / 2), meshes: [] }; if (!any(x, z)) return none;
-    for (const [kind, { place, look }] of Object.entries(plantFlowers(x, z, { ...pictures, heightAt, stands, onRock: (x, z) => stones?.on(x, z) || onDeck(quays, x, z) }))) {
+    for (const [kind, { place, look }] of Object.entries(yield* plantingFlowers(x, z, { ...pictures, heightAt, stands, onRock: (x, z) => stones?.on(x, z) || onDeck(quays, x, z) }))) {
       const many = place.length / 4; if (!many) continue; let low = Infinity, high = -Infinity; for (let k = 1; k < place.length; k += 4) { low = Math.min(low, place[k]); high = Math.max(high, place[k]); }
       const a = new THREE.InstancedBufferAttribute(place, 4), b = new THREE.InstancedBufferAttribute(look, 3), ball = new THREE.Sphere(new THREE.Vector3(x + SIDE / 2, (low + high) / 2, z + SIDE / 2), Math.hypot(SIDE * 0.75, (high - low) / 2 + 1));
       sorts[kind].shapes.forEach((s, level) => {
@@ -142,15 +147,16 @@ export async function createFlowers(ctx, heightAt, stands, stones, quays = []) {
   // now: what season.js says of the day. Nothing is made, drawn or kept while none of them is up.
   function update(camera, now, all = false) {
     const on = { narcissus: now.leaf > 0.02, thrift: now.thrift > 0.02 }, what = `${on.narcissus} ${on.thrift}`, finer = Math.min(2, ctx.detail?.finer ?? 1), p = camera.position; group.visible = on.narcissus || on.thrift;
-    if (!group.visible) { if (squares.size) { for (const key of [...squares.keys()]) drop(key); was = 0; group.children = []; } return; }
+    if (!group.visible) { if (squares.size) { for (const key of [...squares.keys()]) drop(key); growing.stop(); was = 0; group.children = []; } return; }
     for (const k in sorts) sorts[k].reach.value = REACH[k] * finer; const far = Math.max(...Object.keys(sorts).filter((k) => on[k]).map((k) => REACH[k])) * finer;
     if (was !== far || seen.distanceTo(p) > 6 || all) {
       was = far; seen.copy(p); left = []; const n = Math.ceil(far / SIDE), I = Math.floor(p.x / SIDE), J = Math.floor(p.z / SIDE);
+      growing.stop(({ i, j }) => Math.hypot((i + 0.5) * SIDE - p.x, (j + 0.5) * SIDE - p.z) < far + SIDE * 0.7);
       for (const [key, s] of squares) { const [i, j] = key.split(',').map(Number), x = (i + 0.5) * SIDE, z = (j + 0.5) * SIDE; if (Math.hypot(x - p.x, z - p.z) > far + 3 * SIDE || (s.meshes.length && Math.abs(heightAt(x, z) - s.ground) > 0.02)) drop(key); } // the land comes in more finely as the eye nears it
       for (let j = J - n; j <= J + n; j++) for (let i = I - n; i <= I + n; i++) { const d = Math.hypot((i + 0.5) * SIDE - p.x, (j + 0.5) * SIDE - p.z); if (d < far + SIDE * 0.7 && !squares.has(`${i},${j}`)) left.push([d, i, j]); }
       left.sort((a, b) => b[0] - a[0]);
     }
-    for (let k = all ? Infinity : 2; k > 0 && left.length;) { const [, i, j] = left.pop(), s = make(i, j); squares.set(`${i},${j}`, s); if (s.meshes.length) { k--; fresh = true; } }
+    growing.run(all, () => { for (;;) { if (!left.length) return null; const [, i, j] = left.pop(); if (!squares.has(`${i},${j}`)) return { i, j, steps: make(i, j) }; } }, ({ i, j }, s) => { squares.set(`${i},${j}`, s); if (s.meshes.length) fresh = true; });
     if (!fresh && chosen.finer === finer && chosen.what === what && chosen.p.distanceToSquared(p) < 1) return; fresh = false; Object.assign(chosen, { finer, what }); chosen.p.copy(p); const shown = [];
     for (const s of squares.values()) for (const m of s.meshes) {
       const { kind, level, many, ball } = m.userData, d = Math.max(0, ball.center.distanceTo(p) - ball.radius), end = REACH[kind] * finer, want = !on[kind] || d > end ? -1 : LEVELS[kind].findIndex((out) => d < out * finer);

@@ -108,7 +108,7 @@ export async function createKayakers(ctx, heightAt = () => -20, luck = Math.rand
     const own = new THREE.Group(); own.name = 'a kayak'; own.visible = false; group.add(own); const fit = FIT[name];
     return { name, i, own, fit, ...k, models: {}, asked: {}, people: {}, who: null, along: 0, off: 0, h: 0, v: 0, turn: hash(i) * 6, effort: 0, x: 0, z: 0, lie: null, hull: { position: new THREE.Vector3(), velocity: new THREE.Vector3(), heading: 0, speed: 0, yawRate: 0, pitch: 0, plunge: 0, length: fit.long, beam: 2 * Math.max(...fit.half), draught: fit.sits } };
   });
-  const want = (b, kind) => (b.asked[kind] ??= load(`kayak-${b.name}${kind === 'full' ? '' : `-${kind}`}`).then((s) => { b.models[kind] = s; b.own.add(s); s.visible = false; }, (e) => console.warn(`kayaks: ${b.name}, ${kind}, did not load`, e)));
+  const want = (b, kind) => (b.asked[kind] ??= load(`kayak-${b.name}${kind === 'full' ? '' : `-${kind}`}`).then(async (s) => { s.visible = false; b.own.add(s); await ctx.ahead?.ready(s); b.models[kind] = s; }, (e) => console.warn(`kayaks: ${b.name}, ${kind}, did not load`, e)));
   const seat = (b, who) => (b.people[who] ??= (() => { const { fit, hips: [x, y] } = b, p = new Paddler({ ...PEOPLE[who], deck: b.deck, paddle: PADDLES[b.paddle] }, { x, y, water: fit.sits, rim: fit.rim, feet: b.feet }); b.own.add(p.mesh, p.person); p.mesh.visible = p.person.visible = false; return p; })());
   // A person, 'full' or 'lite'. Nobody is shown until there is one.
   const wantPerson = (p, who, kind) => ((p.versions ??= {})[kind] ??= load(`person-${who}${kind === 'full' ? '' : '-lite'}`, () => {}).then((s) => { const g = p.wear(s, dress); g.visible = false; p.versions[kind] = g; }, (e) => console.warn(`kayakers: ${who} did not load`, e)));

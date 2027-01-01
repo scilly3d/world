@@ -154,6 +154,11 @@ Draw no people in the model; the race adds the crews, and `board()` in `src/boat
 **starboard**: oars 2, 4 and 6 are out to starboard (-X), 1, 3 and 5 to port ([races.md](https://github.com/scilly3d/row/blob/main/docs/races.md)). The game reads the
 side from the sign of the oar's x, and each rower sits on the side away from their oar.
 
+## Shown without a stumble
+The first time a new kind of material is drawn, three.js builds its program and waits for it: 0.1 to 1.6 s on a fast PC. So whatever loads while the page runs is made ready first and shown after:
+`o.visible = false; group.add(o); await ctx.ahead?.ready(o); shown = o;` (src/app/ahead.js). It builds the programs beside the page and sends the pictures one at a time. Before the first frame, and in tools, there is nothing to wait for and it gives null.
+A group that lists only what shows, or makes its meshes as it goes, names one of each sort with `ctx.ahead?.also(mesh)`, so that they are ready before they come into sight.
+
 ## Phone, licences and honesty
 
 - The target is a powerful Android phone in Chrome (WebGL2). No arrays local to a function in a shader: Andy's

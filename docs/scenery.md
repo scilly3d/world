@@ -310,6 +310,7 @@ Low fields behind the dunes on Bryher and Tresco are pasture: only ground the se
 **Shore.** From the top: a band of pale grey-white boulders or cobbles (Old Town, Green Bay, Periglis), golden-tan ones below it, black-brown weed on the lowest,
 then orange-brown weed breaking the surface for 30 to 100 m out. Sand is white when dry and honey when wet, with two dark lines of wrack along most beaches. Offshore, dark
 beds of weed over turquoise. White-grey blocks of rock armour at the east end of Porthcressa. Carns are rounded grey-pink, white and orange with lichen on top.
+How dark it is was measured on 1 January 2027 in nine photographs, seven of them lined up with the survey (P2022, P2025, P2032, P2053, P2085, P2086, P2091, P2131, P2155), beside the sand or turf in the same picture: weed, growing or cast up, sends back a tenth to a fifth of what dry sand does; stones between the tides, up to 1.5 m above mean sea level on a sheltered shore and 2.5 m on an open one (neaps come to 1.4 m, springs to 2.8 m), a fifth to two fifths, browner than sand. `stain` in `stones.js` and the same line in `ground.js` paint that; the game's weed had been four to eight times too light.
 
 **Hugh Town.** Bare stone and white or cream render about equally, ochre lichen on ridges and many slates, many box dormers, solar panels, white shelters set into the
 Porthcressa promenade wall, wooden steps to the beach, a run of pastel cottages along the Parade, and boat sheds at Porthmellon with brown-red roofs and grey board gables.

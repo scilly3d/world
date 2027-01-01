@@ -105,10 +105,11 @@ export async function createScenery(ctx, geography) {
     const finer = ctx.detail?.finer ?? 1, want = (finer >= SCANNED || (finer >= 1 && !!ctx.detail?.spare)) && !hand;
     if (want && !asked) asked = loadScans(Object.keys(LAYER).map((n) => (n === 'glasshouse' ? null : n))).then(async (scans) => {
       const m = sceneryMaterial(ctx.env, marks, scans), probe = new THREE.Mesh(geometry(new Mesh().arrays()), m); probe.receiveShadow = true;
-      await ctx.renderer?.compileAsync?.(probe, ctx.camera, ctx.scene); rich = m;
+      const four = new THREE.Mesh(probe.geometry.clone(), m); four.geometry.setAttribute('color', new THREE.Uint8BufferAttribute([], 4, true)); probe.add(four); // the squares' colours are of four numbers (stream.js), which wants a program of its own
+      await ctx.ahead?.ready(probe); rich = m;
     }).then(async () => {
       const m = await groundMaterial(ctx.env, false, await loadScans(GROUND_SCANS)), probe = new THREE.Mesh(new THREE.PlaneGeometry(), m); probe.receiveShadow = true;
-      await ctx.renderer?.compileAsync?.(probe, ctx.camera, ctx.scene); richGround = m;
+      await ctx.ahead?.ready(probe); richGround = m;
     }).catch((e) => { console.warn('scenery: no scanned surfaces, so the light ones stay', e); });
     const now = rich && (want || (built.material === rich && finer >= 1)) ? rich : stuff;
     if (built.material !== now) { built.material = now; group.traverse((o) => { if (o.material === stuff || o.material === rich) o.material = now; }); }

@@ -6,6 +6,7 @@ import { makeEnv } from './env.js';
 import { problemBox } from './problem.js';
 import { offerReload, outOfDate } from './newer.js';
 import { Detail } from './detail.js';
+import { Ahead } from './ahead.js';
 import { createSea, liveConditions, smoothEdges } from '../sea/index.js';
 import { setLive } from '../sea/choice.js';
 import { createGeography } from '../scilly/index.js';
@@ -69,6 +70,7 @@ export async function createWorld(q, { status, say = callout, conditions }) {
     season: q.get('season') ?? (q.has('shot') && !q.has('date') ? 'drawn' : null), // ?season=drawn: the plants as modelled, in June and July; ?season=2026-05-10: as on that day, whatever day the sea has. Stills that name no day have them as drawn
 
     still: q.has('shot') ? globalThis.__still ?? null : null }; // the picture a tool is going to take, if it says so before the page runs: { at: [x, y, z], fov, height (its pixels), wait: nothing is drawn while this is true }
+  ctx.ahead = new Ahead(ctx); // what comes into sight is made ready for the graphics card first
   setWorld(ctx);
   const sound = ctx.sound = createSound(ctx); // before the rest is made, so that any of it may keep hold of it
 
@@ -185,6 +187,7 @@ export async function createWorld(q, { status, say = callout, conditions }) {
     page = its;
     window.__game = Object.defineProperties({ fly, comments, review, ctx, geography, scenery, sea, scillonian, lyonesse, ambulance, comings, aircraft, frame, get time() { return time; } }, Object.getOwnPropertyDescriptors(own));
     frame();
+    if (!q.has('shot')) ctx.ahead.begin();
     window.__ready = true;
   }
 

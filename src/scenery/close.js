@@ -290,6 +290,18 @@ export function offStands(stands, x, z) {
   return best;
 }
 
+// The same for a place to plant on, where only what is within CLEAR m matters: Infinity if nothing is. The stands are sorted into squares once, as there are
+// thousands of places to ask about in a frame.
+const CLEAR = 1, BIN = 16; const sorted = new WeakMap();
+export function standNear(stands, x, z) {
+  let bins = sorted.get(stands);
+  if (!bins) {
+    sorted.set(stands, bins = new Map());
+    for (const s of stands) { const r = Math.hypot(s.a, s.b) + CLEAR; for (let j = Math.floor((s.z - r) / BIN); j <= Math.floor((s.z + r) / BIN); j++) for (let i = Math.floor((s.x - r) / BIN); i <= Math.floor((s.x + r) / BIN); i++) { const k = i * 65536 + j; if (!bins.has(k)) bins.set(k, []); bins.get(k).push(s); } }
+  }
+  const here = bins.get(Math.floor(x / BIN) * 65536 + Math.floor(z / BIN)); return here ? offStands(here, x, z) : Infinity;
+}
+
 // Smooth things mirror the sky that is there (sea/sky.js), and the ground below it.
 export function mirror(m, env, bright = 0) { // bright: light thrown up on it by bright ground, as a share of what falls there. All ground is taken to throw up a fifth (sea/sky.js): this adds the rest
   const pale = Math.max(0, bright - 0.2);
@@ -351,7 +363,7 @@ export async function createClose(ctx, heightAt) {
     for (const t of things) {
       const d = Math.hypot(camera.position.x - t.x, camera.position.y - t.matrix.elements[13], camera.position.z - t.z), here = (ctx.year ?? 9999) >= (t.since ?? 0) && (!t.spot || spotOn(t.spot[0], t.spot[1], date) === t.spot[2]);
       const want = !here || finer < LEAST ? null : finer >= FINE ? (d < REACH * finer ? 'full' : null) : d < ((t.size && t.dye === undefined) || t.tint !== undefined ? BY : MIDDLE) * finer ? 'mid' : null;
-      if (want && !t[want]) waits.push(t.asked[want] ??= load(want === 'full' ? t.name : `${t.name}-mid`).then((s) => { t[want] = place(s, t.matrix, t); t[want].visible = false; }, (e) => { console.warn(`${t.name}: the ${want} model did not load`, e); }));
+      if (want && !t[want]) waits.push(t.asked[want] ??= load(want === 'full' ? t.name : `${t.name}-mid`).then(async (s) => { const o = place(s, t.matrix, t); o.visible = false; await ctx.ahead?.ready(o); t[want] = o; }, (e) => { console.warn(`${t.name}: the ${want} model did not load`, e); }));
       const show = want && t[want] ? want : null;
       for (const k of ['mid', 'full']) if (t[k]) t[k].visible = k === show;
       t.lite.visible = here && d < (t.size && t.dye === undefined ? SMALL : SEEN) && !show;

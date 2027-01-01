@@ -173,6 +173,20 @@ export class Sky {
     this.clouds.render(camera, w, h); u.uView.value = this.clouds.texture; u.uViewSize.value.set(w, h); u.uViewOn.value = 1;
   }
   done() { this.dome.material.uniforms.uViewOn.value = 0; }
+  // The sky behind a photograph (photo/capture.js), drawn into target: the clouds walked for every pixel in three times the steps, and the mean of many walks. Any machine
+  // that can take a photograph has the time for it, so it does not go by what the moving view does. In fog it is the map, as in the view.
+  async still(camera, target, { walks = 16, pause = async () => {} } = {}) {
+    const r = this.renderer, { width: w, height: h } = target, u = this.dome.material.uniforms, p = this.paint.uniforms, old = r.getRenderTarget(), auto = r.autoClear, stage = new THREE.Scene(); let fine = null;
+    stage.matrixWorldAutoUpdate = false; stage.children = [this.dome]; // drawn from here, and never taken out of the world
+    try {
+      if (p.uFogK.value <= 0) {
+        fine = this.fine ??= new Clouds(r, { ...p, uDrift: this.now }, { steps: 240, shaft: 64, scale: 1 }); fine.fresh = true;
+        for (let i = 0; i < walks; i++) { fine.render(camera, w, h, i / (i + 1)); await pause(); }
+        u.uView.value = fine.texture; u.uViewSize.value.set(w, h); u.uViewOn.value = 1;
+      }
+      this.night.view(this.faintest, h, 0); r.autoClear = true; r.setRenderTarget(target); r.render(stage, camera);
+    } finally { this.done(); r.setRenderTarget(old); r.autoClear = auto; fine?.maps.forEach((m) => m.dispose()); } // large, and made again for the next
+  }
   sliceAll(rt) { rt.scissorTest = false; this.paint.render(this.renderer, rt); this.mips(rt); }
   mips(rt) {
     // three makes mips when a target is left: ask for it once, by an empty pass.

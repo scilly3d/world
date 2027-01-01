@@ -10,7 +10,7 @@ import { LIFT } from '../app/air.js';
 // read by a node material is then taken for a new one every frame, and the atlas grows until the graphics card is full. So a clone changes nothing here.
 const steady = (t) => { t.clone = function () { const { version } = this.source, c = Object.getPrototypeOf(this).clone.call(this); this.source.version = version; return c; }; return t; };
 
-export async function trace({ view, built, width, height, samples = 1500, onStage = () => {} }) {
+export async function trace({ view, built, behind, width, height, samples = 1500, onStage = () => {} }) {
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) throw new Error('this browser offers no WebGPU');
   const most = {}; for (const k of ['maxStorageBufferBindingSize', 'maxBufferSize', 'maxStorageBuffersPerShaderStage', 'maxTextureDimension2D']) most[k] = adapter.limits[k];
@@ -25,7 +25,7 @@ export async function trace({ view, built, width, height, samples = 1500, onStag
   cam.quaternion.fromArray(view.camera.turn); cam.updateMatrixWorld();
   const env = own(new THREE.DataTexture(built.sky, view.w, view.h * 2, THREE.RGBAFormat, THREE.HalfFloatType));
   Object.assign(env, { mapping: THREE.EquirectangularReflectionMapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, colorSpace: THREE.LinearSRGBColorSpace, needsUpdate: true });
-  scene.environment = scene.background = env;
+  scene.environment = env; renderer.setClearColor(0, 0); // no background: where nothing is met the tracer leaves the picture clear, and the finish puts the sky there
 
   // What the game's own shaders made of each point the eye sees, read by where the point falls in the picture; elsewhere, the corners' colours.
   const picture = (d, space = THREE.NoColorSpace) => steady(Object.assign(own(new THREE.DataTexture(d, view.W, view.H)), { colorSpace: space, needsUpdate: true }));
@@ -68,7 +68,8 @@ export async function trace({ view, built, width, height, samples = 1500, onStag
   const far0 = texture(rest, up).r, clear = select(far0.greaterThan(0), exp(metres(far0).mul(-1.978 * view.fog)), float(1)), tan = Math.tan(view.camera.fov * Math.PI / 360);
   const way = uniform(new THREE.Matrix4().makeRotationFromQuaternion(cam.quaternion)).mul(vec4(up.x.mul(2).sub(1).mul(tan * width / height), up.y.mul(2).sub(1).mul(tan), -1, 0)).xyz.normalize();
   const air = vec4(...view.fogColor, 1).rgb.add(vec4(...view.fogGlow, 1).rgb.mul(float(0.0576).div(float(1.5776).sub(way.dot(vec4(...view.sunDir, 0).xyz).mul(1.52))).pow(1.5))); // app/air.js
-  const held = texture(light.texture, here).rgb.mul(clear).add(air.mul(clear.oneMinus())).mul(bright), opened = held.mul(exp(held.dot(vec3(0.2126, 0.7152, 0.0722)).div(-LIFT.over)).mul(LIFT.most).add(1)); // shade opened as in the game
+  const sky = own(new THREE.DataTexture(behind, view.W, view.H, THREE.RGBAFormat, THREE.HalfFloatType)); Object.assign(sky, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true }); // up to twice as fine as the picture
+  const met = texture(light.texture, here), held = met.rgb.mul(clear).add(air.mul(clear.oneMinus())).mul(met.a).add(texture(sky, up).rgb.mul(met.a.oneMinus())).mul(bright), opened = held.mul(exp(held.dot(vec3(0.2126, 0.7152, 0.0722)).div(-LIFT.over)).mul(LIFT.most).add(1)); // shade opened as in the game
   look.fragmentNode = renderOutput(vec4(opened, 1), THREE.ACESFilmicToneMapping, THREE.SRGBColorSpace);
   // Shown and saved from the same bytes, read back a few times a second: the tracer's own canvas is never put on the page.
   const shown = Object.assign(document.createElement('canvas'), { width, height }), paper = shown.getContext('2d'); let reading = false, stale = true, last = 0;
@@ -87,8 +88,8 @@ export async function trace({ view, built, width, height, samples = 1500, onStag
     if (stopped) return;
     if (lost) { onStage({ error: lost }); return; }
     requestAnimationFrame(step);
-    if (counts.avg > 0 && !reading && (stale || (counts.avg !== drawn && performance.now() - last > 400))) { drawn = counts.avg; finish().catch(() => {}); }
-    onStage({ compiling: pt.compiling, samples: counts.avg, done: counts.finished >= 1, seconds: ((end || performance.now()) - (first || began)) / 1000 });
+    if (counts.avg >= 1 && !reading && (stale || (counts.avg !== drawn && performance.now() - last > 400))) { drawn = counts.avg; finish().catch(() => {}); }
+    onStage({ shown: last > 0, compiling: pt.compiling, samples: counts.avg, done: counts.finished >= 1, seconds: ((end || performance.now()) - (first || began)) / 1000 });
     if (waiting > 1) return; // a slow card is not given more than it can finish
     if (counts.finished < 1) { pt.renderSample(); waiting++; renderer.backend.device.queue.onSubmittedWorkDone().then(() => { waiting--; }, () => {}); }
     if (!asking && !pt.compiling) { asking = true; pt.getSampleCountsAsync().then((c) => { counts = c; asking = false; if (c.avg > 0) first ||= performance.now(); if (c.finished >= 1) end ||= performance.now(); }, () => { asking = false; }); }

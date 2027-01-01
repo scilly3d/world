@@ -62,6 +62,24 @@
       await (await store()).put(key, typed(bytes, type, weighs));
     } catch (e) { console.warn('not kept:', key, e); }
   }
+  // A big script from the pieces of those on the device, this page's last ones and the other page's, and from the net only the pieces that are new. null where that is no use.
+  async function fromPieces(path, key) {
+    const s = await store(), names = (await s.keys()).map((k) => k.url), lists = {}, have = new Map(), { pieces, weighs } = (await (await (await file(`${HOME}pieces.json`)).response()).json())[path];
+    for (const url of names) { const [at, v] = url.split('pieces.json?v='); if (v) lists[url] = [at, await (await s.match(url)).json()]; }
+    for (const [at, list] of Object.values(lists)) for (const [f, { pieces: its }] of Object.entries(list)) {
+      const from = names.find((n) => n.startsWith(`${at}${f}?v=`)); let start = 0; if (from) for (const [name, long] of its) { if (!have.has(name)) have.set(name, { from, start, long }); start += long; }
+    }
+    const long = (list) => list.reduce((n, p) => n + p[1], 0), fresh = [...new Map(pieces.filter(([n]) => !have.has(n))).entries()]; if (long(fresh) > long(pieces) / 2) return null;
+    const rest = had[key] = { got: 0, of: weighs, kept: true }, sources = {}, got = {}; let sent = 0;
+    await Promise.all(fresh.map(async ([n]) => { const it = await inTurn(() => download(`${HOME}pieces/${n}.txt?v=${n}`)); if (!it.bytes) throw new Error(`no piece ${n}`); got[n] = it.bytes; sent += it.weighs; }));
+    const bytes = new Uint8Array(long(pieces)); let at = 0;
+    for (const [n, size] of pieces) {
+      let b = got[n]; if (!b) { const { from, start } = have.get(n); b = (sources[from] ??= new Uint8Array(await (await s.match(from)).arrayBuffer())).subarray(start, start + size); }
+      bytes.set(b, at); at += size;
+    }
+    rest.got = rest.of = Math.max(0, weighs - sent); return { bytes, type: 'text/javascript; charset=utf-8', weighs, pieced: true };
+  }
+
   // Resolves to { response(), kept }, kept being done once it is on the device; or to null for a file on no list.
   async function file(url) {
     const base = [DATA, HOME].find((b) => url.startsWith(b)), path = pathIn(base, url), hash = (await lists[base])[path]; if (!hash) return null;
@@ -70,7 +88,9 @@
       const job = (async () => {
         const hit = await store().then((s) => s.match(key)).catch(() => null);
         if (hit) { const w = +hit.headers.get('x-weighs') || 0; had[key] = { got: w, of: w, kept: true }; return { response: () => hit.clone() }; }
-        let it = await inTurn(() => download(key)); if (it.response) return { response: () => it.response.clone() };
+        let it = GIVEN.heavy?.includes(path) && base === HOME ? await fromPieces(path, key).catch((e) => { console.warn('not from pieces:', path, e); return null; }) : null;
+        if (it && crypto.subtle && await hashOf(it.bytes) !== hash) it = null;
+        if (!it) { delete had[key]; it = await inTurn(() => download(key)); } if (it.response) return { response: () => it.response.clone() };
         let right = !crypto.subtle || await hashOf(it.bytes) === hash;
         if (!right && it.pieced) { it = await inTurn(() => download(key, true)); if (it.response) return { response: () => it.response.clone() }; right = await hashOf(it.bytes) === hash; } // the pieces were of two versions
         return { response: () => typed(it.bytes, it.type, it.weighs), kept: right ? keep(key, hash, it) : null }; // not right: published a moment ago, and the net still gives the old one
@@ -93,7 +113,8 @@
     await Promise.all(urls.map(async (u) => { await (await file(new URL(u, document.baseURI).href))?.kept; }));
     for (let i = 0; sw && !sw.controller && i < 30; i++) await wait(100);
   }
-  const heavy = () => warm(GIVEN.heavy ?? []);
+  // The big scripts one after another, as the second is mostly made of pieces of the first. Then the old ones may go.
+  async function heavy() { for (const f of GIVEN.heavy ?? []) await warm([f]); sw?.controller?.postMessage({ made: true }); }
   // A script that will not come is asked for again.
   async function load(get) { for (let i = 0; ; i++) { try { return await get(); } catch (e) { if (i >= 5 || !/fetch|import|load/i.test(e.message)) throw e; await wait(1000 * 2 ** i); } } }
 
@@ -102,7 +123,7 @@
   const MB = (n) => (n / 1e6).toFixed(n < 9.95e6 ? 1 : 0);
   // new: what comes from the net. been: the islands were on the device when the page opened, so that only what has changed is still to come, and how much that is shows as it is asked for.
   const WHOLE = 120; // files: a full visit keeps about 160
-  let been = false; store().then((s) => s.keys()).then((k) => { been = k.length >= WHOLE; }).catch(() => {});
+  let been = null; store().then((s) => s.keys()).then((k) => { been = k.length >= WHOLE; }).catch(() => { been = false; }); // null: not counted yet
   function told() {
     const all = Object.values(had), sum = (k, list) => list.reduce((s, f) => s + f[k], 0), fresh = all.filter((f) => !f.kept), done = sum('got', all), of = Math.max(GIVEN.weighs ?? 0, sum('of', all)), busy = running + queue.length > 0;
     const got = sum('got', fresh), want = been ? sum('of', fresh) : of - (done - got), fast = speed();
@@ -113,7 +134,7 @@
   function words(t, long) {
     if (t.quiet) return 'Nothing is arriving from the internet. Trying again…';
     const left = long && t.busy && t.left > 20 ? `, ${time(t.left)} left` : '';
-    if (t.been && t.done < SMALL) return '\u00a0'; // not looked yet
+    if (t.been === null || (t.been && t.done < SMALL)) return '\u00a0'; // not looked yet
     if (t.been) return t.new.of < SMALL ? 'Already on this device, nothing to download' : t.new.got < t.new.of ? `Downloading what has changed: ${MB(t.new.got)} of ${MB(t.new.of)} MB${left}` : 'The rest is already on this device';
     return t.busy || t.part < 0.95 ? `Downloading: ${MB(t.done)} of about ${MB(t.of)} MB${left}` : '\u00a0';
   }

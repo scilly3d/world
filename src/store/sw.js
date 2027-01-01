@@ -56,20 +56,21 @@ async function open(e) {
   data = newestData();
   try {
     const r = await fetch(e.request.url, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
-    app = keepPage(r.clone()); e.waitUntil(app.then(tidy)); return r;
+    app = keepPage(r.clone()); e.waitUntil(app.then(() => tidy())); return r;
   } catch {
     const kept = await (await store()).match(HOME); if (!kept) return fetch(e.request); // no net: the page as it was last
     app = undefined; return kept;
   }
 }
 
-// Throws away what neither list names any longer, unless another page is open that may still want it.
-async function tidy() {
+// Throws away what neither list names any longer, unless another page is open that may still want it. Old scripts stay until the page has made the new ones from them (page.js), which it says.
+async function tidy(made = false) {
   if ((await self.clients.matchAll({ includeUncontrolled: true })).length > 1) return;
-  const s = await store(), lists = new Map([[DATA, await data], [HOME, await app]]);
+  const s = await store(), lists = new Map([[DATA, await listFor(DATA)], [HOME, await listFor(HOME)]]);
   for (const { url } of await s.keys()) {
     const base = baseOf(url), list = lists.get(base); if (!list || !url.includes('?v=') || !Object.keys(list).length) continue;
-    const path = pathIn(base, url); if (url !== new URL(keyOf(base, path, list[path])).href) await s.delete(url);
+    const path = pathIn(base, url); if (!made && base === HOME && /^(assets\/.*\.js|pieces\.json)$/.test(path)) continue;
+    if (url !== new URL(keyOf(base, path, list[path])).href) await s.delete(url);
   }
 }
 
@@ -85,7 +86,7 @@ async function fill(urls) {
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => { app = newestApp(); data = newestData(); e.waitUntil(self.clients.claim()); });
-self.addEventListener('message', (e) => e.waitUntil(fill(e.data.fill)));
+self.addEventListener('message', (e) => e.waitUntil(e.data.made ? tidy(true) : fill(e.data.fill)));
 self.addEventListener('fetch', (e) => {
   const { request } = e, base = baseOf(request.url); if (request.method !== 'GET' || !base || request.headers.has('range') || request.url.includes('?v=')) return;
   if (request.url === LIST) return e.respondWith(listFor(DATA).then((list) => (Object.keys(list).length ? typed(JSON.stringify(list), 'application/json') : fetch(request))));

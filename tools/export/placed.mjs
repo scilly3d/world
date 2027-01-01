@@ -35,7 +35,7 @@ async function plain(io, from, to, p) {
   }
   for (const m of root.listMaterials()) {
     if (p.tint !== undefined) { const f = m.getBaseColorFactor(), c = light(p.tint); m.setBaseColorFactor([f[0] * c[0], f[1] * c[1], f[2] * c[2], f[3]]); }
-    m.setName(`${p.name} ${m.getName() || 'material'}`);
+    m.setName([`${p.name} ${m.getName() || 'material'}`, ...KINDS.filter((k) => p[k] !== undefined).map((k) => `${k}-${hex(p[k])}`)].join('.')); // one name, one material, whichever file it is in
   }
   for (const e of root.listExtensionsUsed()) if (/meshopt|webp|quantization/.test(e.extensionName)) e.dispose();
   fs.writeFileSync(`${to}.part`, await io.writeBinary(doc)); fs.renameSync(`${to}.part`, to);

@@ -35,7 +35,7 @@ Their skin, granite with lichen and moss, is drawn by `stones.mjs` from the brow
 
 ## Names of materials
 
-A material's name begins with what it is made of, up to the first full stop: `slate.concrete.m9_0_m1` is slate. The same is in its `extras.surface`. To give a surface a richer material, go by that.
+A material's name begins with what it is made of, up to the first full stop: `slate.concrete.m9_0_m1` is slate. The same is in its `extras.surface`. A name means the same material in every file. The Blender models' materials go by the model's own name (`kayak kayak baked.tint-d84a78`) and have no `extras.surface`. To give a surface a richer material, go by that.
 
 The names come from the code. Most say what picture a wall has (`granite ashlar`, `render`). For small things the browser knows only "paint" or "concrete", so `tools/export/stuff.mjs` listens to what the people who wrote them called them: `const GALVANISED = ...` is galvanised steel, and what `slated(...)` lays is slate. Give looks and parts honest names and they come out right. A look can say it outright with `stuff: 'rubber'`. Whatever nothing tells stays `paint`, `render` or `concrete`: that means not known, not that it is.
 

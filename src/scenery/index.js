@@ -40,6 +40,7 @@ import { seaWallCoat } from './made/quayseawall.js';
 import { quaysOf, skin } from './quays.js';
 import { carver } from '../scilly/carve.js';
 import { FEET } from './made/feet.js';
+import { GROUND as RAMPARTS } from './made/garrisonlines.js';
 import { createRocks } from './rocks.js';
 import { SIDE, lighten, loadScans } from './scans.js';
 import { dateFor, gardenState } from './season.js';
@@ -94,8 +95,8 @@ export async function createScenery(ctx, geography) {
   // it by its name). x and z from, x and z to: round the hollows, on ground above any tide, none of the sea in it.
   const dry = [[1790, -6130, 2046, -6008]].map(([x0, z0, x1, z1]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2)); m.name = 'water_mask fields'; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); m.layers.set(7); group.add(m); return m; }); // St Martin's campsite
   const grass = geography.land && ctx.renderer ? await createGrass(ctx, geography, close.stands.filter((s) => !s.grown)) : null; if (grass) group.add(grass.group);
-  const bracken = grass && await createBracken(ctx, geography.heightAt, [...close.stands, ...tents.stands], stones, quayFile.quays); if (bracken) group.add(bracken.group);
-  const flowers = grass && await createFlowers(ctx, geography.heightAt, [...close.stands, ...tents.stands], stones, quayFile.quays); if (flowers) group.add(flowers.group);
+  const bracken = grass && await createBracken(ctx, geography.heightAt, [...close.stands, ...tents.stands, ...RAMPARTS], stones, quayFile.quays); if (bracken) group.add(bracken.group);
+  const flowers = grass && await createFlowers(ctx, geography.heightAt, [...close.stands, ...tents.stands, ...RAMPARTS], stones, quayFile.quays); if (flowers) group.add(flowers.group);
   const moored = await createHarbour(ctx, geography.heightAt); group.add(moored.group);
   const lifeboat = await createLifeboat(ctx, geography.heightAt); group.add(lifeboat.group);
   group.add(lamps.group);

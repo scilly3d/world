@@ -69,12 +69,13 @@ export class Night {
     const m = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, uniforms: { ...this.uniforms, ...this.sky, uLimit: { value: 0 }, uBig: { value: 1 }, uTime: { value: 0 } },
       vertexShader: /* glsl */ `in vec4 how; out vec3 vC; out float vW; uniform mat3 uStarsAt; uniform float uLimit, uBig, uTime; ${SKY_GLSL}
-        uniform vec3 uMoonDir; uniform float uMoonSize;
+        uniform vec3 uMoonDir; uniform float uMoonSize, uViewOn; uniform sampler2D uView;
         void main() {
           vec3 d = uStarsAt * position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * d * 2000.0, 1.0);
           float mag = how.w, low = 1.0 / max(d.y + 0.03, 0.03) - 0.97; mag += low * 0.16; // half a magnitude or so a third of the way down, two by the horizon
           float see = (1.0 - smoothstep(uLimit - 1.4, uLimit + 0.4, mag)) * smoothstep(0.0, 0.01, d.y); vec2 uv = skyUv(d);
-          float through = mix(textureLod(uSkyA, uv, 0.0).a, textureLod(uSkyB, uv, 0.0).a, uSkyMix); see *= through * through * step(uMoonSize, acos(clamp(dot(d, uMoonDir), -1.0, 1.0)));
+          float through = mix(textureLod(uSkyA, uv, 0.0).a, textureLod(uSkyB, uv, 0.0).a, uSkyMix); if (uViewOn > 0.5) through = textureLod(uView, gl_Position.xy / max(gl_Position.w, 1e-6) * 0.5 + 0.5, 0.0).a; // the clouds as they are seen, which the map's are not quite
+          see *= through * through * step(uMoonSize, acos(clamp(dot(d, uMoonDir), -1.0, 1.0)));
           // The air's trembling: quick and strong low down. The planets, which are not points, hardly do it.
           float ph = position.x * 91.7 + position.y * 57.3, tw = how.x < 0.0 ? 0.0 : 0.10 + 0.5 * smoothstep(0.8, 8.0, low), t = uTime * 6.2831853;
           float shake = 1.0 + tw * (0.5 * sin(t * 1.9 + ph * 40.0) + 0.3 * sin(t * 3.1 + ph * 77.0) + 0.2 * sin(t * 5.3 + ph * 13.0));

@@ -3,6 +3,8 @@
 // Everything is put back as it was. The path tracer cannot read our shaders, so it is given their answers.
 import * as THREE from 'three';
 import { air } from '../app/air.js';
+import { BRIGHT, GLOW } from '../app/lamps.js';
+import { EACH } from '../scenery/windows.js';
 import { SEA } from './build.js';
 
 const VERT = '\nvarying vec3 vCapP; varying vec3 vCapN; varying vec4 vCapC; varying vec2 vCapU;', FRAG = '\nuniform float uCap;';
@@ -31,6 +33,25 @@ function listen(gl, take) {
     take(d); return undefined;
   });
   return { set on(v) { on = v; }, end() { for (const [k, f] of Object.entries(was)) { if (f) gl[k] = f; else delete gl[k]; } gl.deleteTransformFeedback(tf); gl.deleteBuffer(buf); } };
+}
+
+// The lamps and lit windows round the eye as lights for the tracer, the lamps and then the nearest windows (each light costs time at every step of every ray): [x, y, z from the eye, way it shines x, z (0, 0: all round), r, g, b]. As strong as the game has them (app/lamps.js).
+export function lampsNear({ windows, marks }, { x: ex, y: ey, z: ez }, lit, { far = 600, most = 160 } = {}) {
+  const out = [], night = lit.z; if (!(night > 0)) return out;
+  const near = (x, y, z, reach) => Math.hypot(x - ex, y - ey, z - ez) < reach;
+  if (windows) { const d = windows.attributes.place.data.array;
+    for (let o = 0; o < windows.count * EACH; o += EACH) {
+      const [x, y, z, wx, wz, wide, tall, turn] = d.subarray(o, o + 8); if (!(turn < lit.x) || !near(x, y, z, far)) continue;
+      const k = BRIGHT * wide * tall * night; out.push([x - ex + wx * 0.25, y - ey, z - ez + wz * 0.25, wx, wz, ...GLOW.map((c) => c * k)]);
+    } }
+  if (marks) { const { spot, color, lamp } = marks.attributes;
+    for (let i = 0; i < marks.count; i++) {
+      const on = lamp.array[i * 3], x = spot.array[i * 3], y = spot.array[i * 3 + 1], z = spot.array[i * 3 + 2], r = lamp.array[i * 3 + 1] + 0.3; if (!(on > 0) || !near(x, y, z, far * 3)) continue;
+      const k = on * 2.5 * lamp.array[i * 3 + 2] ** 5 * night / 4; // four of a quarter each round the glass, or its own frame would hide it
+      for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) out.push([x - ex + a, y - ey, z - ez + b, 0, 0, ...[0, 1, 2].map((q) => color.array[i * 3 + q] * k)]);
+    } }
+  const size = (l) => (l[3] || l[4] ? l[0] ** 2 + l[1] ** 2 + l[2] ** 2 : -1); // the lamps are few and show for miles, so none is left out for a window
+  return out.sort((a, b) => size(a) - size(b)).slice(0, most);
 }
 
 export async function capture({ ctx, sea, scenery, geography }, { width: W, height: H, say = () => {} }) {
@@ -78,7 +99,8 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
       const rough = m.isMeshStandardMaterial ? '(min(roughnessFactor, 0.99) + 1.0 + floor(metalnessFactor * 6.0 + 0.5))' : s.fragmentShader.includes('float shine = 0.0;') ? 'mix(0.85, 0.04, shine)' : '0.85';
       s.fragmentShader = swap(swap(s.fragmentShader, '#include <common>', '#include <common>' + FRAG), '#include <dithering_fragment>', `#include <dithering_fragment>
         if (uCap > 0.5 && uCap < 1.5) gl_FragColor = vec4(diffuseColor.rgb, length(vViewPosition));
-        if (uCap > 1.5) gl_FragColor = vec4(inverseTransformDirection(normal, viewMatrix), ${rough});`);
+        if (uCap > 1.5 && uCap < 2.5) gl_FragColor = vec4(inverseTransformDirection(normal, viewMatrix), ${rough});
+        if (uCap > 2.5) gl_FragColor = vec4((totalEmissiveRadiance${s.fragmentShader.includes('vec3 glow = vec3(0.0);') ? ' + glow' : ''}) * exp(-length(vViewPosition) * ${(1.978 * env.uniforms.uFogDensity.value).toFixed(9)}), 1.0);`);
     };
     m.customProgramCacheKey = () => `photo ${turn} ${name}`; // its own each time: for a key it knows, three.js would not call the above, and uCap would stay the last photograph's
     m.needsUpdate = true;
@@ -98,7 +120,8 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
       'vCapP = vP - cameraPosition; vCapN = vec3(0.0, 1.0, 0.0); vCapC = vec4(0.02, 0.08, 0.09, 0.0); vCapU = vec2(0.0);\ngl_Position ='));
     // The sea's own colour: the light that comes back out of the water, over the light that falls on it, with its foam. Its mirror is left to the path tracer.
     keep(w, 'fragmentShader', swap(swap(swap(w.fragmentShader, 'void main() {', 'uniform float uCap;\nvoid main() {'), 'col += refl * F;', 'vec3 own = (body + bed * T * 0.95); col += refl * F;'), '// Haze: toward',
-      `if (uCap > 0.5) { vec3 Ein = sun * max(uSunDir.y, 0.0) + uSkyE; float kf = 0.0; vec3 a = own * 3.14159 / Ein;
+      `if (uCap > 2.5) { o = vec4(uStreakOn > 0.0 ? streaks(V, slope, uv) * (1.0 - 0.9 * min(foam, 1.0)) * exp(-1.978 * dist * uFogDensity) : vec3(0.0), 1.0); return; }
+      if (uCap > 0.5) { vec3 Ein = sun * max(uSunDir.y, 0.0) + uSkyE; float kf = 0.0; vec3 a = own * 3.14159 / Ein;
         if (foam > 0.01) { vec2 f = q0 + s.xy * 0.4; float lace = texture(uFoamTex, f / 7.3).r * 0.62 + texture(uFoamTex, M * f / 2.9).r * 0.38, fine = texture(uFoamTex, f / 1.1).g;
           float broad = clamp(foam * (0.45 + 1.1 * textureLod(uFoamTex, f / 41.0, max(1.0, fl - 5.36)).r), 0.0, 1.0), edge = 0.90 - broad * 0.73; kf = smoothstep(edge - 0.10, edge + 0.22, lace + fine * 0.12) * smoothstep(0.02, 0.2, foam) * 0.94; }
         a = mix(a, vec3(0.75), kf); o = uCap < 1.5 ? vec4(a, dist) : vec4(N, mix(clamp(pow(var, 0.25), 0.03, 0.6), 0.9, kf) + ${SEA}.0); return; }
@@ -106,6 +129,7 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
     w.uniforms.uCap = u; w.needsUpdate = true; undo.push(() => { delete w.uniforms.uCap; w.needsUpdate = true; });
 
     say('Taking the colours…'); await pause();
+    const night = env.uniforms.uNight.value > 0.01, points = []; scene.traverseVisible((o) => { if (o.material && (o.name === 'lights' || o.parent?.name === 'lit windows')) points.push(o); }); // lamps and far windows, which are points
     scene.traverse((o) => { if ((o.isMesh && [].concat(o.material).some((m) => skipped.has(m))) || o.isPoints || o.isSprite || o.isLine) keep(o, 'visible', false); });
     const res = sea.surface.uniforms.uRes.value, res0 = res.clone(); undo.push(() => res.copy(res0)); res.set(W, H);
     r.setClearColor(0, 0);
@@ -113,6 +137,15 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
     for (const k of [1, 2]) {
       u.value = k; r.autoClear = true; r.setRenderTarget(target); r.render(scene, c); r.autoClear = false; r.render(sea.surface.scene, c);
       const px = new Uint16Array(W * H * 4); r.readRenderTargetPixels(target, 0, 0, W, H, px); shot.push(px);
+    }
+    // What shines of itself after dark: the lit panes, the lamps, and their streaks on the water.
+    let glow = null;
+    if (night) {
+      u.value = 3; r.autoClear = true; r.setRenderTarget(target); r.render(scene, c); r.autoClear = false; r.render(sea.surface.scene, c);
+      const only = new THREE.Scene(), high = H / r.domElement.height; only.matrixWorldAutoUpdate = false; only.children = points;
+      for (const o of points) { const { uTall, uPixel } = o.material.uniforms; if (uTall) keep(uTall, 'value', H); if (uPixel) keep(uPixel, 'value', uPixel.value * high); o.visible = true; }
+      r.render(only, c); for (const o of points) o.visible = false;
+      glow = new Uint16Array(W * H * 4); r.readRenderTargetPixels(target, 0, 0, W, H, glow);
     }
     u.value = 0; r.autoClear = true;
 
@@ -162,7 +195,7 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
     quad.geometry.dispose(); quad.material.dispose(); sky.dispose();
 
     const turn = new THREE.Matrix4().makeRotationFromQuaternion(c.getWorldQuaternion(new THREE.Quaternion())).invert(); // the eye is at nought
-    return { W, H, soups, behind, albedo: shot[0], normal: shot[1], sky: skyPx, w: w1, h: h1, clip: new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, turn).toArray(),
+    return { W, H, soups, behind, glow, lights: lampsNear(env.lights ?? {}, c.position, env.uniforms.uLit.value), albedo: shot[0], normal: shot[1], sky: skyPx, w: w1, h: h1, clip: new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, turn).toArray(),
       camera: { turn: c.getWorldQuaternion(new THREE.Quaternion()).toArray(), fov: c.fov }, sunDir: env.uniforms.uSunDir.value.toArray(), sunColor: env.uniforms.uSunColor.value.toArray(),
       fog: env.uniforms.uFogDensity.value, fogColor: env.uniforms.uFogColor.value.toArray(), fogGlow: [...air.glow], exposure: r.toneMappingExposure,
       lift: 1 + (Math.max(1, sea.sky.open / r.toneMappingExposure) - 1) * sea.sky.low }; // how much more the land needs than the sky, when the eye has closed to a low sun (Sky.meter)

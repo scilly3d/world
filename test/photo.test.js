@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DataUtils } from 'three';
 import { FAR, depthByte, looker, mesh, pictures, surround } from '../src/photo/build.js';
+import { lampsNear } from '../src/photo/capture.js';
 
 const half = DataUtils.toHalfFloat, NORTH = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, -1, 0, 0, -0.6, 0]; // a square view of 90 degrees down -z
 const corner = (p, { n = [0, 0, 1], c = [0.5, 0.4, 0.3], kind = 0, uv = [0, 0] } = {}) => [...p, ...n, ...c, kind, ...uv];
@@ -58,4 +59,15 @@ test('the sun gives the light it gives in the game, from where it is', () => {
   }
   assert.ok(Math.abs(sum[0] - 3) < 0.05, `${sum[0]}`);
   way.forEach((v, k) => assert.ok(Math.abs(v / sum[0] - sunDir[k]) < 0.005, `${way.map((x) => x / sum[0])}`));
+});
+
+test('after dark the lit windows near the eye and the lamps are lights, the lamps first', () => {
+  const pane = (x, no) => [x, 2, 0, 0, 1, 1, 2, no, 1], windows = { count: 4, attributes: { place: { data: { array: new Float32Array([...pane(50, 0.1), ...pane(10, 0.2), ...pane(20, 0.9), ...pane(900, 0.1)]) } } } };
+  const marks = { count: 2, attributes: { spot: { array: [1000, 20, 0, 5, 3, 0] }, color: { array: [1, 1, 1, 1, 0, 0] }, lamp: { array: [1, 0.5, 1, 0, 0.1, 1] } } }, eye = { x: 0, y: 0, z: 0 };
+  const lit = lampsNear({ windows, marks }, eye, { x: 0.5, z: 1 });
+  assert.equal(lit.length, 6); // one lamp, which is four, and two windows: one is dark, one too far, and the other lamp is off
+  assert.ok(lit.slice(0, 4).every((l) => l[3] === 0 && l[4] === 0) && Math.abs(lit[4][0] - 10) < 1e-6 && lit[4][4] === 1 && lit[4][2] > 0);
+  assert.ok(lit[4][5] > lit[4][7]); // warm
+  assert.equal(lampsNear({ windows, marks }, eye, { x: 0.5, z: 1 }, { most: 5 }).length, 5);
+  assert.equal(lampsNear({ windows, marks }, eye, { x: 0.5, z: 0 }).length, 0); // by day
 });

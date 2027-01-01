@@ -100,6 +100,11 @@ relief is. Slates are laid larger than scanned, to be nearer those in the photog
 stone in `granite.py`, after photographs of real walls on the islands (Geograph 5777266, 6143055, 6176154, 5438141), from scanned grit, crystals, mortar and lichen: sizes, colours
 and how much lichen are **judged by eye**. Field walls (`dry`) are a scan of a rough stone wall. Greenhouse glass is still drawn by rule.
 
+**All stone is rough granite (`granite.js`).** The scans and the made stones alone looked too smooth (Andy, 2027-01-01), so over every stone layer both materials lay one more picture, `uGrain`, made at load and 1.28 m across:
+crystals of 3 to 8 mm, broken faces and pits of 1 to 4 cm, and, from a second broader reading of it, lumps as long as a hand that still show from over the road. It darkens hollows, leans the normal and, near by in the
+scanned material, lets the lumps shade each other; it is fainter in mortar, and under paint or limewash only the lumps are left. Sizes are after Geograph 5393908 and 6176138; how deep it is was **judged by eye**. Which faces get it goes by
+their layer. Stones that `kit.js` makes in the plain `concrete` layer say so with `door: GRIT`; what has a stone's layer and is none (brick, bark) says `door: FINE`. Real concrete stays smooth.
+
 The ground has the same two (`ground.js`): the scanned one lays the grain of turf, tarmac and grit over the colours the light one works out, and lets wet sand shine,
 but nothing under the tide, as the sea has that reflection. Which ground is where, and its colour, are unchanged. `node tools/scenery/time.mjs` times the scans on the machine it runs on.
 
@@ -531,6 +536,7 @@ The 87 km of field walls are laid stone by stone near the eye, where they were s
 - Each is one of the shore's blocks (`form()` in `stones.js`) at 16 bytes, shaped on the graphics card, so nothing is fetched or built again for another level of detail. A square's stones are sorted by quarters of quarters: near by, pieces of 8 m have a level of their
   own; further off the whole square is one thing to draw.
 - The strip of `walls.js` is always there. Out to `uWalls` metres (75 at most on a phone, 260 on a strong machine) it draws in behind the stones and darkens, and is what shows between them; about that distance they grow out of it, so nothing pops.
+- They wear the same rough grain as every other wall (`granite.js`), read from three sides.
 - `stoneshape.js` makes the same stones as plain triangles for programs that cannot run the shaders.
 - Walls drawn by their own files (`made/`, `close.js`) and kinds 1 and 2 of `walls.json` are not touched by this.
 

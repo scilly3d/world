@@ -6,6 +6,7 @@
 // their west wall between its two ends.
 import { block, boulder, chance } from '../kit.js';
 import { Frame, lin } from '../parts.js';
+import { GRIT } from '../granite.js';
 import { LAYER } from '../textures.js';
 import { plant } from '../garden.js';
 import own from './own.gen.js';
@@ -72,7 +73,7 @@ function big(m) { // the boulder lying on the mound to the west (P1057): a slab 
   rows.forEach(([g, o], j) => edge.forEach(([u, y], i) => { const a = cu + (u - cu) * g, b = cy + (y - cy) * g, h = lump(a, b, o); P.push(f.at(a, o + 0.045 * h + (near && g > 0.3 ? 0.012 * (spot(a, b, o) - 0.5) : 0) - 0.12 * (b - cy), b + (o < -0.1 ? 0.03 * h : 0))); const moss = spot(a * 0.8 + 3, b * 0.8, o) < (o < -0.05 ? 0.26 : 0.09) ? 0.55 : 0, rose = Math.max(0, lump(a * 0.6 + 2, b * 0.5, 0)) * 0.9; K.push(tone.map((v, k) => { const q = (v + (pink[k] - v) * rose) * (0.84 + 0.34 * spot(a * 1.7, b * 1.7, o + 5)); return q + (dark[k] - q) * moss; })); UV.push([a * 1.6 + o, b * 1.6 + o * 1.3]); }));
   for (let j = 1; j < rows.length; j++) for (let i = 0; i < n; i++) { const e = (i + 1) % n, a = (j - 1) * n; tri.push(a + i, a + n + e, a + n + i, a + i, a + e, a + n + e); }
   const sum = P.map(() => [0, 0, 0]); for (let i = 0; i < tri.length; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => P[tri[i + k]]), v = b.map((x, k) => x - a[k]), w = c.map((x, k) => x - a[k]), g = [v[1] * w[2] - v[2] * w[1], v[2] * w[0] - v[0] * w[2], v[0] * w[1] - v[1] * w[0]]; for (const k of [0, 1, 2]) g.forEach((x, q) => { sum[tri[i + k]][q] += x; }); }
-  m.mesh.patch(P, sum.map((g) => { const l = Math.hypot(...g) || 1; return g.map((x) => x / l); }), K, UV, tri, LAYER.concrete);
+  m.mesh.patch(P, sum.map((g) => { const l = Math.hypot(...g) || 1; return g.map((x) => x / l); }), K, UV, tri, LAYER.concrete, GRIT);
   if (m.level > 1) for (let i = 0; i < 26; i++) { const a = chance(i * 3.3) * 6.28, r = 4.3 + 2.6 * chance(i * 7.7), x = X + r * Math.cos(a), z = Z + r * Math.sin(a), s = 0.14 + 0.26 * chance(i * 1.9) ** 2; boulder(m, new Frame(x, z, 1, 0), 0, 0, footing(r, a) + s * 0.06, [s, s * 0.7, s * 0.4], a * 3, i, { tones: GREY, sides: [9, 5] }); } // loose stones in the turf round it
 }
 export const daymark = (mesh, level, _, Maker) => { const m = new Maker(mesh, level); tower(m); paving(m); big(m); if (level >= 1) mesh.bar([X, 60.05, Z], [X, 61.1, Z], level > 2 ? 0.009 : 0.014, IRON, 5); if (level > 1) plant(mesh, own.gardens.daymark ?? [], level); };

@@ -7,9 +7,11 @@
 import { Mesh } from './mesh.js';
 import { TOP_, addWall } from './walls.js';
 
-const ROUND = 0.7, fract = (v) => v - Math.floor(v), mix = (a, b, t) => a + (b - a) * t, hash1 = (n) => fract(Math.sin(n * 12.9898 + 4.1414) * 43758.5453);
+const ROUND = 0.7;
+const fract = (v) => v - Math.floor(v), mix = (a, b, t) => a + (b - a) * t;
+export const hash1 = (n) => fract(Math.sin(n * 12.9898 + 4.1414) * 43758.5453);
 function hash3(x, y, z) { x = fract(x * 0.1031); y = fract(y * 0.1031); z = fract(z * 0.1031); const d = x * (z + 31.32) + y * (y + 31.32) + z * (x + 31.32); return fract((x + d + y + d) * (z + d)); }
-function noise3([x, y, z]) {
+export function noise3([x, y, z]) {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), s = (t) => t * t * (3 - 2 * t), u = s(x - i), v = s(y - j), w = s(z - k), row = (b, c) => mix(hash3(i, j + b, k + c), hash3(i + 1, j + b, k + c), u);
   return mix(mix(row(0, 0), row(1, 0), v), mix(row(0, 1), row(1, 1), v), w);
 }
@@ -33,7 +35,7 @@ export function form(q, size, round, id) {
 }
 
 const boxes = new Map();
-function box(mid, edge) { // as in stones.js
+export function box(mid, edge) { // as in stones.js
   const key = `${mid},${edge}`; if (boxes.has(key)) return boxes.get(key); const line = []; for (let i = 0; i < edge; i++) line.push(-1 + ((1 - ROUND) * i) / edge); for (let i = 0; i <= mid; i++) line.push(edge ? -ROUND + (2 * ROUND * i) / mid : -1 + (2 * i) / mid); for (let i = 1; i <= edge; i++) line.push(ROUND + ((1 - ROUND) * i) / edge);
   const n = line.length, points = [], index = [], seen = new Map(), put = (p) => { const k = p.map((v) => v.toFixed(4)).join(); if (!seen.has(k)) { seen.set(k, points.length); points.push(p); } return seen.get(k); };
   for (let a = 0; a < 3; a++) for (const s of [-1, 1]) for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const p = (u, v) => { const q = [0, 0, 0]; q[a] = s; q[(a + 1) % 3] = line[u]; q[(a + 2) % 3] = line[v]; return put(q); }, [q, r, t, w] = [p(i, j), p(i + 1, j), p(i, j + 1), p(i + 1, j + 1)]; index.push(...(s > 0 ? [q, r, w, q, w, t] : [q, w, r, q, t, w])); }

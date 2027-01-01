@@ -46,7 +46,7 @@ test('behind the loading card all is built and drawn with once, a triangle of no
 });
 
 test('what cannot be done while the card is up goes on after it', async () => {
-  const { ahead, drawn } = pretend(); ahead.scene.add(thing(), thing()); await ahead.prepare({ most: 50 }); assert.equal(drawn.length, 0); while (ahead.waiting.length) await new Promise((r) => setTimeout(r, 20)); assert.equal(drawn.length, 2);
+  const { ahead, drawn } = pretend(); ahead.scene.add(thing(), thing()); await ahead.prepare({ most: 20 }); assert.equal(drawn.length, 0); while (ahead.waiting.length) await new Promise((r) => setTimeout(r, 20)); assert.equal(drawn.length, 2);
 });
 
 test('the triangle has the same sorts of numbers as the shape, as a program is finished for those', () => {

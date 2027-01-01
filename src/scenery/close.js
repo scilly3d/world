@@ -290,6 +290,18 @@ export function offStands(stands, x, z) {
   return best;
 }
 
+// The same for a place to plant on, where only what is within CLEAR m matters: Infinity if nothing is. The stands are sorted into squares once, as there are
+// thousands of places to ask about in a frame.
+const CLEAR = 1, BIN = 16; const sorted = new WeakMap();
+export function standNear(stands, x, z) {
+  let bins = sorted.get(stands);
+  if (!bins) {
+    sorted.set(stands, bins = new Map());
+    for (const s of stands) { const r = Math.hypot(s.a, s.b) + CLEAR; for (let j = Math.floor((s.z - r) / BIN); j <= Math.floor((s.z + r) / BIN); j++) for (let i = Math.floor((s.x - r) / BIN); i <= Math.floor((s.x + r) / BIN); i++) { const k = i * 65536 + j; if (!bins.has(k)) bins.set(k, []); bins.get(k).push(s); } }
+  }
+  const here = bins.get(Math.floor(x / BIN) * 65536 + Math.floor(z / BIN)); return here ? offStands(here, x, z) : Infinity;
+}
+
 // Smooth things mirror the sky that is there (sea/sky.js), and the ground below it.
 export function mirror(m, env, bright = 0) { // bright: light thrown up on it by bright ground, as a share of what falls there. All ground is taken to throw up a fifth (sea/sky.js): this adds the rest
   const pale = Math.max(0, bright - 0.2);

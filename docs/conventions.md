@@ -25,6 +25,17 @@ The islands are in one repository and each thing that is done with them is in an
 the weather to begin with, what is afloat, what to do each frame, and the switches that bring its view back. The pages share
 `src/app/page.css`, the credits (`credits.js`) and the switches (`address.js`).
 
+## Kept between visits
+
+Row and explore keep every file of the islands on the device once it has been fetched, by a service worker, `src/store/sw.js`, which `vite.js` puts into their builds. Nothing that fetches has to know of it.
+
+- On opening, the page and data's `files.json` are asked for anew. They give a hash for every file, and only a file whose hash has changed is fetched again. A page that is open is never reloaded, and goes on with the versions it opened with.
+- Both pages share what they keep of data. Old versions are thrown away on opening, unless another page of the site is open. Without the net, a page shows what it has.
+- It stops keeping more once the site takes half of what the browser allows it.
+- There is none in `npm run dev`, in the photo map, or in a build with another address for the data.
+- A page can have only one service worker, so anything else that needs one goes in this file. If what is kept changes its form, give `STORE` a new name and delete the old one.
+- Playwright's `page.route` does not see what the worker answers on a published page: make the context with `serviceWorkers: 'block'`. To look with nothing kept, use a private window.
+
 ## The folders
 
 Read this before adding to the islands. Each part keeps to the contract below.
@@ -41,6 +52,7 @@ Read this before adding to the islands. Each part keeps to the contract below.
 | `src/boats/comings/` | yachts and a fishing boat that come and go | [comings.md](comings.md); `ctx.underWay.boats` says where they are |
 | `src/air/` | aircraft at St Mary's and Tresco: places, timetable, flight paths, models in `public/models/air/` | [aircraft.md](aircraft.md) |
 | `src/app/` | the world put together (`world.js`), shared light, air and wind, grid references, the address | "The repositories" above |
+| `src/store/` | the islands' files kept on the device | "Kept between visits" above |
 | `src/debug/` | flying, comments and replies to them, for finding what needs fixing | `docs/debug-tools.md` |
 
 `ctx` is `{ renderer, scene, camera, env, year, raceYear, query }`. `ctx.raceYear` is the year picked on the race menu. It is

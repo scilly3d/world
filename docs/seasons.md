@@ -15,6 +15,7 @@ Ground, grass, bracken, heather and flowers change smoothly. Gardens are built a
 | Agapanthus | 1 July to 10 September | July: Isles of Scilly Holidays, as above. Full flower "deep into August" as a rule on Tresco: [Abbey Garden diaries, July 2025](https://www.tresco.co.uk/journal/abbey-garden-diaries-july-2025) |
 | Bracken | up in May, green from June, turning from September, brown by November, sunk down in winter | Up in May, killed by autumn frosts: [Garden Organic](https://www.gardenorganic.org.uk/weeds/bracken). Yellow, then brown: [Trees for Life](https://treesforlife.org.uk/forest/species-profiles/bracken/). Russet on Scilly in late September: the photographs in [scenery.md](scenery.md) |
 | Heather | July to early October, full in August | "Bursts into flower at the end of the summer": [The Wildlife Trusts](https://www.wildlifetrusts.org/node/4638) |
+| Gorse | from January, full from April to mid May, over by mid June; none later, though real bushes carry a few flowers all year | April and May at its height: [Plantlife](https://www.plantlife.org.uk/plants-and-fungi/gorse/). Full on 6 May 2019 and on 5 May 2013, none on 16 June 2011: P2138, P2140, P2078, P2040 |
 | Foxgloves | late May to early September | June to September on Scilly: [Isles of Scilly Wildlife Trust](https://www.ios-wildlifetrust.org.uk/node/1560) |
 
 ## What is estimated
@@ -22,10 +23,10 @@ Ground, grass, bracken, heather and flowers change smoothly. Gardens are built a
 - The exact days things start and stop, and how fast. The sources give months.
 - **Which fields grow narcissi, and which kind.** The outlines are OpenStreetMap's farmland; `tools/scenery/flower_fields.py` picks 143 small fields, 51 acres, by rule (St Mary's 33 acres, St Agnes 12, Bryher 4, St Martin's 3). No source says which real fields they are. The way the rows run, their spacing and the share of each kind are judged.
 - How full a field looks. They are picked in bud, so a real one may show less colour.
-- The colours, and where thrift grows: turf, heath and rock within about 80 m of the sea and 4 to 27 m up.
+- The colours, and where thrift grows: turf, grass and rock within about 80 m of the sea and 4 to 27 m up.
 - Greener grass and fewer daisies in winter, the leaves of the narcissi dying down by June, and the days montbretia and bluebells flower in gardens.
 
-Not done: gorse in flower, trees losing their leaves, thrift's brown heads in the wild, belladonna lilies, and the weeds that flower in bulb fields in summer.
+Not done: trees losing their leaves, thrift's brown heads in the wild, belladonna lilies, and the weeds that flower in bulb fields in summer.
 
 ## Building it again
 

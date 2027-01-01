@@ -2,6 +2,7 @@
 // lumps that plants.js draws farther off. The few hundred nearest are found again as the camera moves; the lumps still cast their shadows.
 import * as THREE from 'three';
 import { greenery, LEAFY } from '../app/air.js';
+import { season } from './flowerland.js';
 import { PLANT, WIND, windUniforms } from '../app/wind.js';
 
 const NEAR = 90, HALF = 16, MOST = 5000; // metres out; how many times its own radius off a plant gets plainer; and the most there is room for
@@ -114,7 +115,7 @@ const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l
 function material(env, bloom = false) {
   const m = greenery(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), map = sprays(256, bloom);
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uLeaves: { value: map }, ...windUniforms(env), uSunDir: env.uniforms.uSunDir, uSkyHorizon: env.uniforms.uSkyHorizon });
+    Object.assign(s.uniforms, { uLeaves: { value: map }, uSeason2: season.uSeason2, ...windUniforms(env), uSunDir: env.uniforms.uSunDir, uSkyHorizon: env.uniforms.uSkyHorizon });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float leaf; attribute vec3 hang; varying float vLeaf; varying vec2 vSpray; varying vec3 vHere; uniform vec3 uSunDir; ${WIND}\n${PLANT}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 big = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); // a tall plant has more leaves up it, not longer ones
@@ -124,14 +125,15 @@ function material(env, bloom = false) {
         if (leaf > 0.5 && leaf < 1.5) { float stir = uWind.w * 1.3 + dot(root.xz, vec2(0.11, 0.07)) + dot(position, vec3(4.0, 5.0, 3.0)) * big.y; to += vec3(sin(stir), 0.6 * sin(stir * 1.7 + position.z * 9.0), cos(stir * 0.8)) * (0.006 + 0.05 * blowing(root)) * (0.3 + 0.7 * min(position.y, 1.0)); }
         transformed += (transpose(mat3(instanceMatrix)) * to) / (big * big);`)
       .replace('#include <shadowmap_vertex>', 'worldPosition.xyz += uSunDir * 0.7; // clear of the shadow of its own lump\n#include <shadowmap_vertex>');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLeaf; varying vec2 vSpray; varying vec3 vHere; uniform sampler2D uLeaves; uniform vec3 uSkyHorizon;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLeaf; varying vec2 vSpray; varying vec3 vHere; uniform vec4 uSeason2; uniform sampler2D uLeaves; uniform vec3 uSkyHorizon;')
       .replace('#include <color_fragment>', `#include <color_fragment>
+        float furzy = diffuseColor.b < 0.0 ? 1.0 : 0.0; diffuseColor.b = abs(diffuseColor.b); // gorse: plants.js
         vec4 spray = vec4(0.6, 0.5, 0.5, 1.0); vec2 across = vSpray * 512.0; float level = 0.5 * log2(max(dot(dFdx(across), dFdx(across)), dot(dFdy(across), dFdy(across))) + 1e-6);
         if (vLeaf < 0.5) { vec3 at = vHere * 0.9; vec4 s0 = texture2D(uLeaves, fract(at.xy + at.zz * 0.37) * 0.46 + vec2(0.01, 0.51)); if (s0.a < 0.35 && abs(dot(normalize(vNormal), normalize(vViewPosition))) < 0.55) discard; diffuseColor.rgb *= (0.35 + 1.5 * s0.r * s0.a) * ${LEAFY}; } // the dark middle: leaves too, and no clean edge to it
         else if (vLeaf > 1.5) diffuseColor.rgb = vec3(0.085, 0.07, 0.052);
         else if (vLeaf > 0.5) {
           spray = texture2D(uLeaves, vSpray); if (spray.a * (1.0 + max(0.0, level) * 0.3) < 0.45) discard; // leaves shrink away in the small pictures unless let count for more
-          diffuseColor.rgb *= (0.35 + 2.4 * spray.r * spray.r) * vec3(1.22, 1.1, 0.72); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.12, 0.62), spray.g * spray.g * 0.7); diffuseColor.rgb *= ${LEAFY};${bloom ? '\n          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.035, 0.10) * (0.35 + 0.9 * spray.r) * (0.4 + 0.6 * vColor.g / max(vColor.g, 0.03)), smoothstep(0.7, 0.9, spray.b));' : ''}
+          diffuseColor.rgb *= (0.35 + 2.4 * spray.r * spray.r) * vec3(1.22, 1.1, 0.72); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.12, 0.62), spray.g * spray.g * 0.7); diffuseColor.rgb *= ${LEAFY}; if (furzy * uSeason2.w > 0.0) { float drift = 0.5 + 0.25 * sin(vHere.x * 0.7 + sin(vHere.z * 0.9)) + 0.25 * sin(vHere.z * 0.8 + sin(vHere.x * 0.5) * 2.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.135, 0.006) * (0.5 + 0.8 * spray.r), step(spray.g, uSeason2.w * (0.92 - 0.75 * drift)) * smoothstep(0.45, 0.85, spray.r * 1.3)); }${bloom ? '\n          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.035, 0.10) * (0.35 + 0.9 * spray.r) * (0.4 + 0.6 * vColor.g / max(vColor.g, 0.03)), smoothstep(0.7, 0.9, spray.b));' : ''}
         }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normalize(vNormal) + (vLeaf > 0.5 && vLeaf < 1.5 ? vec3(spray.b - 0.5, spray.g - 0.5, 0.0) * 0.9 : vec3(0.0)));`)

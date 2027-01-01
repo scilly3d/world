@@ -35,7 +35,7 @@ export function createComings(ctx, sea, { harbour, heightAt }) {
   const placeOf = (b) => b.harbour.id, fishes = (b) => b === fisher, windFrom = () => Math.PI - (sea.conditions.wind.from * Math.PI) / 180, draughtOf = (b) => (fishes(b) ? 1 : 1.75 * b.size);
 
   const craft = async (b) => {
-    let c = crafts.get(b); if (c) return c; c = { b, state: 'home', clock: 0, way: 1 }; crafts.set(b, c); Object.assign(c, await draw(b, ctx.env, ctx.year)); group.add(c.group);
+    let c = crafts.get(b); if (c) return c; c = { b, state: 'home', clock: 0, way: 1 }; crafts.set(b, c); Object.assign(c, await draw(b, ctx.env, ctx.year, ctx.ahead)); group.add(c.group);
     c.beam = b.long * (fishes(b) ? 0.37 : 0.33); c.hull = { boat: { id: `under way ${goers.indexOf(b)}`, name: fishes(b) ? b.boat.name : 'a visiting yacht' }, position: c.group.position, quaternion: c.group.quaternion, velocity: new THREE.Vector3(), length: b.long, beam: c.beam, draught: b.draught, heading: 0, yawRate: 0, speed: 0 };
     c.told = { id: c.hull.boat.id, name: c.hull.boat.name, kind: fishes(b) ? 'fishing' : 'yacht', position: c.group.position, heading: 0, speed: 0, length: b.long, doing: 'leaving' }; c.rig = { main: 0, jib: 0, boom: 0, clew: 0, cover: 1, heel: 0 }; return c;
   };

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BOATS } from '../src/boats/catalogue.js';
 import MADE from '../src/scenery/made/harbours.gen.js';
-import { HOMES, KINDS, atHome, lying } from '../src/scenery/moorings.js';
+import { HOMES, KINDS, along, atHome, lying } from '../src/scenery/moorings.js';
 
 const typical = ['mary', 'grimsby', 'tean', 'martins'].map((id) => MADE[id].map(([x, z, kind, size]) => ({ x, z, name: `${kind} ${x},${z}`, long: KINDS[kind].long * size, back: size * (KINDS[kind].long / 2 + KINDS[kind].lead) })));
-const spots = (b, h) => [-0.36, 0, 0.36].map((k) => { const p = lying(b.x, b.z, b.back - k * b.long, h); return [p.x, p.z]; });
+const spots = (b, h) => [-0.36, 0, 0.36].map((k) => { const p = lying(b.x, b.z, b.back - k * b.long, b.home?.dries ? along(b.home.bow).heading : h); return [p.x, p.z]; });
 const gap = (a, b, h) => Math.min(...spots(a, h).flatMap((p) => spots(b, h).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])))) - (a.long + b.long) * 0.15;
 
 test('every typical boat has her three models, and the harbours are as full as the photographs', () => {
@@ -16,7 +16,7 @@ test('every typical boat has her three models, and the harbours are as full as t
 
 test('whatever the wind and the year, no two moored boats lie across each other', () => {
   for (const year of [1965, 1975, 1985, 1995, 2002, 2026]) {
-    const all = [...typical.flat(), ...atHome(year).map((l) => ({ x: l.x, z: l.z, name: l.boat.id, long: l.boat.dims.length, back: l.back }))];
+    const all = [...typical.flat(), ...atHome(year).map((l) => ({ x: l.x, z: l.z, name: l.boat.id, home: l.home, long: l.boat.dims.length, back: l.back }))];
     for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) {
       const a = all[i], b = all[j]; if (Math.hypot(a.x - b.x, a.z - b.z) > 2 * (a.long + b.long)) continue;
       for (let h = 0; h < 6.28; h += Math.PI / 6) assert.ok(gap(a, b, h) > 0, `${year}: ${a.name} and ${b.name}`);
@@ -40,4 +40,9 @@ test('a mooring rope reaches the seabed at any tide, and has slack at high water
     const k = lead(100, 200, 0.6, 0.8, level, () => bed), out = Math.hypot(k.foot.x - 100, k.foot.z - 200), straight = Math.hypot(out, Math.max(0, level - bed));
     assert.ok(Math.abs(k.foot.y - bed) < 0.1, `sinker ${k.foot.y} on a bed at ${bed}`); assert.ok(straight < k.rope, `${straight} m to go on ${k.rope} m of rope`); assert.ok(k.mid.y >= bed);
   }
+});
+
+test('every launch with a home has a shape for far off, which also casts her shadow', () => { // tools/harbours/afar.mjs
+  const file = readFileSync(new URL('../public/models/close/afar.glb', import.meta.url)), names = new Set(JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12))).nodes.map((n) => n.name));
+  for (const b of BOATS) if (HOMES[b.id] && b.model) for (const url of [b.model.url, ...(b.model.liveries ?? []).map((l) => l.url)].filter(Boolean)) assert.ok(names.has(url.replace(/^.*\/|\.glb$/g, '')), `${b.id}: ${url}`);
 });

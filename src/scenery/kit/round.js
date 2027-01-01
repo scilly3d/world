@@ -139,6 +139,58 @@ export function domedObservatory(m, x, z, y, { r = 1.13, wall = 1.3, slit = [0, 
   m.mesh.bar(turn.at(-h, r + up, foot + lip + 0.3), turn.at(h, r + up, foot + lip + 0.3), 0.006, GRP_SEAM, 4); m.mesh.lathe({ ...(([a, , b]) => ({ x: a, z: b }))(turn.at(0, r + up + 0.03, 0)), sides: 8, rings: [[0.004, foot + 0.42], [0.022, foot + 0.44], [0.022, foot + 0.47], [0.004, foot + 0.49]], ...DOME_BAND });
   const ring = (a, yy, o) => [x + (D + o) * Math.cos(a), yy, z + (D + o) * Math.sin(a)]; for (const deg of panels) { const a = deg * RAD, w = 0.3, o = 0.012; for (let i = 0; i < 6; i++) { const p = a - w + (2 * w * i) / 6, q = p + (2 * w) / 6; patch(m, [ring(p, y + 0.1, o), ring(q, y + 0.1, o), ring(q, foot - 0.06, o), ring(p, foot - 0.06, o)], [x, y + 0.6, z], look); for (const b of [y + 0.1, foot - 0.06]) m.mesh.bar(ring(p, b, o), ring(q, b, o), 0.009, look, 5); } for (const b of [a - w, a + w]) m.mesh.bar(ring(b, y + 0.1, o), ring(b, foot - 0.06, o), 0.009, look, 5); m.mesh.bar(ring(a + w + 0.45, y, 0.001), ring(a + w + 0.45, foot, 0.001), 0.006, GRP_SEAM, 4); }
 }
+// Anything turned about an upright axis, in gloss paint or any other finish: a lantern, a dome, a float, a post's head. rings: [radius, y] from below to above (going inward and down again for the inside of a thing); where two stretches meet at less than `crease` degrees the light runs smoothly over them, so a dome needs few rings; closed on top if the last radius is over 2 cm.
+// dye: (degrees, y) => its colour there, for rust, weed and weather; part: [from, to] in degrees for a piece of the round.
+export function spun(m, { x, z, rings, sides = 24, crease = 38, dye = null, part = null, ...look }) {
+  const M = m.mesh, k0 = M.kind.length, n = rings.length, seg = [], [d0, d1] = part ?? [0, 360], whole = !part; let run = 0; const along = [0];
+  for (let i = 1; i < n; i++) { const [a, p] = rings[i - 1], [b, q] = rings[i], l = Math.hypot(b - a, q - p) || 1; seg.push([(q - p) / l, (a - b) / l]); run += l; along.push(run); }
+  const P = [], N = [], C = [], U = [], T = [], limit = Math.cos(crease * RAD), lit = (i, j) => { const a = seg[i], b = seg[j]; if (!b || a[0] * b[0] + a[1] * b[1] < limit) return a; const l = Math.hypot(a[0] + b[0], a[1] + b[1]); return [(a[0] + b[0]) / l, (a[1] + b[1]) / l]; };
+  for (let i = 1; i < n; i++) { const at = P.length, lo = lit(i - 1, i - 2), hi = lit(i - 1, i); for (let s = 0; s <= sides; s++) { const d = d0 + ((d1 - d0) * s) / sides, t = d * RAD, c = Math.cos(t), e = Math.sin(t); for (const [[r, y], w, u] of [[rings[i - 1], lo, along[i - 1]], [rings[i], hi, along[i]]]) { P.push([x + r * c, y, z + r * e]); N.push([c * w[0], w[1], e * w[0]]); C.push(dye ? dye((d + 360) % 360, y, r) : look.color); U.push([-t * Math.max(rings[i - 1][0], rings[i][0]), u]); } if (s) { const q = at + s * 2; T.push(q - 2, q - 1, q, q, q - 1, q + 1); } } }
+  M.patch(P, N, C, U, T, look.layer); const [r, y] = rings[n - 1];
+  if (whole && r > 0.02) M.poly(Array.from({ length: sides }, (_, s) => { const t = (-s / sides) * 2 * Math.PI; return [x + r * Math.cos(t), y, z + r * Math.sin(t)]; }), { ...look, color: dye ? dye(0, y, r) : look.color });
+  for (let i = k0; i < M.kind.length; i += 4) { M.kind[i + 1] = look.open ?? 0; M.kind[i + 3] = look.door ?? 0; }
+}
+
+// The bars of a round lantern that run slantwise both ways and cross in diamonds (Round Island, Geograph 6407527). at: [x, z]; n: how many start at the top, the first at `turn` degrees from east through south; spans: how many diamonds' widths each has gone round by the time it reaches the foot, so 1.5 makes three crossings with the top and the foot; r: of the round; thick: of a bar.
+export function crossedBars(m, { at: [x, z], r, y0, y1, n = 16, turn = 0, spans = 1.5, thick = 0.022, look }) {
+  if (m.level < 1) { n = Math.ceil(n / 2); spans /= 2; } const steps = Math.round(spans * (m.level > 1 ? 4 : 2)), P = (d, y) => [x + r * Math.cos(d * RAD), y, z + r * Math.sin(d * RAD)], t = m.level > 1 ? thick : thick * 1.5; // half as many from far off
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) for (let k = 0; k < steps; k++) { const q = (j) => P(turn + ((i + (s * spans * j) / steps) * 360) / n, y1 + ((y0 - y1) * j) / steps); m.mesh.bar(q(k), q(k + 1), t, { ...look, whole: true }, m.level > 2 ? 5 : 3); }
+}
+// The hole `roundSkin` leaves for a `deepLight` of the same settings; r: the radius `roundSkin` was given.
+export const deepLightHole = ({ out, a, half, y0, y1 }, r = out((y0 + y1) / 2)) => ({ a, half: half * (r / out((y0 + y1) / 2)), y0, y1 });
+// A small window set deep in a thick round wall, the opening narrowing to it on all sides, with a thin sill laid on the wall's face (Round Island and Bishop Rock). Leave the hole with `roundSkin`, giving it `deepLightHole` of the same settings; below level 2 the window lies on the wall.
+// out: y => the wall's radius; a: degrees; half: of the opening on the face, in metres; inner: half of the window; y0, y1: the opening; deep; window: the style `m.window` takes; sill: how far it stands out, null for none.
+export function deepLight(m, { x, z, out, a, half, inner = half * 0.7, y0, y1, deep = 0.45, look, window = {}, sill = 0.05, sillLook = look }) {
+  const r = out((y0 + y1) / 2), f = roundFace(x, z, r, a), turn = half / r / RAD, slope = 0.06, pane = { u0: -inner, u1: inner, y0: y0 + slope, y1: y1 - 0.03, ajar: false, sill: false, frame: 0.05, style: { split: [], grid: [2, 2] }, make: 'casement', ...window };
+  if (m.level < 2) { m.window(f, 0.03, { ...pane, u0: -half * 0.8, u1: half * 0.8, y0, y1 }); return; }
+  const on = (s, y) => { const t = (a + s * turn) * RAD; return [x + out(y) * Math.cos(t), y, z + out(y) * Math.sin(t)]; }, back = (u, y) => f.at(u, -deep, y);
+  const quad = (p, n) => { const e = (i, j) => p[j].map((v, k) => v - p[i][k]), b = e(0, 1), c = e(0, 2), g = [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]], w = [f.t[0] * n[0] + f.n[0] * n[1], n[2], f.t[1] * n[0] + f.n[1] * n[1]]; m.mesh.poly(g[0] * w[0] + g[1] * w[1] + g[2] * w[2] < 0 ? p.reverse() : p, look); };
+  const L = pane.y0, H = pane.y1; quad([on(1, y0), back(-inner, L), back(-inner, H), on(1, y1)], [1, 0, 0]); quad([on(-1, y0), back(inner, L), back(inner, H), on(-1, y1)], [-1, 0, 0]); quad([on(-1, y1), on(1, y1), back(-inner, H), back(inner, H)], [0, 0, -1]); quad([on(-1, y0), on(1, y0), back(-inner, L), back(inner, L)], [0, 0, 1]);
+  m.wall(f, { u0: -inner, u1: inner, o: -deep, y0: L, top: [[-inner, H], [inner, H]], look, holes: [{ ...pane, deep: 0.04 }] });
+  if (sill !== null) block(m, f, -half - 0.1, half + 0.1, -0.1, sill, y0 - 0.1, y0 - 0.005, sillLook, { back: true, c: 0.01 });
+}
+
+// A tall round tower or drum of smooth squared granite, every stone by itself with an open joint round it and a shade of its own (Bishop Rock, Geograph 2733399). From further off it is one skin.
+// out: y => its radius; courses: [y] the beds from the lowest to the top (the feet and heads of openings are put in among them); long: a stone's length; holes: as for `roundSkin`; dye: (degrees, y, colour) => the colour there, for weed, rust and weather; vary: how far the stones' shades differ; joint: how wide the beds stand open; upright: the joints between stones, which show less.
+export function ashlarDrum(m, { x, z, out, courses, long = 1, look, mortar = null, holes = [], dye = (d, y, c) => c, vary = 0.1, joint = 0.018, upright = joint * 0.4, seed = 1 }) {
+  const y0 = courses[0], y1 = courses.at(-1), r0 = out((y0 + y1) / 2), tint = (d, y) => dye(d, y, look.color), step = m.level < 1 ? 30 : m.level < 2 ? 15 : 9;
+  if (m.level < 2) { const ys = m.level < 1 ? [0, 0.16, 0.42, 1] : [0, 0.08, 0.16, 0.3, 0.45, 0.7, 1]; for (let i = 1; i < ys.length; i++) roundSkin(m, { x, z, r: r0, out, y0: y0 + (y1 - y0) * ys[i - 1], y1: y0 + (y1 - y0) * ys[i], look, step, dye: tint, cut: false }); return; }
+  const back = mortar ?? { ...look, color: look.color.map((v) => v * 0.4) }; roundSkin(m, { x, z, r: r0, out: (y) => out(y) - 0.022, y0, y1, holes, look: back, step: 6, dye: (d, y) => { const c = dye(d, y, look.color); return back.color.map((v, i) => (v * c[i]) / (look.color[i] || 1)); } });
+  const H = holes.map((h) => { const t = h.half / r0 / RAD; return { a: h.a - t, b: h.a + t, y0: h.y0, y1: h.y1 }; }), bed = [...courses.filter((c) => !H.some((h) => [h.y0, h.y1].some((e) => Math.abs(e - c) < 0.24))), ...H.flatMap((h) => [h.y0, h.y1])].filter((c) => c >= y0 && c <= y1).sort((a, b) => a - b).filter((c, i, l) => !i || c - l[i - 1] > 0.02);
+  const P = [], N = [], C = [], U = [], T = [], near = m.level > 2, put = (a, b, p, q, tone) => { const n = Math.max(1, Math.ceil((b - a) / (near ? 4 : 6))), at = P.length, g = joint / 2, e = upright / 2 / out(p) / RAD; for (let i = 0; i <= n; i++) { const d = a + e + ((b - a - 2 * e) * i) / n, c = Math.cos(d * RAD), s = Math.sin(d * RAD); for (const y of [p + g, q - g]) { P.push([x + out(y) * c, y, z + out(y) * s]); N.push([c, 0.05, s]); C.push(dye(((d % 360) + 360) % 360, y, look.color).map((v) => v * tone)); U.push([-d * RAD * r0, y - y0]); } if (i) { const k = at + i * 2; T.push(k - 2, k - 1, k, k, k - 1, k + 1); } } };
+  for (let j = 1; j < bed.length; j++) {
+    const p = bed[j - 1], q = bed[j], mid = (p + q) / 2, k = Math.max(6, Math.round((2 * Math.PI * out(mid)) / long)), from = (j % 2) * (180 / k) + chance(seed + j * 3.1) * 4, gaps = H.filter((h) => mid > h.y0 && mid < h.y1);
+    for (let i = 0; i < k; i++) { let parts = [[from + (i * 360) / k, from + ((i + 1) * 360) / k]]; for (const h of gaps) parts = parts.flatMap(([a, b]) => { const w = Math.round(((a + b) / 2 - (h.a + h.b) / 2) / 360) * 360, l = h.a + w, r = h.b + w; return r <= a || l >= b ? [[a, b]] : [[a, l], [r, b]].filter(([e, f]) => f - e > 0.3); }); const tone = 1 + vary * (chance(seed + i * 7.3 + j * 13.7) * 2 - 1); for (const [a, b] of parts) put(a, b, p, q, tone); }
+  }
+  m.mesh.patch(P, N, C, U, T, look.layer);
+}
+// A ladder up a round wall: two flat sides and round rungs, standing off it on short brackets. a: degrees; out: y => the wall's radius; wide: between its sides; off: how far it stands out.
+export function towerLadder(m, { x, z, out, a, y0, y1, wide = 0.45, off = 0.14, gap = 0.3, look }) {
+  if (m.level < 1) return; const at = (u, y, o = off) => { const f = roundFace(x, z, out(y) + o, a); return f.at(u, 0, y); }, near = m.level > 2, n = Math.max(1, Math.round((y1 - y0) / 2)), k = Math.round((y1 - y0) / (m.level > 1 ? gap : gap * 2));
+  for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const p = y0 + ((y1 - y0) * i) / n, q = y0 + ((y1 - y0) * (i + 1)) / n; m.mesh.bar(at((s * wide) / 2, p), at((s * wide) / 2, q), 0.028, { ...look, whole: true }, near ? 5 : 3); if (m.level > 1) m.mesh.bar(at((s * wide) / 2, p + 0.2), at((s * wide) / 2, p + 0.2, -0.05), 0.02, look, 4); }
+  for (let i = 0; i < k; i++) { const y = y0 + ((i + 0.5) * (y1 - y0)) / k; m.mesh.bar(at(-wide / 2, y), at(wide / 2, y), 0.02, { ...look, whole: true }, near ? 5 : 3); }
+}
+
 // What `lathe` turns, with the gloss its paint has; about: the middle of a ball, whose skin is then lit as one smooth sheet.
 const glossy = (m, look, draw, about) => { const M = m.mesh, k = M.kind.length, v = M.position.length; draw(); for (let i = k; i < M.kind.length; i += 4) { M.kind[i + 1] = look.open ?? 0; M.kind[i + 3] = look.door ?? 0; } if (about) for (let i = v; i < M.position.length; i += 3) { const d = about.map((c, j) => M.position[i + j] - c), l = Math.hypot(...d) || 1; d.forEach((q, j) => { M.normal[i + j] = q / l; }); } };
 const side = (m, p, way, look) => m.flat(FLAT, p.map(([a, b, c]) => [a, c, b]), [way[0], way[2], way[1]], look);

@@ -44,6 +44,10 @@ export function tagged(code, tree, tag) {
       const v = n[k]; if (Array.isArray(v)) for (const x of v) walk(x); else if (v && typeof v === 'object') walk(v);
     }
   };
+  // const a = 1, b = 2 is written as two: the bundler parts some of them, and not the same ones in a page and in its worker.
+  for (const s of tree.body) for (const [i, d] of ((/^Export/.test(s.type) ? s.declaration : s)?.declarations ?? []).entries()) {
+    const before = i && (s.declaration ?? s).declarations[i - 1].end, gap = code.slice(before, d.start); if (i && /^[)\s]*,\s*$/.test(gap)) put(before + gap.indexOf(','), d.start, `;${(s.declaration ?? s).kind} `);
+  }
   for (const s of tree.body) walk(s);
   edits.sort((a, b) => a[0] - b[0]); let at = 0, text = ''; for (const [from, to, t] of edits) { if (from < at) throw new Error(`two changes at ${from}`); text += code.slice(at, from) + t; at = to; }
   return `${text}${code.slice(at)}${out.length ? `\nexport{${out.map(([n, called]) => `${as(n)} as ${called}`).join(',')}};` : ''}`;

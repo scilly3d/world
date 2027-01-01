@@ -60,7 +60,7 @@ vec3 form(vec3 q, vec3 size, float round_, float id, float free) {
   return p;
 }
 void stone(out vec3 p, out vec3 n) {
-  vec3 size = look.xzy * 0.0322, q = position; float id = lie.w, round_ = look.w / 255.0, free = at.w > PLACED_ ? 0.3 : 1.0; p = form(q, size, round_, id, free);
+  vec3 size = look.xzy * 0.0322, q = position; float id = lie.w, round_ = look.w / 255.0, free = at.w > PLACED_ ? 0.3 : round_ < 0.11 ? 0.22 : 1.0; p = form(q, size, round_, id, free);
   vec3 f = abs(q.x) > 0.999 ? vec3(0, 1, 0) : vec3(1, 0, 0), t = normalize(cross(q, f)), v = normalize(cross(q, t)); // how it lies: from two points close by
   n = normalize(cross(form(q + 0.09 * t, size, round_, id, free) - form(q - 0.09 * t, size, round_, id, free), form(q + 0.09 * v, size, round_, id, free) - form(q - 0.09 * v, size, round_, id, free))); n *= sign(dot(n, p / size) + 1e-6);
 }
@@ -102,6 +102,9 @@ const COLOUR = /* glsl */ `
   float black = (1.0 - moved) * smoothstep(1.7, 2.3, y + wander * 0.6) * (1.0 - smoothstep(2.9, 4.4, y + wander)); c = mix(c, vec3(0.045, 0.043, 0.04) * (0.7 + raw.g * 0.4), black * smoothstep(0.42, 0.6, fine.b * 0.5 + mid.r * 0.5) * 0.75);
   c = mix(c, c * vec3(0.42, 0.36, 0.30), smoothstep(2.2, 3.5, y + wander) * (1.0 - smoothstep(6.0, 13.0, y + wander * 4.0)) * smoothstep(0.35, 0.6, broad.r * 0.5 + mid.g * 0.5) * 0.55 * (1.0 - moved)); // damp and dark over the lower cliffs, in broad patches
   float orange = (1.0 - moved) * smoothstep(3.0, 4.2, y + wander) * (1.0 - smoothstep(10.0, 24.0, y)) * smoothstep(0.68, 0.82, fine.b * 0.6 + mid.b * 0.4 + 0.07 * up); c = mix(c, vec3(0.36, 0.185, 0.035) * (0.6 + 0.5 * fine.g), orange * mix(0.42, 0.75 * smoothstep(0.52, 0.62, mid.g), grown) * (1.0 - 0.8 * placed));
+  // Jointed rock of the cliffs: darker than loose stones, each block its own shade, ochre and olive with lichen on its upper sides well above the sea (P2102, P2056, P2157).
+  float jointed = (1.0 - smoothstep(0.105, 0.125, vBlock.z)) * (1.0 - grown) * (1.0 - placed) * (1.0 - moved); c *= mix(vec3(1.0), (0.46 + 0.30 * own1) * mix(vec3(0.62, 0.54, 0.47), vec3(1.0), smoothstep(3.0, 7.5, y + wander * 2.5)), jointed);
+  c = mix(c, mix(vec3(0.115, 0.105, 0.045), vec3(0.20, 0.135, 0.030), smoothstep(0.45, 0.62, mid.g * 0.6 + fine.a * 0.4)) * (0.7 + 0.6 * fine.g), jointed * smoothstep(5.0, 9.0, y + wander * 3.0) * smoothstep(0.55, 0.9, up) * smoothstep(0.51, 0.65, fine.b * 0.55 + mid.b * 0.45) * 0.45);
   // Below: barnacles, then wrack, with gutweed where it is freshest.
   float barnacle = smoothstep(-1.4, 0.2, y) * (1.0 - smoothstep(0.9, 1.6, y + wander)); c = mix(c, mix(vec3(0.018, 0.015, 0.011), vec3(0.062, 0.048, 0.031), own1) * (0.5 + 0.8 * raw.g) * (0.7 + 0.6 * fine.b), stain * (0.86 + 0.12 * smoothstep(0.35, 0.6, fine.b * 0.5 + mid.g * 0.5)) * shore); // dark with short wrack and film up to about high water, as the photographs have it: docs/scenery.md, Shore
   c = mix(c, vec3(0.30, 0.27, 0.215) * (0.6 + 0.8 * texture2D(uNoise, own.xz * 1.9 + own.y).a), barnacle * 0.06 * (1.0 - moved));

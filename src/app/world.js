@@ -7,6 +7,7 @@ import { problemBox } from './problem.js';
 import { offerReload, outOfDate } from './newer.js';
 import { Detail } from './detail.js';
 import { Ahead } from './ahead.js';
+import { apart } from '../sea/pass.js';
 import { createSea, liveConditions, smoothEdges } from '../sea/index.js';
 import { setLive } from '../sea/choice.js';
 import { createGeography } from '../scilly/index.js';
@@ -183,6 +184,8 @@ export async function createWorld(q, { status, say = callout, conditions }) {
   // Begins the frames. page: afloat(), { race: { boats, course, state, time }, following, launches }; after(dt), which moves the eye, once the clock has gone on; and if it likes
   // before(dt), tick(step, time) for each step of the boats' physics, panel() for what is written on the screen, and hull, the boat that the eye goes with.
   // own: what else window.__game has, for the tools that drive the page.
+  // First, behind the loading card, prepare(): what the world is drawn with is made ready for the graphics card, which takes some seconds the first time after a change and next to none later.
+  const prepare = async () => { if (q.has('shot')) return; const say = (d) => status(`Getting the picture ready… ${Math.round(d * 100)}%`); say(0); await new Promise((r) => setTimeout(r)); ctx.ahead.also(...apart.splice(0)); await ctx.ahead.prepare({ told: say }); };
   function run(its, own = {}) {
     page = its;
     window.__game = Object.defineProperties({ fly, comments, review, ctx, geography, scenery, sea, scillonian, lyonesse, ambulance, comings, aircraft, frame, get time() { return time; } }, Object.getOwnPropertyDescriptors(own));
@@ -191,5 +194,5 @@ export async function createWorld(q, { status, say = callout, conditions }) {
     window.__ready = true;
   }
 
-  return { ctx, renderer, scene, camera, geography, scenery, sea, scillonian, lyonesse, ambulance, comings, aircraft, ships, fly, still, ground, surface, tools, run, get time() { return time; } };
+  return { ctx, renderer, scene, camera, geography, scenery, sea, scillonian, lyonesse, ambulance, comings, aircraft, ships, fly, still, ground, surface, tools, prepare, run, get time() { return time; } };
 }

@@ -48,6 +48,9 @@ function toMesh(a, material, name) {
   return mesh;
 }
 
+// One with nothing in it, to get the graphics card ready for the rest (app/ahead.js)
+export const blank = (material) => toMesh({ position: new Int16Array(4), normal: new Int8Array(4), color: new Uint8Array(4), uv: new Float32Array(2), kind: new Uint8Array(4), face: new Uint16Array(2), index: new Uint16Array(3), radius: 1, scale: 1, middle: [0, 0, 0] }, material, 'built');
+
 // How far a place is from a square: along the ground, and up or down to what stands in it, so that on a hill things are as fine as by the shore. Until a square is built, the larger one it is in says how high that is.
 export const gap = (s, p) => Math.hypot(rise(s, p.y), Math.max(s.x - p.x, 0, p.x - s.x - s.side), Math.max(s.z - p.z, 0, p.z - s.z - s.side));
 

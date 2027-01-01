@@ -3,6 +3,7 @@
 // turns, with the bubbles her stern and quarters leave. An oar's puddle is a patch of bubbles and a small ring of waves.
 import { waveMaking } from './hull.js';
 import * as THREE from 'three';
+import { apart } from './pass.js';
 import { FROUDE, WAKE, kelvinMaps } from './kelvin.js';
 
 const G = 9.81, RHO = 1026, POINTS = 72, PUDDLES = 160;
@@ -64,7 +65,7 @@ export class Wakes {
     geo.setAttribute('puddle', this.puddle); geo.setAttribute('grown', this.grown);
     this.list = Array.from({ length: PUDDLES }, () => ({ x: 0, z: 0, age: 99, a: 0 })); this.next = 0;
     const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({ ...add, vertexShader: PUDDLE_V, fragmentShader: PUDDLE_F }));
-    m.frustumCulled = false; this.scene.add(m); this.puddles = geo;
+    m.frustumCulled = false; this.scene.add(m); apart.push(m); this.puddles = geo;
     const done = (d) => {
       const h = new Uint16Array(d.length), f = THREE.DataUtils.toHalfFloat; for (let i = 0; i < d.length; i++) h[i] = f(d[i]);
       const t = new THREE.DataArrayTexture(h, WAKE.w, WAKE.h, FROUDE.n);
@@ -84,7 +85,7 @@ export class Wakes {
     const pose = at('pose'), more = at('more'), body = at('body'), idx = [];
     for (let i = 0; i < POINTS - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     geo.setIndex(idx); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    const mesh = new THREE.Mesh(geo, this.material); mesh.frustumCulled = false; this.scene.add(mesh);
+    const mesh = new THREE.Mesh(geo, this.material); mesh.frustumCulled = false; this.scene.add(mesh); if (!this.boats.size) apart.push(mesh);
     this.boats.set(hull, { mesh, pose, more, body, track: [], U: 0, steps: -1, idle: 0, off: [0, 0] });
   }
   remove(hull) { const b = this.boats.get(hull); if (!b) return; this.scene.remove(b.mesh); b.mesh.geometry.dispose(); this.boats.delete(hull); }

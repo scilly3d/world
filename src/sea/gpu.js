@@ -141,6 +141,7 @@ export class SeaGpu {
     this.pSurf = new Pass(src(SURF), { uShape: { value: this.shape.texture }, uOld: { value: null }, uWake: { value: null }, uLayer: { value: 0 }, uShift: { value: new THREE.Vector2() }, uCell: { value: 1 }, uFade: { value: 1 }, uThresh: { value: 0 }, uSoft: { value: 0.15 }, uKeep: { value: 0 }, uTime: { value: 0 }, uShore: { value: null }, uCentre: this.pShape.uniforms.uCentre, uGroundArea: this.pShape.uniforms.uGroundArea });
     this.pSurge = new Pass(src(SURGE), { uShape: { value: this.shape.texture }, uOld: { value: null }, uShore: this.pSurf.uniforms.uShore, uCentre: this.pShape.uniforms.uCentre, uShift: { value: new THREE.Vector2() }, uGroundArea: this.pShape.uniforms.uGroundArea, uCell: { value: 1 }, uDt: { value: 0 }, uKeep: { value: 0 }, uTime: { value: 0 }, uNG: { value: GROUND_AREA.n }, uLayer: { value: 0 }, uFrom: { value: 0 } });
     this.rip = dataTex(new Float32Array(NR * 4), NR, 1, THREE.RGBAFormat, THREE.FloatType);
+    this.pMix = new Pass(MIX, { uA: { value: null }, uB: { value: null }, uMix: { value: 0 } });
     this.pRip = new Pass(RIPPLES, { uRip: { value: this.rip } });
     this.centre = CELL.map(() => [0, 0]); this.first = true; this.drift = [0, 0]; this.still = CELL.map(() => [0, 0]);
     // What the surface's shader needs: each window's centre and cell, and the slopes it cannot show.
@@ -199,7 +200,7 @@ export class SeaGpu {
     if (!this.between) { // the maps of the sea as it was are done with
       u.uEnv.value.dispose(); u.uFetch.value.dispose(); s.uShore.value.dispose();
       this.between = new THREE.WebGLRenderTarget(GROUND_AREA.n, GROUND_AREA.n, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); s.uShore.value = this.between.texture;
-      this.pMix ??= new Pass(MIX, { uA: { value: null }, uB: { value: null }, uMix: { value: 0 } }); this.mixed = {};
+      this.mixed = {};
     }
     u.uEnv.value = from.tex.env; u.uFetch.value = from.tex.fetch; u.uEnvTo.value = to?.tex.env ?? null; u.uFetchTo.value = to?.tex.fetch ?? null; u.uMix.value = mix;
     const m = this.mixed; // the shore's map is large, so it is drawn again only when it has something new to show

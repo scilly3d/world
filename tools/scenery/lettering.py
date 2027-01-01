@@ -417,6 +417,10 @@ SIGNS = {
     "house etched": ("HOUSE", "satisfy", 400, 1.1, 0.02, 0, -0.018),
     "star castle 1593": ("1593", "cinzel", 700, 1.0, 0.16, 0, 0),  # cut in the lintel of its gate (P1570)
     "star castle ER": ("ER", "cinzel", 700, 1.0, 0.02, 0, 0.012),
+    "bourdeaux": ("BOURDEAUX", "philosopher", 700, 1.0, 0.04, 0, 0.012),  # gold letters with flared feet on the shop's blue board, on its hanging sign and its banners (P2170)
+    "bourdeaux the": ("THE", "open-sans", 600, 1.0, 0.2, 0, 0),  # plain letters beside them, as are the next two
+    "bourdeaux shop": ("SHOP", "open-sans", 600, 1.0, 0.2, 0, 0),
+    "bourdeaux wares": ("SOUVENIRS \u2022 BOOKS \u2022 STATIONERY \u2022 GAMES \u2022 TOYS", "open-sans", 600, 1.0, 0.3, 0.1, 0),
 }
 FINE = 0.012  # how far a curve may stray from its chords, in capitals
 

@@ -8,6 +8,7 @@ import { COVER, groundTextures } from './ground.js';
 import { FINE } from './bracken.js';
 import { SEASON_GLSL, season } from './flowerland.js';
 import { pathShader } from './paths.js';
+import { blanks } from '../scilly/close.js';
 
 const LAYERS = [{ cell: 0.21, out: 34 }, { cell: 0.085, out: 9 }], BLADES = 7; // m between tufts and m out to the last, and more of them close to; blades in each
 const SLICES = 16; // the round of grass is cut into these, like a cake, so that only what the eye faces and what lies over grassy ground is drawn
@@ -52,6 +53,8 @@ class Heights {
     const h = ACROSS / 2; this.camera = new THREE.OrthographicCamera(-h, h, h, -h, 0, 2000); this.camera.rotation.x = -Math.PI / 2; this.left = 0; this.clear = new THREE.Color();
   }
 
+  samples() { return [...blanks(this.scene.overrideMaterial).map((m) => Object.assign(m, { castShadow: false })), ...this.kept.children]; }
+
   update(renderer, eye) {
     const p = this.place.value;
     if (Math.hypot(eye.x - p.x, eye.z - p.z) < MOVED && Math.abs(eye.y - p.y) < 20 && this.left-- > 0) return;
@@ -68,6 +71,7 @@ function layer(ctx, { colour, kinds, noise, paths }, heights, { cell, out }) {
   const cells = [], n = Math.ceil(out / cell); // nearest first, so that a slower machine draws fewer of them
   for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= n * n) cells.push([i, j]);
   cells.sort((a, b) => a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2);
+  ctx.ahead?.also(...heights.samples());
   const reach = { value: out }, fern = { value: 0 }, uniforms = { uGround: { value: colour }, uKinds: { value: kinds }, uNoise: { value: noise }, uTop: { value: heights.target.texture }, uPlace: heights.place, uReach: reach, uFern: fern, ...windUniforms(ctx.env), uSkyHorizon: ctx.env.uniforms.uSkyHorizon, uPathCells: { value: paths.cells }, uPaths: { value: paths.pieces }, ...season };
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {

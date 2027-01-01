@@ -250,6 +250,21 @@ export function latticeTower(m, T, levels, { r = 0.12, brace = 0.05, look = MAST
     for (let k = 1; k < ys.length; k++) { const a = P(i, ys[k - 1]), b = P(i + 1, ys[k - 1]), c = P(i + 1, ys[k]), d = P(i, ys[k]); mesh.bar(a, c, brace, look, n); mesh.bar(b, d, brace, look, n); mesh.bar(d, c, brace, look, n); if (fine && ys[k] <= halves) { const e = (ys[k] + ys[k - 1]) / 2; mesh.bar(P(i, e), P(i + 1, e), brace * 0.7, look, n); mesh.bar(mid(a, b), mid(a, d), brace * 0.7, look, n); mesh.bar(mid(a, b), mid(b, c), brace * 0.7, look, n); } }
   }
 }
+// Iron legs standing in a ring and leaning in, tied on every side by crossed rods that meet in an iron ring, with a tightening screw in each rod (Peninnis Lighthouse, Geograph 325789): one tier between each two heights of `profile`, [height, how far the legs stand from the middle], lowest first.
+// at: [x, z] of the middle; turn: the way to the first leg, in degrees from east through south; r: of a leg; rod: of the rods; ring: the rings' size, from the middle to a corner.
+export function rodFrame(m, { at: [x, z], turn = 0, legs = 6, profile, r = 0.06, rod = 0.013, ring = 0.15, look = MAST_STEEL }) {
+  const near = m.level > 2, fine = m.level > 1, mesh = m.mesh, P = (i, k) => { const t = ((turn + (i * 360) / legs) * Math.PI) / 180, [y, d] = profile[k]; return [x + d * Math.cos(t), y, z + d * Math.sin(t)]; }, on = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t), n = near ? 6 : 3, last = profile.length - 1;
+  for (let i = 0; i < legs; i++) for (let k = 0; k < last; k++) {
+    const a = P(i, k), b = P(i, k + 1), c = P(i + 1, k), d = P(i + 1, k + 1); mesh.bar(a, b, r, { ...look, whole: true }, near ? 12 : fine ? 6 : 3); if (m.level < 1) continue;
+    if (fine) { mesh.bar(a, on(a, b, 0.09), r * 1.45, look, near ? 12 : 6); mesh.bar(on(a, b, 0.94), b, r * 1.35, look, near ? 12 : 6); mesh.bar(on(a, b, 0.91), on(a, b, 0.94), r * 1.7, look, near ? 12 : 6); } // the sockets they stand in and the sleeves that hold them
+    const wide = Math.hypot(a[0] - c[0], a[2] - c[2]), over = Math.hypot(b[0] - d[0], b[2] - d[2]), t = wide / (wide + over), mid = on(a, d, t), u = [(c[0] - a[0]) / wide, 0, (c[2] - a[2]) / wide], foot = on(a, c, 0.5), head = on(b, d, 0.5), h = Math.hypot(...head.map((v, j) => v - foot[j])), w = head.map((v, j) => (v - foot[j]) / h), at = (e, s) => mid.map((v, j) => v + u[j] * e + w[j] * s);
+    const ends = [on(a, b, 0.04), on(c, d, 0.04), on(b, a, 0.05), on(d, c, 0.05)];
+    if (!fine) { mesh.bar(ends[0], ends[3], rod * 1.6, { ...look, whole: true }, 3); mesh.bar(ends[1], ends[2], rod * 1.6, { ...look, whole: true }, 3); continue; }
+    for (const e of ends) { const l = Math.hypot(...e.map((v, j) => v - mid[j])), q = on(mid, e, (ring * 0.72) / l); mesh.bar(q, e, rod, look, near ? 5 : 3); mesh.bar(on(mid, e, (ring * 0.6) / l), on(mid, e, (ring * 1.05) / l), rod * 1.9, look, near ? 6 : 4); }
+    for (const e of ends.slice(2)) { mesh.bar(on(mid, e, 0.42), on(mid, e, 0.55), rod * 2.1, look, near ? 6 : 4); }
+    const N = near ? 8 : 6, C = (j) => { const f = ((j + 0.5) / N) * 2 * Math.PI; return at(ring * Math.cos(f), ring * Math.sin(f)); }; for (let j = 0; j < N; j++) mesh.bar(C(j), C(j + 1), 0.026, look, n);
+  }
+}
 // A walkway round or inside a lattice tower at height y: a square of grating with its corners d from the middle and a square hole `hole` from it, a deep edge, and a rail of tube if `rail` is its height.
 export function towerWalk(m, { at: [x, z], turn }, y, d, hole, { rail = 1.05, deep = 0.28, look = MAST_STEEL, floor = MAST_GRATING } = {}) {
   const C = (i, k, h) => { const t = turn + (i * Math.PI) / 2; return [x + k * Math.cos(t), h, z + k * Math.sin(t)]; }, both = (q, l) => { m.mesh.poly(q, l); m.mesh.poly([...q].reverse(), l); }, whole = { ...floor, whole: true };

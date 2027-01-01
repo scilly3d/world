@@ -41,10 +41,10 @@ Made one at a time. Positions, plans and heights are off the LiDAR and OpenStree
 | Trig pillar by it | | place measured, size **the standard pillar's**, 1936 (when the first were built) **assumed** |
 | Signal station's ruin and concrete slab by it | about 1804 to 1815 | walls, doorway, fireplace and stump measured off the same photographs and the survey; it always stands |
 | Smaller ruin south of it | | every stone of its south face off one photograph (P1058); how deep they go **judged** |
-| Bishop Rock | 1858, raised by 1887; 49 m; light 44 m above high water (Trinity House); helideck 1976 (Wikipedia) | before 1976 it has no helideck. The LiDAR only caught its foot |
-| Round Island | 1887, light 55 m above high water | |
+| Bishop Rock | 1858, raised by 1887; 49 m; light 44 m above high water (Trinity House); helideck 1976 (Wikipedia) | `made/bishoprock.js`: off two photographs solved together with the drum's breadth and top (LiDAR) and the height of the light; the deck 49.8 m above sea. Before 1976 it has no helideck, before 2011 no sun panels (none in 2005). Its windows on the west and north are not drawn: no photograph shows them |
+| Round Island | 1887, light 55 m above high water | `made/roundislandlight.js`: off three photographs solved with the station, within 20 cm of one another; the north-west window **judged** |
 | St Agnes | first lit 1680 | top 48.8 m above sea by LiDAR |
-| Peninnis | 1911, 14 m, light 36 m above high water | |
+| Peninnis | 1911, 14 m, light 36 m above high water | `made/peninnis.js`: off four photographs solved with the LiDAR, 14.1 m high; the gallery's hidden side and the paving behind **judged** |
 | Star Castle | 1593 | plan off five photographs solved together and the LiDAR (`src/scenery/made/starcastle.js`); its west side and the ditch are judged |
 | Cromwell's Castle | 1651 to 1652 | platform and tower off the LiDAR |
 | Old Blockhouse, Tresco | 1548 to 1552; platform 2.1 m high, sides, doorway 1.4 by 1.8 m, seven steps and the later room of 3.5 by 2.6 m (Historic England, list entry 1013662) | walls, room, chimney, steps and boulders off four photographs solved together (P375, P1592 to P1594) and the LiDAR (`src/scenery/made/oldblockhouse.js`); the faces towards the sea and the paving are judged |

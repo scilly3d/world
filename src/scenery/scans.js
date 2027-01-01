@@ -3,7 +3,8 @@
 //   uScanColour   rgb: the colour over the scan's own mean, half scale (times 2, times the look's own colour); a: height, 0 to 1
 //   uScanShape    the normal's x and y (0.5 is none), roughness, how open to the sky (AO)
 //   uScanSize     for each layer: metres across and up that one tile covers, and how deep its relief is, m; all 0 where there is no scan
-// loadScans(names) resolves to those three as uniforms, in the order of the names. A null name leaves its layer empty.
+// loadScans(names, more) resolves to those three as uniforms, in the order of the names. A null name leaves its layer empty. more: bytes of further layers for uScanShape, behind the
+// named ones: a graphics card may allow only 16 pictures in one shader, and the ground is at that limit.
 import * as THREE from 'three';
 import { DATA } from '../app/data.js';
 
@@ -32,11 +33,12 @@ export async function lighten(textures, LAYER) {
   return Array.from({ length: depth }, (_, i) => { const n = LIGHT.find((k) => LAYER[k] === i); return n ? new THREE.Vector2(...sizes[n].size) : new THREE.Vector2(4, 4); });
 }
 
-export async function loadScans(names) {
+export async function loadScans(names, more = null) {
   await here(names.filter(Boolean).flatMap((n) => [`${base}${n}-c.webp`, `${base}${n}-s.webp`]));
   const [known, { colour, shape }] = await Promise.all([facts(), work({ names, base: new URL(base, location.href).href, side: SIDE })]);
+  const shapes = more ? new Uint8Array(shape.length + more.length) : shape; if (more) { shapes.set(shape); shapes.set(more, shape.length); }
   return {
-    uScanColour: { value: picture(colour, names.length, THREE.SRGBColorSpace) }, uScanShape: { value: picture(shape, names.length, THREE.NoColorSpace) },
+    uScanColour: { value: picture(colour, names.length, THREE.SRGBColorSpace) }, uScanShape: { value: picture(shapes, shapes.length / (SIDE * SIDE * 4), THREE.NoColorSpace) },
     uScanSize: { value: names.map((n) => (n ? new THREE.Vector3(...known[n].size, known[n].deep) : new THREE.Vector3())) },
   };
 }

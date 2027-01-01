@@ -1,13 +1,14 @@
 // What the land looks like: a material for the terrain mesh, whoever makes it. Colour from space every 4 m, the kind of
 // ground from the cover map, stone, sand, turf and heather close to, and the footpaths (paths.js). It reads the world position only, so the mesh
 // needs no texture coordinates.
-//   groundMaterial(env) -> Promise<MeshLambertMaterial>;  groundMaterial(env, false, scans) is physically based, with scanned sand, turf, tarmac and grit (scans.js), for machines with power to spare
+//   groundMaterial(env) -> Promise<MeshLambertMaterial>;  groundMaterial(env, false, scans) is physically based, with scanned turf, tarmac and grit (scans.js), for machines with power to spare
 //    groundMaterial(env, true) is the same for loose stones (rocks.js)
 import * as THREE from 'three';
 import { GREENED, LAWN } from '../app/air.js';
 import { mirror } from './close.js';
 import { ROW, SEASON_GLSL, coastal, kindOf, rasterize, season } from './flowerland.js';
 import { pathShader, pathTextures } from './paths.js';
+import { sandShader, sandTexture } from './sand.js';
 import { WASH_GLSL } from '../sea/wash.js';
 
 export const COVER = { X0: -7936, Z0: -8448, SIZE: 13824, CELL: 4 }; // tools/scenery/cover_grid.py has the same numbers
@@ -112,7 +113,7 @@ vec3 granite(vec2 r, float face, float soft) { // soft: how far a pixel reaches 
 }`;
 
 // With scans: the same ground, with their grain laid over its colours. Wet sand and rock shine; turf and dry sand hardly do.
-export const GROUND_SCANS = ['sand', 'turf', 'tarmac', 'grit'];
+export const GROUND_SCANS = ['turf', 'tarmac', 'grit'];
 const SCAN = `
 uniform mediump sampler2DArray uScanColour; uniform mediump sampler2DArray uScanShape; uniform vec3 uScanSize[${GROUND_SCANS.length}];
 // One scan at a place: its colour over its mean, then how it leans (east, south), how rough, how open. A second one lies turned across it in patches, as a tile would show from a hill.
@@ -127,12 +128,13 @@ void lay(int k, vec2 xz, float patch_, float much, inout vec3 colour, inout vec4
 export async function groundMaterial(env, stones = false, scans = null) {
   const { colour, kinds, noise, paths, bed } = await groundTextures();
   const m = scans ? mirror(new THREE.MeshStandardMaterial({ color: 0xffffff }), env) : new THREE.MeshLambertMaterial({ color: 0xffffff }), sky = scans && m.onBeforeCompile;
+  const sand = stones || scans ? null : await sandTexture();
   m.onBeforeCompile = (s) => {
     if (scans) { sky(s); Object.assign(s.uniforms, scans); }
-    Object.assign(s.uniforms, { uGround: { value: colour }, uKinds: { value: kinds }, uNoise: { value: noise }, uBed: { value: bed }, uTime: env.uniforms.uTime, uSkyHorizon: env.uniforms.uSkyHorizon, uSkyTop: env.uniforms.uSkyTop, uTide: env.uniforms.uTide, uSurge: env.uniforms.uSurge, uSurgeAt: env.uniforms.uSurgeAt, ...season, ...(stones ? {} : { uPathCells: { value: paths.cells }, uPaths: { value: paths.pieces } }) });
+    Object.assign(s.uniforms, { uGround: { value: colour }, uKinds: { value: kinds }, uNoise: { value: noise }, uBed: { value: bed }, uTime: env.uniforms.uTime, uSkyHorizon: env.uniforms.uSkyHorizon, uSkyTop: env.uniforms.uSkyTop, uTide: env.uniforms.uTide, uSurge: env.uniforms.uSurge, uSurgeAt: env.uniforms.uSurgeAt, ...season, ...(stones ? {} : { ...(sand && { uSand: { value: sand } }), uPathCells: { value: paths.cells }, uPaths: { value: paths.pieces } }) });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWorld;${stones ? '' : ' attribute vec4 under; varying vec4 vUnder;'}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWorld = (modelMatrix * ${stones ? 'instanceMatrix * ' : ''}vec4(position, 1.0)).xyz;${stones ? '' : ' vUnder = under;'}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${FRAG}${GREENED}${LAWN}${SEASON_GLSL}${WASH_GLSL}${scans ? SCAN : ''}${stones ? '' : `varying vec4 vUnder;${pathShader(paths.most)}`}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${FRAG}${GREENED}${LAWN}${SEASON_GLSL}${WASH_GLSL}${scans ? SCAN : ''}${stones ? '' : `varying vec4 vUnder;${pathShader(paths.most)}${scans ? sandShader('uScanShape', GROUND_SCANS.length) : sandShader()}`}`)
       .replace('#include <color_fragment>', `
         vec2 xz = vWorld.xz; float far = length(vWorld - cameraPosition);
         vec4 broad = texture2D(uNoise, xz * 0.0071), mid = texture2D(uNoise, xz * 0.031), close = texture2D(uNoise, xz * 0.17);
@@ -151,7 +153,8 @@ export async function groundMaterial(env, stones = false, scans = null) {
         float rock = ${stones ? '1.0' : 'kind == 3.0 ? 1.0 : 0.0'}, land = ${stones ? '0.0' : 'step(3.5, kind)'};
         rock = max(rock, land * smoothstep(0.27, 0.42, slope + (close.g - 0.5) * 0.3${stones ? '' : ' - (vUnder.y > 0.5 && vUnder.x < 0.1 ? 0.12 : 0.0)'})); // too steep for turf, which holds on a steeper bank where the survey finds no rock
         if (${stones ? '' : '(vUnder.y < 0.5 || vUnder.x > 0.4) && '}((kind > 3.5 && kind < 6.5) || kind > 12.5)) rock = max(rock, 1.0 - smoothstep(2.6, 3.5, y)); // nor does it grow where spring tides reach; but the survey knows low fields behind a dune from rock
-        vec3 up = vec3(1.0); float damp = 0.0, tar = 0.0, grit = 0.0, sandy = 0.0, drenched = 0.0, above = 1.0; // what the scans are laid by
+        vec3 up = vec3(1.0); float damp = 0.0, tar = 0.0, grit = 0.0, sandy = 0.0, drenched = 0.0, above = 1.0, strewn = 0.0, dune = 0.0; // what the scans and the sand's grain are laid by
+        vec2 lean = vec2(0.0); float glint = 0.0;
         if (rock > 0.0) { // on steep faces take the stone from the side, or it would smear
           vec3 w = abs(lie); vec2 side = w.x > w.z ? vWorld.zy : vWorld.xy;
           vec2 r = w.y > 0.6 ? xz : side; float b = texture2D(uNoise, r * 0.19 + 0.37 + (close.r - 0.5) * 0.12).b, g = close.a;
@@ -181,7 +184,7 @@ export async function groundMaterial(env, stones = false, scans = null) {
         if (rock < 1.0) {
           vec3 d = c;
           float leafy = 1.0 - smoothstep(70.0, 260.0, far), frond = leafy > 0.0 ? mix(texture2D(uNoise, xz * 0.93 + 0.4).b, texture2D(uNoise, mat2(1.9, 1.3, -1.3, 1.9) * xz).b, 0.4) : 0.5; // the leaves themselves, as far as they show
-          if (kind == 1.0) { d *= (0.94 + 0.1 * close.a) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), smoothstep(4.0, 6.0, vWorld.y)); float wet = 1.0 - smoothstep(0.2, 1.6, y); d *= mix(vec3(1.0), vec3(0.66, 0.61, 0.54), wet); damp = wet; // wet sand
+          if (kind == 1.0) { d = mix(d, dot(d, vec3(0.30, 0.55, 0.15)) * vec3(1.095, 1.0, 0.81), 0.75); /* the picture from space is 4 m a dot, and marram's green runs into it */ d *= (0.94 + 0.1 * close.a) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), smoothstep(4.0, 6.0, vWorld.y)); float wet = 1.0 - smoothstep(0.2, 1.6, y); d *= mix(vec3(1.0), vec3(0.75, 0.72, 0.67), wet); damp = wet; // damp sand, as much darker as in P1963
             // Weed the tides left: a thick line low down and thinner, broken ones above, each wandering a little up and down the beach.
             // Measured along the beach and not up it, or on flat sand the lines would curl about.
             float rise = max(0.035, sqrt(max(0.0, 1.0 - lie.y * lie.y))), high = vWorld.y; ${stones ? '' : 'if (vUnder.y > 0.5 && vUnder.z > 0.0 && vUnder.z < 1.0) { rise = max(0.02, vUnder.w * 0.25); high = 0.5 + 2.55 * vUnder.z; }'}
@@ -189,11 +192,11 @@ export async function groundMaterial(env, stones = false, scans = null) {
             lines = max(lines, (1.0 - smoothstep(0.25, 0.95, abs(off - 1.32 / rise))) * smoothstep(0.36, 0.5, close.b * 0.6 + mid.r * 0.4));
             lines = max(lines, (1.0 - smoothstep(0.1, 0.45, abs(off - 1.75 / rise))) * smoothstep(0.48, 0.6, close.b * 0.5 + mid.g * 0.5));
             lines = max(lines, (1.0 - smoothstep(0.1, 0.5, abs(off - 2.2 / rise))) * smoothstep(0.46, 0.58, close.g * 0.5 + mid.r * 0.5));
-            // Close to, the weed lies in shreds with sand between, and dry sand is trodden in hollows a foot long, apart from each other.
+            // Close to, the weed lies in shreds with sand between.
             float near = 1.0 - smoothstep(25.0, 90.0, far), shred = texture2D(uNoise, mat2(0.81, 0.59, -0.42, 0.57) * xz).b * 0.42 + texture2D(uNoise, mat2(-0.77, 1.9, 1.3, 0.53) * xz + 0.3).g * 0.33 + texture2D(uNoise, mat2(3.1, 2.2, -1.5, 2.6) * xz + 0.7).r * 0.25;
             lines *= mix(0.55, 1.0, close.g); float bits = smoothstep(-0.05, 0.05, shred - mix(0.86, 0.40, lines)); lines = mix(0.75 * lines, bits, near); // heaps where it is thick, scraps at the edges
-            float dry = near * (1.0 - wet) * (1.0 - smoothstep(0.0, 0.3, lines)); vec2 tread = cobbles(xz * vec2(2.9, 3.3) + (close.rg - 0.5) * 0.6);
-            float hollow = smoothstep(0.62, 1.0, tread.x) * step(0.35, tread.y) * smoothstep(0.42, 0.66, mid.b * 0.4 + close.g * 0.6); d *= 1.0 - 0.1 * hollow * dry; bump = max(bump, 0.0) - hollow * dry * 0.03;
+            d *= 1.0 + 0.11 * (swell(vec2(off * 0.55, 3.0)) - 0.5) + 0.09 * (swell(vec2(off * 1.9, 9.0)) - 0.5); // each tide leaves its own faint band along the beach
+            strewn = lines; // and the sand between has its own grain (sand.js)
             d = mix(d, mix(vec3(0.018, 0.013, 0.010), vec3(0.055, 0.037, 0.022), shred * shred * 1.6) * (0.5 + 0.8 * close.b), lines * 0.92); } // the strand line
           else if (kind == 2.0) { // cobbles and pebbles of pale granite, thrown up in banks: each a hand or two across
             vec2 big = cobbles(xz * 2.9), bit = cobbles(xz * 7.3 + 9.0); float whole = smoothstep(0.15, 0.4, big.x) * step(0.25, big.y), away = smoothstep(18.0, 70.0, far);
@@ -207,7 +210,7 @@ export async function groundMaterial(env, stones = false, scans = null) {
             if (uSeason.x > 0.0) d = mix(d, deadFern(mid.r) * (0.85 + 0.3 * broad.b), turned(mix(smoothstep(0.3, 0.7, mid.b * 0.5 + close.r * 0.5), 0.5, 0.5 * even)));
             float tip = smoothstep(0.25, 0.8, close.b * 0.7 + close.a * 0.3); d *= (0.45 + 1.0 * tip) * (0.85 + 0.35 * mix(mid.r, 0.5, even)); d = mix(d, d * vec3(1.45, 1.15, 0.8), mix(smoothstep(0.45, 0.7, mid.b), 0.4, even) * 0.3); d *= mix(1.0, 0.12 + 1.45 * frond, leafy); float off = smoothstep(90.0, 170.0, far); d *= mix(vec3(1.0), vec3(0.62, 0.70, 0.60) * (0.62 + 0.8 * smoothstep(0.35, 0.68, close.r * 0.5 + mid.b * 0.5)), off); bump = tip * mix(0.6, 1.1, off) + frond * 0.25 * leafy; /* past the last fronds: as dark as they are, in clumps */ }
           else if (kind == 14.0) { // marram on the dunes: straw-green tussocks with sand between
-            float tuft = smoothstep(0.3, 0.6, close.b); d = mix(vec3(0.36, 0.31, 0.23) * (0.9 + 0.15 * close.a), mix(d * 1.1, vec3(0.074, 0.082, 0.02), 0.9) * (0.55 + 0.8 * close.b), max(tuft, 0.62 + 0.38 * mid.r)); bump = close.b * 0.5; }
+            float tuft = smoothstep(0.3, 0.6, close.b); d = mix(vec3(0.36, 0.31, 0.23) * (0.9 + 0.15 * close.a), mix(d * 1.1, vec3(0.074, 0.082, 0.02), 0.9) * (0.55 + 0.8 * close.b), max(tuft, 0.62 + 0.38 * mid.r)); dune = 1.0 - max(tuft, 0.62 + 0.38 * mid.r); bump = close.b * 0.5; }
           else if (kind == 9.0) d *= 0.92 + 0.16 * close.a;
           else if (kind == 8.0) d *= 0.6 + 0.5 * close.b;
           else if (kind == 16.0) { d = worn(broad, mid, close); bump = close.b * 0.25; }
@@ -260,6 +263,7 @@ export async function groundMaterial(env, stones = false, scans = null) {
           float bare = clamp(sand - clump * 9.0 * sand * (1.0 - sand) * (1.0 - 0.5 * even), 0.0, 1.0);
           vec3 weeds = mix(vec3(0.050, 0.046, 0.018), vec3(0.105, 0.088, 0.034), close.a * 0.5 + broad.b * 0.5) * (0.6 + 0.8 * close.b);
           vec3 floor_ = vec3(0.50, 0.43, 0.32) * (0.86 + 0.16 * mid.r + 0.1 * close.a);
+          floor_ = mix(floor_, vec3(0.50, 0.435, 0.34) * (0.86 + 0.16 * mid.r + 0.1 * close.a), smoothstep(uTide - 0.05, uTide + 0.12, y)); // bared by the tide, it is no browner than the rest of the beach
           vec3 bedded = mix(weeds, floor_, ${stones ? '0.0' : 'bare'});
           c = mix(c, bedded, sunk); bump *= 1.0 - 0.6 * sunk;
         }
@@ -275,13 +279,22 @@ export async function groundMaterial(env, stones = false, scans = null) {
           drenched = wash.y; c = mix(c * (1.0 - 0.45 * wash.y), vec3(0.80, 0.82, 0.82), wash.x * 0.93); bump *= 1.0 - 0.8 * wash.x;
         }
         c = mix(c, vec3(0.012, 0.022, 0.026) * (0.8 + 0.4 * broad.b), pool); bump *= 1.0 - pool;
-${scans ? `
-        vec3 grain = vec3(0.0); vec4 shape = vec4(0.0); float bareSand = max(kind == 1.0 ? 1.0 - rock : 0.0, sunk), green = kind > 3.5 && kind != 9.0 && kind != 12.0 ? (1.0 - rock) * (1.0 - sunk) : 0.0; float laid = tar + grit + sandy; bareSand = bareSand * (1.0 - laid) + sandy; green *= 1.0 - laid;
-        float pave = max(tar, kind == 9.0 ? 1.0 - grit - sandy : 0.0), plain = max(0.0, 1.0 - bareSand - green - pave - grit), patch_ = close.r * 0.6 + mid.b * 0.4;
-        lay(0, xz, patch_, bareSand, grain, shape); lay(1, xz, patch_, green, grain, shape); lay(2, xz, patch_, pave, grain, shape); lay(3, xz, patch_, grit, grain, shape);
-        c *= grain + plain; shape += vec4(0.0, 0.0, 0.8, 1.0) * plain;
+        float laid = tar + grit + sandy, bareSand = max(kind == 1.0 ? 1.0 - rock : 0.0, sunk) * (1.0 - laid) + sandy, patch_ = close.r * 0.6 + mid.b * 0.4;
         above = smoothstep(uTide - 0.05, uTide + 0.12, y); // nothing under the water shines: the sea has the sky's reflection
         float soaked = above * max(drenched, damp * damp * smoothstep(0.25, 0.6, mid.r * 0.5 + close.b * 0.3 + 0.2 * damp)) * (1.0 - pool);
+        ${stones ? '' : `{ // the grain of sand, the same on every machine
+          float much = max(bareSand * (1.0 - strewn), dune), low = 1.0 - smoothstep(0.2, 1.6, y); vec2 rel = (vec4(-vViewPosition, 0.0) * viewMatrix).xz, gx = dFdx(rel), gy = dFdy(rel);
+          if (much > 0.01) {
+            float ebb = above * (1.0 - smoothstep(0.1, 0.8, vWorld.y - uTide + (mid.r - 0.5) * 0.5)) * bareSand; c *= mix(vec3(1.0), vec3(0.79, 0.77, 0.73), ebb * (1.0 - drenched)); // just left by the sea, whatever the tide
+            c *= 1.0 + 0.16 * (broad.r - 0.5) + 0.20 * (mid.r - 0.5); // drifts of finer and coarser sand, as they show from a hill
+            sandAt(rel, gx, gy, xz, much, max(sandy, ((1.0 - low) * mix(0.45, 1.0, smoothstep(0.35, 0.6, broad.b * 0.5 + mid.r * 0.5))) * (1.0 - sunk) * (1.0 - ebb)), max(max(low * 0.8, sunk), ebb) * (1.0 - sandy), far, patch_, normalize(cameraPosition - vWorld), c, lean, glint);
+          }
+        }`}
+${scans ? `
+        vec3 grain = vec3(0.0); vec4 shape = vec4(0.0); float green = kind > 3.5 && kind != 9.0 && kind != 12.0 ? (1.0 - rock) * (1.0 - sunk) * (1.0 - laid) : 0.0;
+        float pave = max(tar, kind == 9.0 ? 1.0 - grit - sandy : 0.0), plain = max(0.0, 1.0 - green - pave - grit);
+        lay(0, xz, patch_, green, grain, shape); lay(1, xz, patch_, pave, grain, shape); lay(2, xz, patch_, grit, grain, shape);
+        c *= grain + plain; shape += vec4(0.0, 0.0, 0.8, 1.0) * plain;
         float rough = mix(max(shape.z, 0.8), mix(0.42, 0.24, bareSand), soaked), open = mix(shape.w, 1.0, soaked * 0.5); shape.xy *= 1.0 - 0.8 * soaked;` : ''}
         diffuseColor.rgb = c;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rough;')
@@ -296,9 +309,12 @@ ${scans ? `
           g *= min(1.0, 0.8 * abs(det) / max(length(g), 1e-9)); // one kind of ground meeting another is not a cliff
           normal = normalize(abs(det) * normal - g * exp(-far * 0.02));
           if (pool > 0.0) { vec2 a = texture2D(uNoise, xz * 0.11 + uTime * vec2(0.021, 0.013)).rb, b = texture2D(uNoise, xz.yx * 0.37 - uTime * vec2(0.03, 0.017)).gb; normal = normalize(mix(normal, (viewMatrix * vec4((a.x + b.x - 1.0) * 0.09, 1.0, (a.y + b.y - 1.0) * 0.09, 0.0)).xyz, pool)); }
+          ${scans ? 'lean -= shape.xy * 0.9;' : ''} normal = normalize(normal - (viewMatrix * vec4(lean.x, 0.0, lean.y, 0.0)).xyz * (1.0 - pool) * (1.0 - 0.7 * soaked)); // the grain of sand and of the scans
         }`)
-      .replace('#include <clearcoat_normal_fragment_begin>', scans ? 'normal = normalize(normal + (viewMatrix * vec4(shape.x, 0.0, shape.y, 0.0)).xyz * 0.9 * (1.0 - pool));' : '#include <clearcoat_normal_fragment_begin>')
       .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * vec3(1.0, 0.9, 0.76) * dot(uSkyHorizon, vec3(0.333)) * (0.25 + 0.6 * smoothstep(0.12, 0.32, dot(diffuseColor.rgb, vec3(0.333)))); // light thrown back by the walls, haze and ground about it: shade is not black, least of all on pale sand
+        outgoingLight += reflectedLight.directDiffuse * glint * 2.5; // flakes of mica and clear quartz in the sun
+        ${scans ? '' : `if (soaked * bareSand > 0.0) { vec3 n = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.7)), v = normalize(vViewPosition), R = inverseTransformDirection(reflect(-v, n), viewMatrix); // wet sand has the sky in it
+          outgoingLight = mix(outgoingLight, mix(uSkyHorizon, uSkyTop, sqrt(clamp(R.y, 0.0, 1.0))), (0.02 + 0.6 * pow(1.0 - clamp(dot(v, n), 0.0, 1.0), 5.0)) * soaked * bareSand); }`}
         if (pool > 0.0) { vec3 R = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix); float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 5.0); outgoingLight = mix(outgoingLight, mix(uSkyHorizon, uSkyTop, sqrt(clamp(R.y, 0.0, 1.0))), F * pool); }
         #include <opaque_fragment>`);
   };

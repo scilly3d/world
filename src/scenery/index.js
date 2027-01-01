@@ -18,6 +18,7 @@ import { Lamps } from '../app/lamps.js';
 import { createAnimals } from './animals.js';
 import { createBracken } from './bracken.js';
 import { createClose } from './close.js';
+import { FieldStones, PHOTO } from './fieldstones.js';
 import { createFlowers } from './flowers.js';
 import { setSeason } from './flowerland.js';
 import { createSmoke } from './smoke.js';
@@ -25,6 +26,7 @@ import { createTents } from './tents.js';
 import { createWashing } from './washing.js';
 import { createGrass } from './grass.js';
 import { GROUND_SCANS, groundMaterial } from './ground.js';
+import { sandBytes } from './sand.js';
 import { createHarbour } from './harbour.js';
 import { createKayakers } from './kayakers.js';
 import { createBirds } from './birds.js';
@@ -38,7 +40,7 @@ import { quaysOf, skin } from './quays.js';
 import { carver } from '../scilly/carve.js';
 import { FEET } from './made/feet.js';
 import { createRocks } from './rocks.js';
-import { lighten, loadScans } from './scans.js';
+import { SIDE, lighten, loadScans } from './scans.js';
 import { dateFor, gardenState } from './season.js';
 import { createSlabs } from './slabs.js';
 import { createStones } from './stones.js';
@@ -71,6 +73,7 @@ export async function createScenery(ctx, geography) {
   for (const g of [plants.group, rocks.group]) g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   plants.close.traverse((o) => { o.castShadow = false; });
   const stones = geography.setStones && await createStones(ctx); if (stones) { stones.loose = rocks.loose; geography.setStones(stones); group.add(stones.group); }
+  const walled = stones && new FieldStones({ env: ctx.env, looks: stones.looks, ask: built.ask, squares: built.stoned, tall: built.tall, phone: globalThis.matchMedia?.('(pointer: coarse)').matches }); if (walled) { group.add(walled.group); ctx.ahead?.also(walled.sample()); }
   // walls with stains too fine for a colour at each corner wear a painted coat; `grain`: how far its lights and darks stand out of it
   const coat = async (s, name, called, grain = 0) => {
     const g = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(s)) g.setAttribute(k, new THREE.Float32BufferAttribute(v, k === 'uv' ? 2 : 3));
@@ -108,7 +111,7 @@ export async function createScenery(ctx, geography) {
       const four = new THREE.Mesh(probe.geometry.clone(), m); four.geometry.setAttribute('color', new THREE.Uint8BufferAttribute([], 4, true)); probe.add(four); // the squares' colours are of four numbers (stream.js), which wants a program of its own
       await ctx.ahead?.ready(probe); rich = m;
     }).then(async () => {
-      const m = await groundMaterial(ctx.env, false, await loadScans(GROUND_SCANS)), probe = new THREE.Mesh(new THREE.PlaneGeometry(), m); probe.receiveShadow = true;
+      const m = await groundMaterial(ctx.env, false, await loadScans(GROUND_SCANS, await sandBytes(SIDE))), probe = new THREE.Mesh(new THREE.PlaneGeometry(), m); probe.receiveShadow = true;
       await ctx.ahead?.ready(probe); richGround = m;
     }).catch((e) => { console.warn('scenery: no scanned surfaces, so the light ones stay', e); });
     const now = rich && (want || (built.material === rich && finer >= 1)) ? rich : stuff;
@@ -116,8 +119,8 @@ export async function createScenery(ctx, geography) {
     const earth = richGround && now === rich ? richGround : ground; if (land !== earth) { land = earth; geography.setMaterial?.(earth); }
     return want ? asked : null;
   };
-  for (const g of [plants.group, rocks.group, stones?.group, bracken?.group, flowers?.group]) if (g) g.updateMatrixWorld = () => {}; // thousands of blocks that never move and stand where they are made
-  return { group, kayakers, birds, animals, lamps, moored, plainer: (camera) => stones?.update(camera, 0.7), groundMaterial: ground, buildings: buildings.buildings, settle: (camera) => Promise.all([dress()?.then(dress), built.settle(camera), close.settle(camera), tents.settle(camera), lifeboat.settle(camera), kayakers.settle(camera), animals.settle(camera), moored.settle(camera), bracken?.settle(camera), flowers?.settle(camera, now), stones?.settle()]).then(() => { ctx.env.shade?.again(); }), update: (camera, dt, sea, time) => {
+  for (const g of [plants.group, rocks.group, stones?.group, bracken?.group, flowers?.group, walled?.group]) if (g) g.updateMatrixWorld = () => {}; // thousands of blocks that never move and stand where they are made
+  return { group, kayakers, birds, animals, lamps, moored, plainer: (camera) => { stones?.update(camera, 0.7); walled?.update(camera, 0, PHOTO); }, groundMaterial: ground, buildings: buildings.buildings, settle: (camera) => Promise.all([dress()?.then(dress), built.settle(camera), walled?.settle(camera), close.settle(camera), tents.settle(camera), lifeboat.settle(camera), kayakers.settle(camera), animals.settle(camera), moored.settle(camera), bracken?.settle(camera), flowers?.settle(camera, now), stones?.settle()]).then(() => { ctx.env.shade?.again(); }), update: (camera, dt, sea, time) => {
     const day = dateFor(ctx, sea); if (day !== today) { today = day; now = setSeason(day); turned = performance.now(); }
     dress(); lamps.update(ctx.renderer, camera, ctx.year, sea?.conditions?.time);
     moored.update(camera, sea, time, ctx.year, ctx.raceYear);
@@ -125,7 +128,7 @@ export async function createScenery(ctx, geography) {
     for (const m of dry) m.position.y = (ctx.env.uniforms.uTide?.value ?? 0) + 0.45;
     plants.update(camera); rocks.update(camera, stones); stones?.update(camera);
     if (gardens !== gardenState(today) && (ctx.query.has('shot') || performance.now() - turned > 600)) gardens = gardenState(today); // once the day has rested, as the slider runs through a year
-    built.begin(ctx.year, gardens); built.update(camera); shown(); // the photo map changes the year, and the date what flowers in the gardens
+    built.begin(ctx.year, gardens); built.update(camera); walled?.update(camera); shown(); // the photo map changes the year, and the date what flowers in the gardens
     grass?.update(camera); bracken?.update(camera); flowers?.update(camera, now); close.update(camera, today ?? sea?.conditions?.date); tents.update(camera, today ?? sea?.conditions?.date); smoke.update(camera, dt, sea); washing.update(camera, sea);
     ctx.env.shade.update(ctx.renderer, camera, [group, geography.group], ctx.query.has('shot'));
   } };

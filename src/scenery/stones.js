@@ -35,7 +35,7 @@ float hash1(float n) { return fract(sin(n * 12.9898 + 4.1414) * 43758.5453); }
 float hash3(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float noise3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
-const SHAPE = /* glsl */ `
+export const SHAPE = /* glsl */ `
 attribute vec4 at; attribute vec4 look; attribute vec4 lie;${HASH}
 const float PLACED_ = ${PLACED - 1}.0;
 varying vec3 vWorld; varying vec3 vOwn; varying vec3 vOwnN; varying vec4 vBlock; flat varying vec3 vAlong; flat varying vec3 vUp;
@@ -65,11 +65,11 @@ void stone(out vec3 p, out vec3 n) {
 }
 mat3 laid() { float a = lie.x / 255.0 * 6.2831853, c = cos(a), s = sin(a); vec2 lean = (lie.yz - 128.0) / 127.0 * 1.2; vec3 u = normalize(vec3(1.0, lean.x, 0.0)), v = vec3(0.0, lean.y, 1.0), up = normalize(cross(v, u)); v = cross(u, up);
   mat3 turn = mat3(c, 0, s, 0, 1, 0, -s, 0, c); return turn * mat3(u, up, v); }`;
-const PLACE = /* glsl */ `
+export const PLACE = /* glsl */ `
   vec3 own, ownN; stone(own, ownN); mat3 way = laid(); float tall = look.z * 0.03;
   vec3 transformed = way * (own - vec3(0.0, tall, 0.0)) + vec3(at.x, at.z, at.y) * 0.01;`;
 
-const LOOKS = /* glsl */ `
+export const LOOKS = /* glsl */ `
 uniform sampler2D uNoise; uniform float uTime; uniform vec3 uSkyHorizon; uniform highp sampler2DArray uScanColour, uScanShape; uniform float uScans;
 varying vec3 vWorld; varying vec3 vOwn; varying vec3 vOwnN; varying vec4 vBlock; flat varying vec3 vAlong; flat varying vec3 vUp; vec3 gBump; float gRough;${HASH}${WASH_GLSL}
 // One scan from three sides: colour about 1, then the way its face turns, in the block's own frame.
@@ -257,7 +257,7 @@ export async function createStones(ctx) {
   // Where a square has beds of weed (1), shingle (2) and rock (3), a byte every 4 m, for blocks.js.
   const beds = (x, z) => { const n = 64, out = new Uint8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out[j * n + i] = { 15: 1, 2: 2, 3: 3 }[kindAt(x + i * 4 + 2, z + j * 4 + 2)] ?? 0; return out; };
   return {
-    beds, loose: null, fresh, on: rocky, group, material: stuff, put, drop, has: (name) => squares.has(name), shows: (name) => !!squares.get(name)?.group.visible, show: (name, v) => { const s = squares.get(name); if (s && s.group.visible !== v) { s.group.visible = v; turn++; } }, get turn() { return turn; },
+    beds, loose: null, fresh, on: rocky, group, material: stuff, looks: { noise, pictures, on }, put, drop, has: (name) => squares.has(name), shows: (name) => !!squares.get(name)?.group.visible, show: (name, v) => { const s = squares.get(name); if (s && s.group.visible !== v) { s.group.visible = v; turn++; } }, get turn() { return turn; },
     settle: async () => { if ((ctx.detail?.finer ?? 1) >= FINE) await fetchScans(); },
     // most: no finer than this, whatever the detail is set to.
     update(camera, most = Infinity) {

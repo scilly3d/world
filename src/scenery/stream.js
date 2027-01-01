@@ -66,7 +66,8 @@ export class BuiltStream {
     const set = { year, season, wide: [], fields: [] };
     this.next = set;
     this.ready = (async () => {
-      const { built, field } = await this.ask({ keys: year, season });
+      const { built, field, stones } = await this.ask({ keys: year, season });
+      this.stoned = stones; // which squares have field walls in them, for fieldstones.js
       const square = (kind, side, level) => (key) => { const [i, j] = key.split(',').map(Number); return { kind, key, side, level, made: -1, year, x: i * side, z: j * side, mesh: null, asked: false, on: false }; };
       set.wide = built[WIDE].map(square('built', WIDE, FAR)); set.fields = field.map(square('field', WIDE, FAR));
       const near = built[NEAR].map(square('built', NEAR, LIGHT));

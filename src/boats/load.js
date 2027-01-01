@@ -44,13 +44,13 @@ function withFine(lite, url, dress) {
     const want = wantsFine(both.getWorldPosition(near).distanceTo(camera.position), world?.detail?.finer ?? 1);
     if (want && !asked) {
       asked = true;
-      fetchModel(url).then((scene) => { fine = scene.clone(true); fine.visible = false; both.add(fine); watch(fine); stream(fine, world?.env); }, (e) => console.error(`${url} did not load; the light model stays`, e));
+      fetchModel(url).then((scene) => { const f = scene.clone(true); f.visible = false; both.add(f); watch(f, true); stream(f, world?.env); const soon = world?.ahead?.ready(f); if (soon) soon.then(() => { fine = f; }); else fine = f; }, (e) => console.error(`${url} did not load; the light model stays`, e));
     }
     if (fine && fine.visible !== want) { fine.visible = want; lite.visible = !want; }
   };
-  const watch = (o) => o.traverse((k) => {
+  const watch = (o, full = false) => o.traverse((k) => {
     if (!k.isMesh) return;
-    k.onBeforeRender = look; if (world) mirror(k.material, world.env); dress?.(k, o === fine);
+    k.onBeforeRender = look; if (world) mirror(k.material, world.env); dress?.(k, full);
     for (const t of [k.material.map, k.material.normalMap, k.material.roughnessMap]) if (t) t.anisotropy = 8;
   });
   watch(lite);

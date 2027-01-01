@@ -1,12 +1,15 @@
 // Draws the land and seabed as square patches, 256 m a side near the eye and up to 1024 m far off, each at a level of
-// detail set by its distance: near ground at 2 m, the far islands at 32 m in a few dozen draws. Rocky patches near the
+// detail set by its distance: near ground at 2 m, the far islands at 32 m in a few dozen draws. A patch is as large as its level
+// allows, 64 points or so across, as each costs the script as much to draw however few triangles it has. Rocky patches near the
 // eye give way to the 1 m survey (close.js) once it is here.
 import * as THREE from 'three';
 
 const PATCH = 256, TOP = 1024; // m: the smallest patch and the largest
 const CELLS = [2, 4, 8, 16, 32]; // m between points at each level
 const REACH = [260, 650, 1700, 4500, Infinity]; // m from the eye to which each is used
-const SPLIT = { 1024: REACH[3], 512: REACH[2] }; // m within which a patch gives way to its four quarters
+const SPLIT = { 1024: REACH[2], 512: REACH[1] }; // m within which a patch gives way to its four quarters
+const SPLIT_ROCKY = REACH[2]; // the same for 512 m with a square of the 1 m survey in it, as those take the place of patches of 256 m
+const PLAIN = -14; // m: ground all below this is never drawn more finely than 8 m
 const HOLD = 1.15; // a finer level is held this much past its reach, so patches do not flicker between two
 const HIDDEN = -45; // m: a patch with nothing above this is too deep to see
 
@@ -41,7 +44,7 @@ export class LandMesh {
     if (hi <= HIDDEN) return null;
     const half = size / 2;
     const kids = size > PATCH ? [[0, 0], [half, 0], [0, half], [half, half]].map(([i, j]) => this.patch(x + i, z + j, half)).filter(Boolean) : null;
-    return { x: x0 + x, z: z0 + z, size, lo, hi, kids, split: false, level: -1, stale: false, mesh: null };
+    return { x: x0 + x, z: z0 + z, size, lo, hi, kids, rocky: null, split: false, level: -1, stale: false, mesh: null };
   }
 
   // Rebuilds the patches that need another level, nearest first, a few a frame. budget = Infinity does them all.
@@ -50,11 +53,11 @@ export class LandMesh {
     close?.begin(fov); this.aloft = eye.y > ALOFT;
     const jobs = [], choose = (p) => {
       const d = Math.hypot(Math.max(p.x - eye.x, 0, eye.x - p.x - p.size), Math.max(p.z - eye.z, 0, eye.z - p.z - p.size));
-      p.split = !!p.kids && d / k < SPLIT[p.size] * (p.split ? HOLD : 1);
+      p.split = !!p.kids && d / k < this.splits(p) * (p.split ? HOLD : 1);
       if (p.split) return p.kids.forEach(choose);
-      let l = p.size === TOP ? 4 : p.size === TOP / 2 ? 3 : Math.min(2, REACH.findIndex((r) => d / k < r));
+      const far = REACH.findIndex((r) => d / k < r); let l = p.size === TOP ? Math.max(3, far) : p.size === TOP / 2 ? Math.min(3, Math.max(2, far)) : Math.min(2, far);
       if (p.level >= 0 && l > p.level && d / k < REACH[p.level] * HOLD) l = p.level;
-      if (l < 2 && (p.hi < -14 || !this.fineOf(p))) l = 2;
+      if (l < 2 && (p.hi < PLAIN || !this.fineOf(p))) l = 2;
       if (l !== p.level || (p.stale && l < 2)) jobs.push([d, p, l]);
       p.stale = false;
       if (close && p.size === PATCH) close.want(p, `${(p.x - h.x0) / PATCH}_${(p.z - h.z0) / PATCH}`, Math.hypot(d, Math.max(0, eye.y - p.hi)));
@@ -65,6 +68,13 @@ export class LandMesh {
     close?.flush();
     this.roots.forEach((p) => this.show(p));
     return jobs.length;
+  }
+
+  // How near, in metres at detail 1, a patch gives way to its quarters.
+  splits(p) {
+    if (p.size !== TOP / 2) return SPLIT[p.size];
+    const { close, heights: h } = this; if (close) p.rocky ??= p.kids.some((q) => close.has.has(`${(q.x - h.x0) / PATCH}_${(q.z - h.z0) / PATCH}`));
+    return p.rocky ? SPLIT_ROCKY : p.hi < PLAIN ? 0 : SPLIT[p.size];
   }
 
   // Every bit of ground is drawn once: quarters take over from their whole only when all of them are ready.
@@ -164,7 +174,7 @@ export class LandMesh {
   setCarve(carve) { this.carve = carve; if (this.close) this.close.carve = carve; for (const r of this.roots) each(r, (p) => { p.level = -1; if (p.close && carve?.over?.(p.x, p.z, p.size)) this.close.drop(p); }); }
 
   // close: a CloseLand, or none.
-  setClose(close) { this.close = close; close.material = this.material; }
+  setClose(close) { this.close = close; for (const r of this.roots) each(r, (p) => { p.rocky = null; }); close.material = this.material; }
 
   setMaterial(m) { this.material = m; if (this.close) this.close.material = m; for (const mesh of this.group.children) mesh.material = m; }
 }

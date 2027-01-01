@@ -3,6 +3,7 @@
 // A file is kept under its address and what is in it (?v=HASH). Two lists say what each file should be now: the page's own, which vite.js writes into it, and the
 // data's, files.json. Both are asked for anew whenever the page is opened. So what is the same comes from the device, what has changed is fetched, and a page
 // that is open is never reloaded. A file on neither list goes to the net as if this were not here.
+// Most files the page fetches by itself (page.js), which keeps them in the same place, and asks for them as ?v=HASH: those this leaves alone. It gives what scripts, pictures and workers ask for.
 const STORE = 'scilly-files-1', HOME = self.registration.scope, DATA = new URL('/data/', HOME).href, LIST = `${DATA}files.json`;
 const PATIENCE = 4000; // ms to wait for the list, when there is an older one to go by
 
@@ -86,7 +87,8 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => { app = newestApp(); data = newestData(); e.waitUntil(self.clients.claim()); });
 self.addEventListener('message', (e) => e.waitUntil(fill(e.data.fill)));
 self.addEventListener('fetch', (e) => {
-  const { request } = e, base = baseOf(request.url); if (request.method !== 'GET' || !base || request.headers.has('range')) return;
+  const { request } = e, base = baseOf(request.url); if (request.method !== 'GET' || !base || request.headers.has('range') || request.url.includes('?v=')) return;
+  if (request.url === LIST) return e.respondWith(listFor(DATA).then((list) => (Object.keys(list).length ? typed(JSON.stringify(list), 'application/json') : fetch(request))));
   if (request.mode !== 'navigate') e.respondWith(give(e, base));
   else if (base === HOME && ['', 'index.html'].includes(pathIn(base, request.url))) e.respondWith(open(e));
 });

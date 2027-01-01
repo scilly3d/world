@@ -85,11 +85,11 @@ const COLOUR = /* glsl */ `
   float far = length(vWorld - cameraPosition), id = floor(vBlock.x + 0.5), y = vWorld.y; vec3 own = vOwn + id * vec3(1.37, 2.11, 0.73), ownN = normalize(vOwnN); vec2 xz = vWorld.xz;
   vec4 broad = texture2D(uNoise, xz * 0.0071), mid = texture2D(uNoise, xz * 0.031 + 0.3), fine = texture2D(uNoise, own.xz * 0.37 + own.y * 0.21); gBump = vec3(0.0); gRough = 0.9;
   float up = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz).y, own1 = hash1(id), own2 = hash1(id + 9.0), wander = (mid.r - 0.5) * 1.1 + (fine.r - 0.5) * 0.5;
-  float grown = step(0.75, vBlock.w), placed = step(0.25, vBlock.w) - grown, shore = (1.0 - smoothstep(4.5, 9.0, y + wander * 3.0)) * (1.0 - vBlock.w) * (1.0 - placed), weedy = 1.0 - smoothstep(0.15, 0.85, y + wander);
+  float grown = step(0.75, vBlock.w), placed = step(0.25, vBlock.w) - grown, shore = (1.0 - smoothstep(4.5, 9.0, y + wander * 3.0)) * (1.0 - vBlock.w) * (1.0 - placed), weedy = 1.0 - smoothstep(0.15, 0.85, y + wander), stain = 1.0 - smoothstep(1.5, 2.5, y + wander * 0.7);
   vec3 t1 = vec3(0.0), t2 = vec3(0.0); float r1 = 0.9, r2 = 0.9; vec4 grey = vec4(1.0, 1.0, 1.0, 0.5), raw = grey; float close = 1.0 - smoothstep(120.0, 260.0, far);
   if (uScans > 0.5 && close > 0.0) { raw = scan(1.0, own, ownN, 1.7, t1, r1); if (shore < 1.0) grey = scan(0.0, own, ownN, 1.9, t2, r2); raw = mix(vec4(1.0, 1.0, 1.0, 0.5), raw, close); grey = mix(vec4(1.0, 1.0, 1.0, 0.5), grey, close); }
   // Clean granite of the shore: buff to pale grey, each stone its own.
-  vec3 clean = mix(vec3(0.27, 0.200, 0.135), vec3(0.30, 0.262, 0.215), own1) * (0.62 + 0.6 * own2) * mix(vec3(1.0), raw.rgb, 0.75);
+  vec3 clean = mix(vec3(0.245, 0.175, 0.105), vec3(0.275, 0.230, 0.168), own1) * (0.62 + 0.6 * own2) * mix(vec3(1.0), raw.rgb, 0.75);
   clean *= 0.82 + 0.36 * fine.b;
   vec3 old = mix(vec3(0.165, 0.163, 0.140), vec3(0.255, 0.248, 0.220), own1 * 0.5 + 0.5 * fine.b) * grey.rgb * (0.85 + 0.3 * own2); // grown over with lichen
   float crust = smoothstep(0.5, 0.62, fine.r * 0.55 + grey.a * 0.3 + mid.b * 0.25); old = mix(old, vec3(0.36, 0.36, 0.31) * (0.75 + 0.3 * fine.b), crust * 0.45);
@@ -101,10 +101,11 @@ const COLOUR = /* glsl */ `
   c = mix(c, c * vec3(0.42, 0.36, 0.30), smoothstep(2.2, 3.5, y + wander) * (1.0 - smoothstep(6.0, 13.0, y + wander * 4.0)) * smoothstep(0.35, 0.6, broad.r * 0.5 + mid.g * 0.5) * 0.55); // damp and dark over the lower cliffs, in broad patches
   float orange = smoothstep(3.0, 4.2, y + wander) * (1.0 - smoothstep(10.0, 24.0, y)) * smoothstep(0.68, 0.82, fine.b * 0.6 + mid.b * 0.4 + 0.07 * up); c = mix(c, vec3(0.36, 0.185, 0.035) * (0.6 + 0.5 * fine.g), orange * mix(0.42, 0.75 * smoothstep(0.52, 0.62, mid.g), grown) * (1.0 - 0.8 * placed));
   // Below: barnacles, then wrack, with gutweed where it is freshest.
-  float barnacle = smoothstep(-1.4, 0.2, y) * (1.0 - smoothstep(0.9, 1.6, y + wander)); c = mix(c, vec3(0.30, 0.27, 0.215) * (0.6 + 0.8 * texture2D(uNoise, own.xz * 1.9 + own.y).a), barnacle * 0.55);
+  float barnacle = smoothstep(-1.4, 0.2, y) * (1.0 - smoothstep(0.9, 1.6, y + wander)); c = mix(c, mix(vec3(0.018, 0.015, 0.011), vec3(0.062, 0.048, 0.031), own1) * (0.5 + 0.8 * raw.g) * (0.7 + 0.6 * fine.b), stain * (0.86 + 0.12 * smoothstep(0.35, 0.6, fine.b * 0.5 + mid.g * 0.5)) * shore); // dark with short wrack and film up to about high water, as the photographs have it: docs/scenery.md, Shore
+  c = mix(c, vec3(0.30, 0.27, 0.215) * (0.6 + 0.8 * texture2D(uNoise, own.xz * 1.9 + own.y).a), barnacle * 0.06);
   float hang = smoothstep(0.30, 0.52, fine.b * 0.6 + texture2D(uNoise, vec2(own.x + own.z, own.y * 0.3) * 0.9).b * 0.4 + weedy * 0.45 - 0.22 + 0.12 * up - 0.18 * own1), wrack = weedy * hang;
-  float strand = texture2D(uNoise, vec2(own.x * 1.0 + own.z, own.y * 0.22 + own.x * 0.15) * 1.7).b; vec3 weed = mix(vec3(0.052, 0.034, 0.010), vec3(0.17, 0.105, 0.022), strand * 0.75 + 0.25 * own2) * (0.55 + 0.8 * strand);
-  float gut = smoothstep(0.55, 0.66, mid.b * 0.5 + broad.r * 0.25 + fine.g * 0.25) * smoothstep(-0.5, 0.2, y) * (1.0 - smoothstep(0.7, 1.3, y + wander)); weed = mix(weed, vec3(0.105, 0.125, 0.026) * (0.5 + strand), gut * 0.7);
+  float strand = texture2D(uNoise, vec2(own.x * 1.0 + own.z, own.y * 0.22 + own.x * 0.15) * 1.7).b; vec3 weed = mix(vec3(0.016, 0.012, 0.006), vec3(0.068, 0.044, 0.014), strand * 0.75 + 0.25 * own2) * (0.55 + 0.8 * strand);
+  float gut = smoothstep(0.55, 0.66, mid.b * 0.5 + broad.r * 0.25 + fine.g * 0.25) * smoothstep(-0.5, 0.2, y) * (1.0 - smoothstep(0.7, 1.3, y + wander)); weed = mix(weed, vec3(0.060, 0.076, 0.016) * (0.5 + strand), gut * 0.6);
   c = mix(c, weed, max(wrack, gut * up * 0.6) * 0.96);
   // The gaps between blocks are dark, and so is a foot in its hollow.
   float over = vBlock.y, inn = mix(1.0, 0.16, smoothstep(0.10, -0.32, over) * smoothstep(0.75, 0.35, up)); inn *= mix(0.62, 1.0, smoothstep(-0.1, 0.55, over + 0.5 * max(up, 0.0))); inn *= 0.8 + 0.2 * smoothstep(-0.7, 0.3, up);
@@ -193,8 +194,8 @@ function weedMaterial(env, noise, kinds, bed, reach) {
           vNormal = normalize(normalMatrix * objectNormal);
         #endif
         float mid = textureLod(uNoise, there.xz * 0.031 + 0.3, 0.0).b, broad = textureLod(uNoise, there.xz * 0.0071, 0.0).r, green = smoothstep(0.54, 0.62, mid * 0.6 + broad * 0.4) * step(0.45, look.w / 255.0);
-        vec3 dark = vec3(0.085, 0.052, 0.017), gold = vec3(0.27, 0.165, 0.032), olive = vec3(0.15, 0.115, 0.030); float pick = look.z > ${BED - 0.5} ? 0.1 + 0.4 * lie.x / 255.0 : look.z > 199.0 ? 0.35 * fract(look.z * 0.37) : look.z > 150.0 ? 0.25 : look.z / 90.0; // spiral wrack above, serrated and knotted below
-        vHue = mix(mix(dark, olive, smoothstep(0.0, 0.6, pick)), gold, smoothstep(0.55, 1.0, pick * 0.7 + 0.45 * leaf.z)); vHue = mix(vHue, vec3(0.115, 0.145, 0.028), green * (look.z > 199.0 ? 0.25 : 0.8)); if (look.z > ${MAT - 0.5} && look.z < ${LINE - 0.5}) vHue = mix(vec3(0.036, 0.072, 0.006), mix(vec3(0.115, 0.180, 0.013), vec3(0.19, 0.225, 0.022), step(${MAT + 7}.0, look.z)), 0.3 + 0.7 * fract(leaf.z * 3.1 + mid * 2.0)); vHue *= 0.7 + 0.6 * leaf.z; vHue *= mix(0.45, 1.25, smoothstep(0.0, 0.8, leaf.y));
+        vec3 dark = vec3(0.022, 0.014, 0.007), gold = vec3(0.105, 0.062, 0.014), olive = vec3(0.046, 0.034, 0.012); /* as dark as P2060, P2086 and P2091 have it beside sand and turf */ float pick = look.z > ${BED - 0.5} ? 0.1 + 0.4 * lie.x / 255.0 : look.z > 199.0 ? 0.35 * fract(look.z * 0.37) : look.z > 150.0 ? 0.25 : look.z / 90.0; // spiral wrack above, serrated and knotted below
+        vHue = mix(mix(dark, olive, smoothstep(0.0, 0.6, pick)), gold, smoothstep(0.55, 1.0, pick * 0.7 + 0.45 * leaf.z)); vHue = mix(vHue, vec3(0.052, 0.070, 0.013), green * (look.z > 199.0 ? 0.2 : 0.55)); if (look.z > ${MAT - 0.5} && look.z < ${LINE - 0.5}) vHue = mix(vec3(0.036, 0.072, 0.006), mix(vec3(0.115, 0.180, 0.013), vec3(0.19, 0.225, 0.022), step(${MAT + 7}.0, look.z)), 0.3 + 0.7 * fract(leaf.z * 3.1 + mid * 2.0)); vHue *= 0.7 + 0.6 * leaf.z; vHue *= mix(0.45, 1.25, smoothstep(0.0, 0.8, leaf.y));
         vStrap = vec4(leaf.xy, far, green);`);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal), nonPerturbedNormal = normal;') // the same from either side
       .replace('#include <common>', '#include <common>\nvarying vec4 vStrap; varying vec3 vHue; uniform vec3 uSkyHorizon;')
@@ -206,27 +207,48 @@ function weedMaterial(env, noise, kinds, bed, reach) {
   m.customProgramCacheKey = () => 'wrack'; return m;
 }
 
+// Which tiles are drawn together: runs of neighbours, [first, last], that lie one after another in the square's list and want the same drawing. want: [level, how
+// many of its stones] for each tile. Each separate thing costs the script about as much as 1,000 more stones cost the graphics card, so a tile that leaves out only a few of its smallest
+// is drawn whole to keep its run together. most: triangles of each level; a run stops at MOST_TRIANGLES, so that what is behind the eye can still be left out.
+const MOST_TRIANGLES = 60000, WHOLE = 0.7;
+export function runsOf(tiles, want, most) {
+  const runs = []; let run = null, sum = 0;
+  tiles.forEach(({ count }, i) => {
+    const [l, n] = want[i]; if (l < 0 || !n) { run = null; return; }
+    const cost = count * most[l];
+    if (run && run.l === l && sum + cost <= MOST_TRIANGLES) { run.last = i; run.n += n >= count * WHOLE ? count : n; sum += cost; } else { run = { l, first: i, last: i, n: n >= count * WHOLE ? count : n }; runs.push(run); sum = cost; }
+    if (n < count * WHOLE) run = null; // what follows does not lie next to it
+  });
+  return runs;
+}
+
 export async function createStones(ctx) {
   const { noise, kinds, bed, kindAt } = await groundTextures(), blank = () => ({ value: Object.assign(new THREE.DataArrayTexture(new Uint8Array(4).fill(128), 1, 1, 1), { needsUpdate: true }) }), pictures = { uScanColour: blank(), uScanShape: blank() }, on = { value: 0 }, reach = { value: 100 };
   const stuff = stoneMaterial(ctx.env, noise, pictures, on), wrack = weedMaterial(ctx.env, noise, kinds, bed, reach), shapes = LEVELS.map((l) => box(...l)), tufts = [tuft(15, 6), tuft(10, 2), tuft(6, 1)], fronds = [tuft(9, 12), tuft(6, 5), tuft(4, 3)];
   const group = new THREE.Group(), squares = new Map(), fresh = []; group.name = 'rocks';
   let asked = null, scanned = false; // the scans are only for a machine that has the detail turned up enough to show them
   const fetchScans = () => (asked ??= loadScans(['boulder', 'shore']).then((p) => { for (const k in pictures) pictures[k].value = p[k].value; scanned = true; }, (e) => console.warn('rock:', e.message)));
+  const exact = !!ctx.query?.has('shot'); // for stills
+  ctx.ahead?.also(new THREE.Mesh(shapes[0], stuff), new THREE.Mesh(tufts[0], wrack));
   let turn = 0, settled = null; // turn: counts changes to which squares there are and show; settled: where from, and how finely, update last chose
-  const drop = (name) => { const s = squares.get(name); if (!s) return; group.remove(s.group); for (const t of s.tiles) for (const m of t.levels) m?.geometry.dispose(); squares.delete(name); turn++; };
+  const drop = (name) => { const s = squares.get(name); if (!s) return; group.remove(s.group); for (const k of s.kinds) for (const list of k.drawn) for (const m of list) m.geometry.dispose(); squares.delete(name); turn++; };
   function put(name, x, z, blocks) {
-    drop(name); const s = { group: new THREE.Group(), tiles: [], bare: blocks.bare }; fresh.push([x, z]); s.group.position.set(x, 0, z); s.group.visible = false;
+    drop(name); const s = { group: new THREE.Group(), kinds: [], bare: blocks.bare }; fresh.push([x, z]); s.group.position.set(x, 0, z); s.group.visible = false;
     for (const kind of ['big', 'small', 'weed', 'beds']) {
       const { at, look, tiles } = blocks[kind]; if (!at.length) continue;
-      const A = new THREE.InstancedInterleavedBuffer(at, 4), B = new THREE.InstancedInterleavedBuffer(look, 8), soft = kind === 'weed' || kind === 'beds', live = kind === 'weed' ? tufts : soft ? fronds : shapes;
+      const A = new THREE.InstancedInterleavedBuffer(at, 4), B = new THREE.InstancedInterleavedBuffer(look, 8), soft = kind === 'weed' || kind === 'beds', live = kind === 'weed' ? tufts : soft ? fronds : shapes, mine = { kind, tiles: [], drawn: live.map(() => []), triangles: live.map((g) => g.index.count / 3) }; s.kinds.push(mine);
       for (const [first, count, tx, tz, side, low, high] of tiles) {
-        const ball = new THREE.Sphere(new THREE.Vector3(tx + side / 2, (low + high) / 2, tz + side / 2), Math.hypot(side * 0.71 + 2, (high - low) / 2));
-        const make = (l) => { const g = new THREE.InstancedBufferGeometry(); g.setIndex(live[l].index); for (const k in live[l].attributes) g.setAttribute(k, live[l].attributes[k]);
-          g.setAttribute('at', new THREE.InterleavedBufferAttribute(A, 4, first * 4)); g.setAttribute('look', new THREE.InterleavedBufferAttribute(B, 4, first * 8)); g.setAttribute('lie', new THREE.InterleavedBufferAttribute(B, 4, first * 8 + 4)); g.instanceCount = count; g.boundingSphere = ball;
-          const m = new THREE.Mesh(g, soft ? wrack : stuff); m.name = kind; m.receiveShadow = true; m.castShadow = !soft; if (m.castShadow) m.customDepthMaterial = stuff.shade; m.visible = false; m.matrixAutoUpdate = false; s.group.add(m); m.matrixWorld.copy(s.group.matrixWorld); return m; };
         const size = kind === 'small' ? Array.from({ length: count }, (_, i) => Math.sqrt(look[(first + i) * 8] * look[(first + i) * 8 + 1]) * 0.06) : null;
-        s.tiles.push({ kind, make, size, levels: [], at: new THREE.Vector3(x + tx + side / 2, (low + high) / 2, z + tz + side / 2), half: side / 2 });
+        mine.tiles.push({ first, count, size, at: new THREE.Vector3(x + tx + side / 2, (low + high) / 2, z + tz + side / 2), half: side / 2, box: [tx - 2, tx + side + 2, low, high, tz - 2, tz + side + 2] });
       }
+      // A thing to draw runs with, at level l. It is used again for another run, as letting go of it would let go of the whole square's list on the graphics card.
+      mine.make = (l) => { const g = new THREE.InstancedBufferGeometry(); g.setIndex(live[l].index); for (const k in live[l].attributes) g.setAttribute(k, live[l].attributes[k]); g.boundingSphere = new THREE.Sphere();
+        const m = new THREE.Mesh(g, soft ? wrack : stuff); m.name = kind; m.receiveShadow = true; m.castShadow = !soft; if (m.castShadow) m.customDepthMaterial = stuff.shade; m.visible = false; m.matrixAutoUpdate = false; m.userData.run = ''; s.group.add(m); m.matrixWorld.copy(s.group.matrixWorld); return m; };
+      mine.aim = (m, r) => {
+        const own = mine.tiles.slice(r.first, r.last + 1), from = own[0].first, g = m.geometry, b = [0, 1, 2, 3, 4, 5].map((i) => own.reduce((v, t) => (i % 2 ? Math.max(v, t.box[i]) : Math.min(v, t.box[i])), i % 2 ? -Infinity : Infinity));
+        if (m.userData.from !== from) { m.userData.from = from; g.setAttribute('at', new THREE.InterleavedBufferAttribute(A, 4, from * 4)); g.setAttribute('look', new THREE.InterleavedBufferAttribute(B, 4, from * 8)); g.setAttribute('lie', new THREE.InterleavedBufferAttribute(B, 4, from * 8 + 4)); }
+        g.boundingSphere.center.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2); g.boundingSphere.radius = Math.hypot(b[1] - b[0], b[3] - b[2], b[5] - b[4]) / 2;
+      };
     }
     s.group.updateMatrixWorld(true); s.group.matrixAutoUpdate = false; squares.set(name, s); group.add(s.group); turn++;
   }
@@ -241,12 +263,23 @@ export async function createStones(ctx) {
     update(camera, most = Infinity) {
       const finer = Math.min(most, ctx.detail?.finer ?? 1), p = camera.position; on.value = scanned && finer >= FINE ? 1 : 0; if (finer >= FINE) fetchScans(); reach.value = TUFTS * finer;
       if (settled && settled.turn === turn && settled.finer === finer && settled.p.distanceToSquared(p) < 1) return; settled = { turn, finer, p: p.clone() };
-      for (const s of squares.values()) if (s.group.visible) for (const t of s.tiles) {
-        const d = Math.hypot(Math.max(0, Math.abs(p.x - t.at.x) - t.half), p.y - t.at.y, Math.max(0, Math.abs(p.z - t.at.z) - t.half)) / finer; let l;
-        if (t.kind === 'weed' || t.kind === 'beds') l = d > TUFTS ? -1 : d < 9 ? 0 : d < 32 ? 1 : 2;
-        else { const R = t.kind === 'big' ? BIG : SMALL; l = t.kind === 'small' && d > SPECKS ? -1 : R.findIndex((r) => d < r); if (l < 0 && !(t.kind === 'small' && d > SPECKS)) l = 3; }
-        if (l >= 0 && t.size) { let n = t.size.length; if (t.size[n - 1] < d * LEAST) { let lo = 0; while (lo < n) { const m = (lo + n) >> 1; if (t.size[m] >= d * LEAST) lo = m + 1; else n = m; } } t.many = n; if (t.levels[l]) t.levels[l].geometry.instanceCount = n; }
-        if (l === t.on) continue; if (t.levels[t.on]) t.levels[t.on].visible = false; t.on = l; if (l >= 0) { const m = t.levels[l] ??= t.make(l); m.visible = true; if (t.size) m.geometry.instanceCount = t.many; }
+      for (const s of squares.values()) {
+        // The levels of a square far off change slowly, so it is gone through again only once the eye has moved a little of the way to it.
+        const { x, z } = s.group.position, away = Math.hypot(Math.max(x - p.x, 0, p.x - x - 256), Math.max(z - p.z, 0, p.z - z - 256));
+        if (!s.group.visible || (s.seen && s.finer === finer && s.seen.distanceTo(p) < Math.max(1, exact ? 0 : away * 0.04))) continue; (s.seen ??= new THREE.Vector3()).copy(p); s.finer = finer;
+        for (const k of s.kinds) {
+          const want = k.tiles.map((t) => {
+            const d = Math.hypot(Math.max(0, Math.abs(p.x - t.at.x) - t.half), p.y - t.at.y, Math.max(0, Math.abs(p.z - t.at.z) - t.half)) / finer; let l;
+            if (k.kind === 'weed' || k.kind === 'beds') l = d > TUFTS ? -1 : d < 9 ? 0 : d < 32 ? 1 : 2;
+            else { const R = k.kind === 'big' ? BIG : SMALL; l = k.kind === 'small' && d > SPECKS ? -1 : R.findIndex((r) => d < r); if (l < 0 && !(k.kind === 'small' && d > SPECKS)) l = 3; }
+            let n = t.count; if (l >= 0 && t.size) { if (t.size[n - 1] < d * LEAST) { let lo = 0; while (lo < n) { const m = (lo + n) >> 1; if (t.size[m] >= d * LEAST) lo = m + 1; else n = m; } } }
+            return [l, n];
+          });
+          const runs = runsOf(k.tiles, want, k.triangles), free = k.drawn.map((list) => new Set(list)), still = [];
+          for (const r of runs) { r.name = `${r.first} ${r.last}`; const m = k.drawn[r.l].find((o) => o.userData.run === r.name); if (m && free[r.l].delete(m)) { m.visible = true; m.geometry.instanceCount = r.n; } else still.push(r); }
+          for (const r of still) { let [m] = free[r.l]; if (m) free[r.l].delete(m); else k.drawn[r.l].push((m = k.make(r.l))); k.aim(m, r); m.userData.run = r.name; m.visible = true; m.geometry.instanceCount = r.n; }
+          for (const list of free) for (const m of list) m.visible = false;
+        }
       }
     },
   };

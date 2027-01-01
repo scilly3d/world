@@ -1,4 +1,4 @@
-# Tests the world, and the apps with it. When main passes it is given a version (v1, v2 ...), which row and explore take up by themselves.
+# Tests the world, and the apps with it. When main passes it is given a version (v1, v2 ...), and row and explore are told to take it up.
 name: Check
 
 on:
@@ -46,3 +46,11 @@ jobs:
       - name: Give it a version
         run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$GITHUB_RUN_NUMBER" -f sha="$GITHUB_SHA"
         env: { GH_TOKEN: "${{ github.token }}" }
+      # The built-in permissions stop at this repo, so this needs a token: fine-grained, for row and explore only, with Actions set to read and write.
+      - name: Tell row and explore
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "::warning::No secret APPS_TOKEN, so row and explore were not told about v$GITHUB_RUN_NUMBER"; exit 0; }
+          failed=
+          for app in row explore; do gh api -X POST "repos/scilly3d/$app/actions/workflows/publish.yml/dispatches" -f ref=main || failed=1; done
+          [ -z "$failed" ] || { echo "::error::Could not tell them. Has APPS_TOKEN run out?"; exit 1; }
+        env: { GH_TOKEN: "${{ secrets.APPS_TOKEN }}" }

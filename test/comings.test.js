@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { arrive, gate, leave, passageOf, sailing, water, work, POTS } from '../src/boats/comings/plan.js';
 import { STRINGS, WAYS, DEEPS } from '../src/boats/comings/ways.gen.js';
-import { KINDS, HARBOURS, atHome, lying } from '../src/scenery/moorings.js';
+import { KINDS, HARBOURS, along as way, atHome, lying } from '../src/scenery/moorings.js';
 import { companies, rest, settle, swing } from '../src/scenery/swing.js';
 import GUESTS from '../src/scenery/made/guests.gen.js';
 import MADE from '../src/scenery/made/harbours.gen.js';
@@ -11,7 +11,7 @@ import { Heights } from '../src/scilly/heights.js';
 
 const land = await Heights.load(async (f) => new Response(readFileSync(new URL(`../public/scilly/${f}`, import.meta.url)))), heightAt = (x, z) => land.at(x, z);
 const boat = ([x, z, kind, size], i) => ({ x, z, kind, size, long: KINDS[kind].long * size, draught: KINDS[kind].draught * size, back: size * (KINDS[kind].long / 2 + KINDS[kind].lead), share: (i * 0.618034) % 1 });
-const fleet = () => [...['mary', 'grimsby', 'tean', 'martins'].flatMap((id) => MADE[id].map(boat)), ...GUESTS.mary.map((b, i) => ({ ...boat(b, i), guest: true })), ...atHome(2026).map((l, i) => ({ x: l.x, z: l.z, long: l.boat.dims.length, back: l.back, share: (i * 0.37) % 1, draught: l.boat.dims.draught, fishes: l.boat.id === 'gallos' }))];
+const fleet = () => [...['mary', 'grimsby', 'tean', 'martins'].flatMap((id) => MADE[id].map(boat)), ...GUESTS.mary.map((b, i) => ({ ...boat(b, i), guest: true })), ...atHome(2026).map((l, i) => ({ x: l.x, z: l.z, long: l.boat.dims.length, back: l.back, share: (i * 0.37) % 1, draught: l.boat.dims.draught, fishes: l.boat.id === 'gallos', ...(l.home.dries && { held: way(l.home.bow).heading }) }))];
 const along = (b, h) => [-0.36, 0, 0.36].map((k) => { const p = lying(b.x, b.z, b.back - k * b.long, h); return { x: p.x, z: p.z, r: b.long * 0.17 + 0.35 }; });
 const W = { speed: 7, from: 240 };
 

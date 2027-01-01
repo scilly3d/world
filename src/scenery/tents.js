@@ -36,11 +36,11 @@ export function createTents(ctx, close) {
   const kind = (name, far) => {
     const key = `${name}${far ? '-far' : '-lite'}`; if (many.has(key)) return many.get(key);
     const k = { mesh: null, fit: null, list: [], asked: null }; many.set(key, k);
-    k.asked = close.load(key).then((scene) => {
+    k.asked = close.load(key).then(async (scene) => {
       let one; scene.traverse((o) => { if (o.isMesh) one = o; }); scene.updateMatrixWorld(true); k.fit = one.matrixWorld.clone();
       const g = one.geometry.clone(), mesh = new THREE.InstancedMesh(g, DYED.has(name) ? manyDyed(one.material, ctx.env) : mirror(one.material.clone(), ctx.env, PALE), MOST); mesh.name = key;
       if (DYED.has(name)) for (const a of ['aHull', 'aTrim']) g.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3));
-      mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; mesh.visible = false; mesh.matrixAutoUpdate = false; group.add(mesh); k.mesh = mesh; at.x = Infinity;
+      mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; mesh.visible = false; mesh.matrixAutoUpdate = false; group.add(mesh); await ctx.ahead?.ready(mesh); k.mesh = mesh; at.x = Infinity;
     }, (e) => console.warn(`${key}: no model, so these tents are left out`, e));
     return k;
   };
@@ -63,7 +63,7 @@ export function createTents(ctx, close) {
     for (const t of here) {
       const tent = t.dye !== undefined, d = Math.hypot(p.x - t.x, p.y - t.matrix.elements[13], p.z - t.z); if (d > (tent ? SEEN : SMALL)) continue;
       const want = now < LEAST ? null : now >= FINE ? (d < REACH * now ? 'full' : null) : d < (tent ? MIDDLE : BY) * now ? 'mid' : null;
-      if (want && !t[want]) waits.push(t.asked[want] ??= close.load(want === 'full' ? t.name : `${t.name}-mid`).then((s) => { if (t.over) return; t[want] = close.place(s, t.matrix, { pale: PALE, ...(DYED.has(t.name) && { dye: t.dye, trim: t.trim }) }); t[want].visible = false; at.x = Infinity; }, (e) => console.warn(`${t.name}: the ${want} model did not load`, e)));
+      if (want && !t[want]) waits.push(t.asked[want] ??= close.load(want === 'full' ? t.name : `${t.name}-mid`).then(async (s) => { if (t.over) return; const o = close.place(s, t.matrix, { pale: PALE, ...(DYED.has(t.name) && { dye: t.dye, trim: t.trim }) }); o.visible = false; await ctx.ahead?.ready(o); if (t.over) { o.removeFromParent(); return; } t[want] = o; at.x = Infinity; }, (e) => console.warn(`${t.name}: the ${want} model did not load`, e)));
       const show = want && t[want] ? want : null; for (const k of ['mid', 'full']) if (t[k]) t[k].visible = k === show;
       if (!show) { const k = kind(t.name, d > NEAR * now); k.list.push(t); if (!k.mesh) waits.push(k.asked); }
     }

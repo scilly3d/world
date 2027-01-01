@@ -83,7 +83,7 @@ export async function createHarbour(ctx, heightAt) {
   };
   const kinds = Object.fromEntries(Object.keys(KINDS).filter((name) => far.has(`moor-${name}-lite`)).map((name) => { const own = boats.filter((b) => b.kind === name), g = far.get(`moor-${name}-lite`); return [name, { own, far: many(g, coat(g.userData.rough), own.length, false), cast: many(g, unseen, own.length, true), lite: null, full: null, asked: {} }]; }).filter(([, k]) => k.own.length));
   const want = (name, what) => { const k = kinds[name]; return (k.asked[what] ??= fetchScene(what === 'full' ? `moor-${name}` : `moor-${name}-lite`).then((s) => {
-    if (what === 'lite') { const m = first(s); k.lite = many(plain(m), coat(m.material.roughness), k.own.length, false); } else { const m = first(s); for (const t of [m.material.map, m.material.normalMap, m.material.roughnessMap]) if (t) t.anisotropy = 8; k.full = m; }
+    if (what === 'lite') { const m = first(s); const o = many(plain(m), coat(m.material.roughness), k.own.length, false), soon = ctx.ahead?.ready(o); if (soon) return soon.then(() => { k.lite = o; }); k.lite = o; } else { const m = first(s); for (const t of [m.material.map, m.material.normalMap, m.material.roughnessMap]) if (t) t.anisotropy = 8; k.full = m; }
   }, (e) => console.warn(`moor-${name}: no ${what} model`, e))); };
   // Boats drawn one at a time take shade on themselves, looked up where they were when each map was drawn (lifeboat.js).
   const still = (o, own) => { own.then ??= []; own.was ??= [0, 1, 2].map(() => new THREE.Matrix4()); o.castShadow = o.receiveShadow = true; o.onBeforeShadow = (r, q, k, eye) => { const i = lights.findIndex((l) => l.shadow.camera === eye); if (i < 0) return; (own.then[i + 1] ??= new THREE.Matrix4()).copy(own.root.matrixWorld); own.was[i + 1].identity(); }; };
@@ -91,7 +91,7 @@ export async function createHarbour(ctx, heightAt) {
   const alone = (b) => {
     const src = kinds[b.kind].full, m = mirror(src.material.clone(), ctx.env), old = m.onBeforeCompile; b.root = new THREE.Group(); const o = new THREE.Mesh(src.geometry, m); o.applyMatrix4(src.matrixWorld); b.root.add(o); b.root.matrixAutoUpdate = false; group.add(b.root);
     still(o, b); b.fade = { value: 1 }; m.onBeforeCompile = (s, r) => { old.call(m, s, r); s.uniforms.uHull = { value: b.hull }; s.uniforms.uBuoy = { value: b.float }; s.fragmentShader = put(put(s.fragmentShader, '#include <common>', `#include <common>\nuniform vec3 uHull, uBuoy;\n${DYE}`), '#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = dyed( diffuseColor.rgb, uHull, uBuoy );'); };
-    fading(m, b.fade); steady(m, b.was, 'moored alone');
+    fading(m, b.fade); steady(m, b.was, 'moored alone'); b.root.visible = false; const soon = ctx.ahead?.ready(b.root); if (soon) soon.then(() => { b.fit = true; }); else b.fit = true;
   };
 
   // A launch's strop, from her stem head down to the float ahead of her.
@@ -125,7 +125,7 @@ export async function createHarbour(ctx, heightAt) {
     if (o.name === 'watermask') return;
     const m = o.material = o.material.clone(); mirror(m, ctx.env); if (o.material.name === 'ensign') { o.castShadow = o.receiveShadow = false; return; }
     fading(m, l.fade ??= { value: 1 }); if (fine) { still(o, l); steady(m, l.was, 'launch at home'); } else { o.castShadow = false; lifted(m, ctx.env); m.customProgramCacheKey = () => 'launch light'; }
-  }).then((s) => { l.lite = s; s.visible = false; l.root.add(s); }, (e) => console.warn(`${l.boat.name}: no model at her mooring`, e)));
+  }).then(async (s) => { s.visible = false; l.root.add(s); await ctx.ahead?.ready(s); l.lite = s; }, (e) => console.warn(`${l.boat.name}: no model at her mooring`, e)));
 
   list(ctx.raceYear ?? ctx.year, new Set()); const fisher = launches.find((l) => l.boat.id === FISHER); // she goes out to her pots (../boats/comings/), and then her float lies on its own too
 
@@ -187,7 +187,7 @@ export async function createHarbour(ctx, heightAt) {
       k.own.forEach((b, i) => {
         const shown = here(b), d = Math.hypot(eye.x - b.x, eye.y, eye.z - b.z), full = shown && (only ? only === 'full' : finer >= FINE && d < FULL * finer);
         b.shown = shown; if (full && !k.full) waits.push(want(name, 'full'));
-        b.near = shown ? toward(b.near, full && !!k.full) : 0; if (b.near && !b.root) alone(b); if (b.root) { b.root.visible = b.near > 0; b.fade.value = b.near || 1; }
+        if (full && k.full && !b.root) alone(b); b.near = shown ? toward(b.near, full && !!b.fit) : 0; if (b.root) { b.root.visible = b.near > 0; b.fade.value = b.near || 1; }
         if (!shown) { b.mid = undefined; return; } seat(b, i, d); tie(b, d);
         if (b.near) { b.root.matrix.copy(b.matrix); hold(b); } if (b.near < 0.5 && recast) write(k.cast, b);
         const lite = only ? only !== 'far' : d < LITE * finer; if (lite && !k.lite) waits.push(want(name, 'lite')); b.mid = toward(b.mid ?? (k.lite ? undefined : 0), lite && !!k.lite);

@@ -8,7 +8,7 @@ const CSS = `#photo { position: fixed; inset: 0; z-index: 40; background: #000; 
 #photo .bar label { display: flex; gap: 8px; align-items: center; }
 #photo.bare .bar { display: none; }`;
 
-const mainScript = () => document.querySelector('script[type=module][src]')?.src ?? '';
+const mainScript = () => { const s = document.querySelector('script[type=module]:is([src], [data-main])'); return s?.dataset.main ?? s?.src ?? ''; };
 const inWorker = (job, move) => new Promise((ok, no) => {
   const w = new Worker(new URL('./build-worker.js', import.meta.url), { type: 'module' });
   w.onmessage = ({ data }) => { w.terminate(); ok(data); };

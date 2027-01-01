@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mirror } from './close.js';
 import { STAND_IN } from '../app/shade.js';
 import { DATA } from '../app/data.js';
+import { picture } from '../app/picture.js';
 
 const EXTRA = 3; // dots at the end of a row: colour and pattern; second colour and a number of its own; wet, dark muzzle, udder drawn up, dark points
 const base = DATA;
@@ -130,7 +131,7 @@ export const KINDS = { cow: { number: 0, hairAt: [0, 1, 1, null], r: 1.5, y: 0.7
 export function facts(name, made) { const { bones, joints } = made.head; return { ...KINDS[name], name, bones, parent: bones.map((b) => bones.indexOf(joints[b][0])), at: bones.map((b) => joints[b][1]), nose: nose(made) }; }
 
 export async function createKind(name, room, env, { lite = false, renderer } = {}) {
-  const of = `${base}models/animals/${name}`, [buffer, map] = await Promise.all([fetch(`${of}.bin`).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.arrayBuffer(); }), new THREE.TextureLoader().loadAsync(`${of}${lite ? '-lite' : ''}.webp`)]);
+  const of = `${base}models/animals/${name}`, [buffer, map] = await Promise.all([fetch(`${of}.bin`).then((r) => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.arrayBuffer(); }), picture(`${of}${lite ? '-lite' : ''}.webp`)]);
   map.flipY = false; map.anisotropy = 8; map.needsUpdate = true;
   const made = unpack(buffer, KINDS[name].hairAt), { head, attributes, lists } = made, kind = facts(name, made), { bones } = kind;
   const wide = bones.length * 3 + EXTRA, numbers = new Float32Array(wide * room * 4), pose = new THREE.DataTexture(numbers, wide, room, THREE.RGBAFormat, THREE.FloatType); pose.needsUpdate = true; pose.onUpdate = () => { kind.whole = false; }; // once all of it is on the graphics card, only the rows that change go there

@@ -27,6 +27,9 @@ button.on { border-color: var(--orange); background: rgba(232, 80, 31, 0.3); }
 #loading .tag { text-align: center; }
 .tag a.wide { display: grid; place-items: center; min-height: 48px; margin-top: 14px; padding: 0 14px; border-radius: 14px; background: var(--deep); color: #fff; font: 700 20px "Barlow Condensed", sans-serif; text-decoration: none; } .tag a.wide[hidden] { display: none; }
 #load-status { font: 600 18px Barlow, sans-serif; }
+/* How far the islands' files are (../store/page.js). */
+.load-bar { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: #d9d6ca; overflow: hidden; } .load-bar i { display: block; width: 0; height: 100%; border-radius: 5px; background: var(--orange); transition: width .3s linear; } .load-bar[hidden], .load-much[hidden] { display: none; }
+.tag .load-much { grid-column: 1 / -1; margin: 8px 0 0; font-size: 14px; color: #55646e; font-variant-numeric: tabular-nums; } .tag .load-again { grid-column: 1 / -1; width: 100%; }
 .tag { max-height: calc(100vh - 40px); overflow-y: auto; }
 #callout { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; font: 700 34px 'Barlow Condensed', sans-serif; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.6); white-space: nowrap; }
 #newer { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 41; width: min(400px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 12px; background: rgba(12, 28, 42, .94); }

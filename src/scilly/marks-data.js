@@ -45,9 +45,9 @@ export const BEACONS = [
 
 // Lamps in towers the scenery builds (src/scenery/landmarks.js), and on the quay. r: how far the lamp is inside its glass.
 export const LAMPS = [
-  { id: 'bishop-rock', name: 'Bishop Rock', x: -9293.6, z: 3558.1, r: 2.3, light: ['Fl(2) 15s', 'white', 46.5], power: 3 },
-  { id: 'round-island', name: 'Round Island', x: 183.4, z: -7718.6, r: 2.1, light: ['Fl 10s', 'white', 57.5, 0.4], power: 3 },
-  { id: 'peninnis', name: 'Peninnis Head', x: 1106, z: 628.6, r: 1.3, light: ['Fl 20s', 'white', 38.5], from: 1911, power: 2 },
+  { id: 'bishop-rock', name: 'Bishop Rock', x: -9293.5, z: 3558, r: 2.3, light: ['Fl(2) 15s', 'white', 46.1], power: 3 },
+  { id: 'round-island', name: 'Round Island', x: 183.28, z: -7718.82, r: 2.1, light: ['Fl 10s', 'white', 56.7, 0.4], power: 3 },
+  { id: 'peninnis', name: 'Peninnis Head', x: 1106.16, z: 628.97, r: 1.15, light: ['Fl 20s', 'white', 36.7], from: 1911, power: 2 },
   { id: 'quay-head', name: "St Mary's Quay", x: 279, z: -970, r: 0.3, light: ['Fl 2s', 'white', 7.3] },
   { id: 'higher-town-quay', name: 'Higher Town beacon', x: 3085.5, z: -5151.7, r: 0.1, light: ['Fl 5s', 'red', 7.98], from: 2008 }, // its pole and open red frame are made with the quay (scenery/made/highertownquay.js)
 ];

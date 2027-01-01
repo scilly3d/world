@@ -29,12 +29,14 @@ export function stonesOn(m, [a, b, c, d], { rows = 3, long = [0.4, 1], tones = S
 }
 
 const grainy = (s) => { const r = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }; return (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, p = a * a * (3 - 2 * a), q = b * b * (3 - 2 * b); return (r(i, j) * (1 - p) + r(i + 1, j) * p) * (1 - q) + (r(i, j + 1) * (1 - p) + r(i + 1, j + 1) * p) * q; }; };
-// Wrack hanging on a wall between the tides: short brown fronds, thick in patches, over the four-sided piece a, b (foot, left to right from the sea), c, d. thick: fronds a square metre. Close to only.
-export function hungWrack(m, [a, b, c, d], { top = 0.7, low = -2.6, thick = 26, seed = 1 } = {}) {
-  if (m.level < 3) return; const L = Math.hypot(...minus(b, a)), N = unit(times(minus(b, a), minus(d, a))), T = unit(minus(b, a)), patch = grainy(seed + 1.1), tones = [0x3a3014, 0x4b3c18, 0x2a2510, 0x56481f, 0x33361a].map(lin), y0 = Math.min(a[1], b[1]), y1 = Math.max(c[1], d[1]), from = Math.max(low, y0), to = Math.min(top, y1); if (to - from < 0.1) return;
-  for (let i = 0, n = Math.round(L * (to - from) * thick); i < n; i++) { const s = chance(seed + i * 1.31), y = from + (to - from) * chance(seed + i * 2.17) ** 0.8, e = patch(s * L * 0.8, y * 0.9); if (e < 0.36 + 0.5 * Math.max(0, (y - to + 0.7) / 0.7)) continue;
+const WRACK = [0x3a3014, 0x4b3c18, 0x2a2510, 0x56481f, 0x33361a].map(lin);
+
+// Wrack hanging on a wall between the tides: short brown fronds, thick in patches, over the four-sided piece a, b (foot, left to right from the sea), c, d. thick: fronds a square metre; bare: how much of it is left bare, 0 to 1. Close to only.
+export function hungWrack(m, [a, b, c, d], { top = 0.7, low = -2.6, thick = 26, bare = 0.36, tones = WRACK, seed = 1 } = {}) {
+  if (m.level < 3) return; const L = Math.hypot(...minus(b, a)), N = unit(times(minus(b, a), minus(d, a))), T = unit(minus(b, a)), patch = grainy(seed + 1.1), y0 = Math.min(a[1], b[1]), y1 = Math.max(c[1], d[1]), from = Math.max(low, y0), to = Math.min(top, y1); if (to - from < 0.1) return;
+  for (let i = 0, n = Math.round(L * (to - from) * thick); i < n; i++) { const s = chance(seed + i * 1.31), y = from + (to - from) * chance(seed + i * 2.17) ** 0.8, e = patch(s * L * 0.8, y * 0.9); if (e < bare + 0.5 * Math.max(0, (y - to + 0.7) / 0.7)) continue;
     const p = blend(blend(a, b, s), blend(d, c, s), (y - y0) / (y1 - y0)), long = 0.14 + 0.28 * chance(seed + i * 3.7), w = 0.018 + 0.03 * chance(seed + i * 4.1), o = 0.02 + 0.07 * chance(seed + i * 5.3), lean = 0.12 * (chance(seed + i * 6.7) - 0.5), q = (u, v, r) => [0, 1, 2].map((k) => p[k] + T[k] * u + N[k] * r + (k === 1 ? v : 0));
-    m.mesh.blade([q(-w * 0.4, 0, 0.004), q(w * 0.4, 0, 0.004), q(w + lean, -long * 0.6, o), q(lean * 1.4, -long, o * 0.7), q(-w + lean, -long * 0.55, o)], [N[0], 0.35, N[2]], { ...of('render', 0xffffff), color: tones[i % 5] }, [0.6, 0.6, 1, 1.15, 1], true); }
+    m.mesh.blade([q(-w * 0.4, 0, 0.004), q(w * 0.4, 0, 0.004), q(w + lean, -long * 0.6, o), q(lean * 1.4, -long, o * 0.7), q(-w + lean, -long * 0.55, o)], [N[0], 0.35, N[2]], { ...of('render', 0xffffff), color: tones[i % tones.length] }, [0.6, 0.6, 1, 1.15, 1], true); }
 }
 
 // The painted coat of great walls: a picture of their stains, laid a finger's breadth off the concrete, as stains are too fine for a colour at each corner. pieces: what `sectionWall` and its callers left in `m.coat`; LONG, rows: metres across the picture, and down to where each strip begins, the last being its whole height; low: nothing is laid below that height. Returns { position, normal, uv }.

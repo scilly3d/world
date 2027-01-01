@@ -16,6 +16,7 @@
 // loose: the stones by themselves on the shore that rocks.py laid, x, z and radius (cm) each, or nothing.
 import { ROUND as SPARE, SIDE, smooth, strand } from './close-build.js';
 import SHORES from './shores.js';
+import { HIGH, SPREAD } from '../scenery/wrack.js';
 
 const N = SIDE + 2 * SPARE, TAU = Math.PI * 2;
 const MID = SPARE - 0.5, ROUND_CARN = SPARE - 4; // cells: a carn any wider might not be seen whole by both the squares it lies in
@@ -293,12 +294,12 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
     fronds.push({ x, z, y: y + 0.01, r: 0.28 + 0.3 * rnd(), gx: clamp(at(x + 0.5, z) - at(x - 0.5, z), -0.4, 0.4), gz: clamp(at(x, z + 0.5) - at(x, z - 0.5), -0.4, 0.4), kind: BED + ((rnd() * 5) | 0), id: (rnd() * 256) | 0 });
   }
   // Wrack the sea has thrown up: along the strand lines, and in heaps and scraps over the wet sand below them.
-  const beach = smooth(h), HIGH = [1.32, 1.75, 2.2];
+  const beach = smooth(h);
   const cast = (x, z, r, kind, line) => { const e = clamp(at(x + 0.5, z) - at(x - 0.5, z), -0.4, 0.4), f = clamp(at(x, z + 0.5) - at(x, z - 0.5), -0.4, 0.4); weed.push({ x, z, y: at(x, z) - 0.01, r, gx: e, gz: f, line, kind, id: (rnd() * 256) | 0 }); };
   for (let v = 0; v < SIDE; v += 0.5) for (let u = 0; u < SIDE; u += 0.5) {
     const k = cell(u, v), y = beach[k]; if (y < 0.3 || y > 2.9 || stony[k] || zone(u, v) > 1) continue;
     const [high, rise] = strand(beach, u, v), up = Math.max(0.02, rise / 1020); if (up > 0.24 || rise < 14) continue; // steeper is no beach, and flatter a field
-    if (HIGH.some((l) => Math.abs(y - l) < 2.6 * up)) cast(u + rnd() * 0.5, v + rnd() * 0.5, 0.12 + 0.2 * rnd(), LINE + ((rnd() * 20) | 0), [high, rise]);
+    if (HIGH.some((l) => Math.abs(y - l) < SPREAD * up)) cast(u + rnd() * 0.5, v + rnd() * 0.5, 0.12 + 0.2 * rnd(), LINE + ((rnd() * 20) | 0), [high, rise]);
     if (y < 1.5 && rnd() < 0.034 * (0.12 + 2 * clamp(0.5 + Math.sin(u * 0.13 + 1.3 * Math.sin(v * 0.09 + x0)) * Math.sin(v * 0.11 + 1.7 * Math.sin(u * 0.07 + z0)), 0, 1))) { // a heap: some straps laid along the beach
       const n = 2 + ((rnd() ** 2 * 16) | 0), way = rnd() * TAU, kind = CAST + ((rnd() * 20) | 0);
       for (let i = 0; i < n; i++) { const w = rnd() * TAU, d = Math.sqrt(rnd()) * 0.11 * Math.sqrt(n) * 2; const x = u + d * (Math.cos(w) * Math.cos(way) * 1.6 - Math.sin(w) * Math.sin(way) * 0.6), z = v + d * (Math.cos(w) * Math.sin(way) * 1.6 + Math.sin(w) * Math.cos(way) * 0.6); if (x >= 0 && z >= 0 && x < SIDE && z < SIDE) cast(x, z, 0.12 + 0.16 * rnd(), kind); }

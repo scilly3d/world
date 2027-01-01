@@ -71,7 +71,6 @@
     }
     const long = (list) => list.reduce((n, p) => n + p[1], 0), fresh = [...new Map(pieces.filter(([n]) => !have.has(n))).entries()]; if (long(fresh) > long(pieces) / 2) return null;
     const rest = had[key] = { got: 0, of: weighs, kept: true }, sources = {}, got = {}; let sent = 0;
-    for (const { from } of have.values()) sources[from] ??= null;
     await Promise.all(fresh.map(async ([n]) => { const it = await inTurn(() => download(`${HOME}pieces/${n}.txt?v=${n}`)); if (!it.bytes) throw new Error(`no piece ${n}`); got[n] = it.bytes; sent += it.weighs; }));
     const bytes = new Uint8Array(long(pieces)); let at = 0;
     for (const [n, size] of pieces) {
@@ -124,7 +123,7 @@
   const MB = (n) => (n / 1e6).toFixed(n < 9.95e6 ? 1 : 0);
   // new: what comes from the net. been: the islands were on the device when the page opened, so that only what has changed is still to come, and how much that is shows as it is asked for.
   const WHOLE = 120; // files: a full visit keeps about 160
-  let been = false; store().then((s) => s.keys()).then((k) => { been = k.length >= WHOLE; }).catch(() => {});
+  let been = null; store().then((s) => s.keys()).then((k) => { been = k.length >= WHOLE; }).catch(() => { been = false; }); // null: not counted yet
   function told() {
     const all = Object.values(had), sum = (k, list) => list.reduce((s, f) => s + f[k], 0), fresh = all.filter((f) => !f.kept), done = sum('got', all), of = Math.max(GIVEN.weighs ?? 0, sum('of', all)), busy = running + queue.length > 0;
     const got = sum('got', fresh), want = been ? sum('of', fresh) : of - (done - got), fast = speed();
@@ -135,7 +134,7 @@
   function words(t, long) {
     if (t.quiet) return 'Nothing is arriving from the internet. Trying again…';
     const left = long && t.busy && t.left > 20 ? `, ${time(t.left)} left` : '';
-    if (t.been && t.done < SMALL) return '\u00a0'; // not looked yet
+    if (t.been === null || (t.been && t.done < SMALL)) return '\u00a0'; // not looked yet
     if (t.been) return t.new.of < SMALL ? 'Already on this device, nothing to download' : t.new.got < t.new.of ? `Downloading what has changed: ${MB(t.new.got)} of ${MB(t.new.of)} MB${left}` : 'The rest is already on this device';
     return t.busy || t.part < 0.95 ? `Downloading: ${MB(t.done)} of about ${MB(t.of)} MB${left}` : '\u00a0';
   }

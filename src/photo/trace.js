@@ -1,9 +1,9 @@
 // The photograph: the scene from build.js, path traced on the graphics card by three-gpu-pathtracer (WebGPU).
 import * as THREE from 'three/webgpu';
-import { attribute, exp, float, normalWorld, positionWorld, renderOutput, select, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, exp, float, mix, normalWorld, positionWorld, renderOutput, select, smoothstep, texture, transformNormalToView, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { WebGPUPathTracer } from 'three-gpu-pathtracer/webgpu';
 import { sprays } from '../scenery/leaves.js';
-import { FAR } from './build.js';
+import { FAR, KIND, SEA } from './build.js';
 import { LIFT } from '../app/air.js';
 
 // three-gpu-pathtracer 0.0.31 copies a picture into its atlas from a clone, and three.js's clone() counts as a change to the original. A picture
@@ -49,7 +49,8 @@ export async function trace({ view, built, behind, width, height, samples = 1500
   for (const k of ['solid', 'water']) {
     looks[k].colorNode = vec4(select(seen, texture(colour, at).rgb, attribute('color', 'vec4').rgb), 1);
     looks[k].normalNode = transformNormalToView(select(seen, texture(facing, at).rgb.mul(2).sub(1), normalWorld).normalize());
-    if (k === 'solid') { const what = select(seen, texture(rest, at).b.mul(255 / 32), float(0)); looks[k].metalnessNode = what.sub(1).div(6).clamp(0, 1); looks[k].specularIntensityNode = select(what.greaterThan(0.5), float(1), float(0.5)); }
+    if (k === 'solid') { const code = texture(rest, at).b.mul(255 / KIND), what = select(seen.and(code.lessThan(SEA - 0.5)), code, float(0)); looks[k].metalnessNode = what.sub(1).div(6).clamp(0, 1); looks[k].specularIntensityNode = select(what.greaterThan(0.5), float(1), float(0.5)); }
+    else looks[k].specularIntensityNode = float(1.35); // rough water mirrors a third more than the tracer has it, which loses what goes from one wave to the next: to the sea's own sum (sea/surface.js, after Bruneton 2010)
     looks[k].roughnessNode = select(seen, texture(rest, at).g, float(k === 'water' ? 0.2 : 0.85));
   }
   for (const k in looks) {
@@ -69,7 +70,9 @@ export async function trace({ view, built, behind, width, height, samples = 1500
   const way = uniform(new THREE.Matrix4().makeRotationFromQuaternion(cam.quaternion)).mul(vec4(up.x.mul(2).sub(1).mul(tan * width / height), up.y.mul(2).sub(1).mul(tan), -1, 0)).xyz.normalize();
   const air = vec4(...view.fogColor, 1).rgb.add(vec4(...view.fogGlow, 1).rgb.mul(float(0.0576).div(float(1.5776).sub(way.dot(vec4(...view.sunDir, 0).xyz).mul(1.52))).pow(1.5))); // app/air.js
   const sky = own(new THREE.DataTexture(behind, view.W, view.H, THREE.RGBAFormat, THREE.HalfFloatType)); Object.assign(sky, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true }); // up to twice as fine as the picture
-  const met = texture(light.texture, here), held = met.rgb.mul(clear).add(air.mul(clear.oneMinus())).mul(met.a).add(texture(sky, up).rgb.mul(met.a.oneMinus())).mul(bright), opened = held.mul(exp(held.dot(vec3(0.2126, 0.7152, 0.0722)).div(-LIFT.over)).mul(LIFT.most).add(1)); // shade opened as in the game
+  // Against a low sun the picture is set for the sky. The land is then opened as far as an eye turned to it would be, and the water, which has the sky in it, half as far: as the photographs of such evenings have them.
+  const dull = texture(rest, up).g, gain = mix(float(Math.sqrt(view.lift)), float(view.lift), select(texture(rest, up).b.mul(255 / KIND).greaterThan(SEA - 0.5), smoothstep(0.62, 0.9, dull), smoothstep(0.25, 0.5, dull)));
+  const met = texture(light.texture, here), held = met.rgb.mul(gain).mul(clear).add(air.mul(clear.oneMinus())).mul(met.a).add(texture(sky, up).rgb.mul(met.a.oneMinus())).mul(bright), opened = held.mul(exp(held.dot(vec3(0.2126, 0.7152, 0.0722)).div(-LIFT.over)).mul(LIFT.most).add(1)); // shade opened as in the game
   look.fragmentNode = renderOutput(vec4(opened, 1), THREE.ACESFilmicToneMapping, THREE.SRGBColorSpace);
   // Shown and saved from the same bytes, read back a few times a second: the tracer's own canvas is never put on the page.
   const shown = Object.assign(document.createElement('canvas'), { width, height }), paper = shown.getContext('2d'); let reading = false, stale = true, last = 0;

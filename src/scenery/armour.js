@@ -16,11 +16,14 @@ export function splitStone(mesh, [x, y, z], [l, w, h], turn, seed, look, planes 
   });
 }
 
-// A bank of them between its crest and its foot, two lines of [x, y, z] with as many places each. size: a stone's mean length; looks: their colours. From further off fewer and larger ones.
-export function armour(mesh, level, { crest, foot, size = 1.15, looks, seed = 1 }) {
-  if (level <= 0) return; const big = level < 1 ? size * 2.5 : level < 2 ? size * 1.3 : size, step = big * 0.74, runs = crest.slice(1).map((b, i) => Math.hypot(b[0] - crest[i][0], b[2] - crest[i][2])), long = runs.reduce((a, b) => a + b, 0), at = (line, d) => { let k = 0; while (k < runs.length - 1 && d > runs[k]) d -= runs[k++]; const t = Math.min(1, d / runs[k]); return line[k].map((v, i) => v + (line[k + 1][i] - v) * t); };
+// A bank of them between its crest and its foot, two lines of [x, y, z] with as many places each. size: a stone's mean length; looks: their colours; loose: how far they stand over one another; bed: what shows dark between them, if anything (not at the first end, which runs out on the beach). From further off fewer and larger ones.
+export function armour(mesh, level, { crest, foot, size = 1.15, looks, loose = 0.12, bed, seed = 1 }) {
+  if (level <= 0) return; const big = level < 1 ? size * 2.5 : level < 2 ? size * 1.3 : size, step = big * (0.7 + 0.35 * loose), runs = crest.slice(1).map((b, i) => Math.hypot(b[0] - crest[i][0], b[2] - crest[i][2])), long = runs.reduce((a, b) => a + b, 0), at = (line, d) => { let k = 0; while (k < runs.length - 1 && d > runs[k]) d -= runs[k++]; const t = Math.min(1, d / runs[k]); return line[k].map((v, i) => v + (line[k + 1][i] - v) * t); };
+  if (bed) crest.slice(1).forEach((b, i) => { if (!i) return; const low = ([x, y, z]) => [x, y - size * 0.42, z], A = low(crest[i]), B = low(b), C = low(foot[i + 1]), D = low(foot[i]), up = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]) > 0; mesh.poly(up ? [A, B, C, D] : [D, C, B, A], bed); });
+  const astray = bed ? 0.95 : 0.5; // how far from its place in the rows a stone may lie
   for (let d = 0, i = 0; d <= long; d += step, i++) { const a = at(crest, d), b = at(foot, d), n = Math.max(1, Math.round(Math.hypot(a[0] - b[0], a[2] - b[2]) / step)); for (let j = 0; j <= n; j++) {
-    const k = i * 57 + j + seed, R = (q) => chance(k * 1.93 + q), t = Math.min(1, Math.max(0, (j + 0.7 * (R(1) - 0.5)) / n)), s = big * (0.72 + 0.62 * R(2)), p = a.map((v, q) => v + (b[q] - v) * t + (q === 1 ? 0.12 * big * (R(3) - 0.2) : 0.5 * step * (R(4 + q) - 0.5)));
+    const k = i * 57 + j + seed, R = (q) => chance(k * 1.93 + q), t = Math.min(1, Math.max(0, (j + 0.7 * (R(1) - 0.5)) / n)), s = big * (0.72 + 0.62 * R(2)), p = a.map((v, q) => v + (b[q] - v) * t + (q === 1 ? loose * big * (R(3) - 0.2 - 0.9 * Math.max(0, loose - 0.12)) : astray * step * (R(4 + q) - 0.5)));
     splitStone(mesh, p, [s * 1.15, s * (0.75 + 0.3 * R(7)), s * (0.68 + 0.3 * R(8))], R(9) * 6.2832, k, looks[Math.floor(R(10) * looks.length)], level > 1 ? 13 : 6);
+    if (bed && level > 1 && R(12) < 0.55) { const u = s * (0.28 + 0.25 * R(13)), v = at(crest, d + step * R(14)), w = at(foot, d + step * R(14)), e = Math.min(1.04, t + R(15) / n); splitStone(mesh, v.map((c, q) => c + (w[q] - c) * e + (q === 1 ? loose * big * 0.25 : 0)), [u * 1.3, u * 0.8, u], R(16) * 6.2832, k + 0.5, looks[Math.floor(R(17) * looks.length)], 10); } // smaller ones caught among them
   } }
 }

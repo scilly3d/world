@@ -68,7 +68,7 @@ function garden(m) {
 }
 
 // The store above the quay: u from its south gable to its north one, o out to the road and the sea. Its ridge lies nearer the hill, so the slope to the road is the long one; under that slope the north gable is set back.
-const W = new Frame(3017.1, -5164.88, -0.3344, -0.9424), S = { L: 8.04, e: -0.35, w: -7.6, foot: 6.2, floor: 7.05, in: 6.75 }, ROOF = [[-7.84, 10.1], [-5.3, 11.22], [-0.14, 9.34]], SLATY = of('sheet', 0x3c566b);
+const W = new Frame(3017.1, -5164.88, -0.3344, -0.9424), S = { L: 8.04, e: -0.35, w: -7.6, foot: 6.2, floor: 7.05, in: 6.75 }, ROOF = [[-7.84, 10.1], [-5.3, 11.22], [-0.14, 9.34]], PALESHEET = of('sheet', 0xa3a5a4);
 const SILVERY = [0xa09580, 0x8f8674, 0xafa48c, 0x9a8c70, 0x857c6c], PINKISH = [0xa88c84, 0xb59a90, 0x9a7f78, 0xbfa59a], GREYED = [0x77716c, 0x69645f, 0x858079, 0x5f5a57], BOARDS = of('boards', 0x948a78), DIM = of('render', 0x191817), PALE = of('boards', 0xb9ae9e), BLUE = gloss(0x9fb8cc), BONE = gloss(0xe2e3df);
 function store(m) {
   const fine = m.level > 1, y = (o) => (o < ROOF[1][0] ? 10.1 + (1.12 * (o + 7.84)) / 2.54 : 11.22 - (1.88 * (o + 5.3)) / 5.16) - 0.1, line = (a, b) => [[a, y(a)], ...(a < -5.3 && b > -5.3 ? [[-5.3, y(-5.3)]] : []), [b, y(b)]];
@@ -86,10 +86,10 @@ function store(m) {
   const top = y(S.e), panes = [[1.5, 2.35], [2.45, 3.3], [3.4, 4.25], [4.35, 5.2], [5.3, 6.1]]; uprightBoards(m, W, { u0: 0, u1: S.in, o: S.e - 0.02, y0: S.foot, top: [[0, 8.02], [S.in, 8.02]], tones: GREYED, look: of('boards', GREYED[1]), wide: 0.2, seed: 51 }); uprightBoards(m, W, { u0: 0, u1: 1.4, o: S.e - 0.02, y0: 8.02, top: [[0, top], [1.4, top]], tones: [0x9fb4c6, 0x94abc0, 0xa9bccb], look: of('boards', 0x9fb4c6), wide: 0.2, seed: 53 }); uprightBoards(m, W, { u0: 6.2, u1: S.in, o: S.e - 0.02, y0: 8.02, top: [[6.2, top], [S.in, top]], tones: GREYED, look: of('boards', GREYED[1]), wide: 0.2, seed: 55 }); lightStrip(m, W, S.e, { u0: 1.4, u1: 6.2, y0: 8.02, y1: top, panes, look: BLUE, slab: BLUE, rail: 0.07, seed: 6 });
   box(m, W, -0.06, 0.3, S.e - 0.1, S.e + 0.05, S.foot, top, BONE);
   const R = W.back(0, 0); uprightBoards(m, R, { u0: -S.L, u1: 0, o: -S.w, y0: 6.9, top: [[-S.L, y(S.w)], [0, y(S.w)]], tones: GREYED, look: of('boards', GREYED[0]), wide: 0.2, seed: 61 });
-  // sheets the blue of slate over pale edge boards
+  // pale grey sheets over pale edge boards, as in 2019 (P294); they were the blue of slate before
   const u0 = -0.2, u1 = S.L + 0.25, edge = { ...PALE, whole: true }, [A, C, B] = ROOF; for (const [e, k] of [[A, 1], [B, 2]]) {
-    const s = Math.sign(e[0] - C[0]); corrugated(m, W, { u0, u1, o0: C[0], y0: C[1], o1: e[0], y1: e[1] }, SLATY, { pitch: 0.15, deep: 0.03, seed: k, vary: 0.12, hollow: 0.25 }); m.flat(W, [[u0, C[0], C[1] - 0.06], [u1, C[0], C[1] - 0.06], [u1, e[0], e[1] - 0.06], [u0, e[0], e[1] - 0.06]], [0, 0, -1], of('boards', 0x5b5246));
+    const s = Math.sign(e[0] - C[0]); corrugated(m, W, { u0, u1, o0: C[0], y0: C[1], o1: e[0], y1: e[1] }, PALESHEET, { pitch: 0.15, deep: 0.03, seed: k, vary: 0.12, hollow: 0.25 }); m.flat(W, [[u0, C[0], C[1] - 0.06], [u1, C[0], C[1] - 0.06], [u1, e[0], e[1] - 0.06], [u0, e[0], e[1] - 0.06]], [0, 0, -1], of('boards', 0x5b5246));
     for (const [u, w] of [[u0, -1], [u1, 1]]) { m.flat(W, [[u, C[0], C[1] - 0.25], [u, e[0], e[1] - 0.25], [u, e[0], e[1] - 0.005], [u, C[0], C[1] - 0.005]], [w, 0, 0], edge); m.flat(W, [[u - w * 0.03, C[0], C[1] - 0.25], [u - w * 0.03, e[0], e[1] - 0.25], [u - w * 0.03, e[0], e[1] - 0.02], [u - w * 0.03, C[0], C[1] - 0.02]], [-w, 0, 0], edge); m.flat(W, [[u - w * 0.03, C[0], C[1] - 0.25], [u - w * 0.03, e[0], e[1] - 0.25], [u, e[0], e[1] - 0.25], [u, C[0], C[1] - 0.25]], [0, 0, -1], edge); }
-    m.flat(W, [[u0, e[0] - s * 0.02, e[1] - 0.2], [u1, e[0] - s * 0.02, e[1] - 0.2], [u1, e[0] - s * 0.02, e[1] - 0.01], [u0, e[0] - s * 0.02, e[1] - 0.01]], [0, s, 0], edge); if (fine) m.flat(W, [[u0, C[0], C[1] + 0.06], [u1, C[0], C[1] + 0.06], [u1, C[0] + s * 0.2, C[1] - 0.02], [u0, C[0] + s * 0.2, C[1] - 0.02]], [0, s * 0.4, 1], SLATY); }
+    m.flat(W, [[u0, e[0] - s * 0.02, e[1] - 0.2], [u1, e[0] - s * 0.02, e[1] - 0.2], [u1, e[0] - s * 0.02, e[1] - 0.01], [u0, e[0] - s * 0.02, e[1] - 0.01]], [0, s, 0], edge); if (fine) m.flat(W, [[u0, C[0], C[1] + 0.06], [u1, C[0], C[1] + 0.06], [u1, C[0] + s * 0.2, C[1] - 0.02], [u0, C[0] + s * 0.2, C[1] - 0.02]], [0, s * 0.4, 1], PALESHEET); }
 }
 export const BELOW_HIGHER_TOWN = { 233939247: built(glasshouse), 1329040161: built(hut), 233783187: built(store) };

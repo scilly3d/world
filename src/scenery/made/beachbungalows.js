@@ -1,7 +1,7 @@
-// The three bungalows in one row behind the sea wall at Porthcressa, Hugh Town (OpenStreetMap 233003459, 992434024, 992434025, from the west), and the teal shed between them and the cottages (992434058, beachrow.js): a white one with two dormers,
+// The three bungalows in one row behind the sea wall at Porthcressa, Hugh Town (OpenStreetMap 233003459, 992434024, 992434025, from the west), and the teal shed between them and the cottages (992434058, beachrow.js): a white one with two glazed dormers,
 // a cream one under brown tiles with a flat-roofed porch, and one whose blue-grey roof runs forward over a wide dormer to a glass garden room.
-// All as P453 and P447 show them from across the bay in August 2015; the white one has been rebuilt since (P1121, P1403 and the laser survey, whose roof is higher). Cameras solved with beachrow.js.
-// Judged, for no photograph of then shows them: the backs, which follow the map's outline and the survey, and the west end wall.
+// The cream and the glazed one are as P453 and P447 show them from across the bay in August 2015. The white one has been rebuilt since: it is as P1121 (2024), P1403 and the survey of 2023 have it. Cameras solved with beachrow.js, P1121's by the white one's own corners.
+// Judged, for no photograph shows them: the backs, which follow the map's outline and the survey, the west end wall, and the foot of the white one's front, which trees hide in P1121.
 // u runs along the fronts from west to east, o out to the beach; heights are above mean sea level.
 import { corrugated, glazing } from '../kit.js';
 import { lichen, slated } from '../recipes.js';
@@ -9,32 +9,44 @@ import { Frame } from '../parts.js';
 import { built, gloss, of } from '../kit/basics.js';
 import { gabledBlock } from '../kit/walls.js';
 import { flatRoom } from '../kit/porches.js';
-import { boxDormer, crest, hippedSlope, slopeRib, vergeBed } from '../kit/roofs.js';
+import { boxDormer, crest, hippedRoof, hippedSlope, vergeBed } from '../kit/roofs.js';
 import { casement, glassLeaf } from '../kit/windows.js';
 import { pipeRun, wallDish } from '../kit/fittings.js';
 import { cappedStack, chimneyPot } from '../kit/chimneys.js';
 import { eastGarden, shedGarden, wallMiddle, whiteBungalowGarden } from './beachgardens.js';
 
 const F = new Frame(158.257, -433.745, 0.93015, -0.36717);
-const WHITE = of('render', 0xf1f1ee), CREAM = of('render', 0xe9dfc6), TRIM = gloss(0xf4f5f4), BLACK = gloss(0x1d1e20, 'black'), LEAD = of('concrete', 0x8d9297), LID = of('concrete', 0x7d6f58), CHEEK = of('slate', 0x292c33), STONE = of('concrete', 0x94836a), CLAY = of('concrete', 0x8f4a35);
-const skin = (slate, growth, grown, more) => ({ slate, growth, grown, wide: 0.24, gauge: 0.18, vary: 0.16, ...more }), BROWNED = skin([0x5b554f, 0x615a53, 0x555049], [0x6f6553, 0x7b6c50], lichen({ ridge: 0.3, all: 0.12 })), NEWER = skin([0x45454a, 0x4b4b50, 0x404045], [0x5b5750, 0x68604f], lichen({ ridge: 0.1, all: 0.04 })), TILES = skin([0x6c6255, 0x74695b, 0x645a4e], [0x86714f, 0x7e6d53, 0x8f774e], lichen({ ridge: 0.5, all: 0.16 })), BLUE = skin([0x454b56, 0x4b515c, 0x3f4550], [0x6d6b62, 0x8a7448], lichen({ ridge: 0.18, all: 0.03 })), RUST = skin([0x5d5249, 0x655950, 0x554b43], [0x8a6a42, 0x7c6748], lichen({ ridge: 0.4, all: 0.2 }));
+const WHITE = of('render', 0xf1f1ee), CREAM = of('render', 0xe9dfc6), TRIM = gloss(0xf4f5f4), LEAD = of('concrete', 0x8d9297), CHEEK = of('slate', 0x292c33), STONE = of('concrete', 0x94836a), CLAY = of('concrete', 0x8f4a35);
+const skin = (slate, growth, grown, more) => ({ slate, growth, grown, wide: 0.24, gauge: 0.18, vary: 0.16, ...more }), TILES = skin([0x6c6255, 0x74695b, 0x645a4e], [0x86714f, 0x7e6d53, 0x8f774e], lichen({ ridge: 0.5, all: 0.16 })), BLUE = skin([0x454b56, 0x4b515c, 0x3f4550], [0x6d6b62, 0x8a7448], lichen({ ridge: 0.18, all: 0.03 })), RUST = skin([0x5d5249, 0x655950, 0x554b43], [0x8a6a42, 0x7c6748], lichen({ ridge: 0.4, all: 0.2 }));
 const RIDGE = [-2.727, 12.72], EAVE = [0.2, 10.063], REAR = [-7.35, 9.95], K = (RIDGE[1] - EAVE[1]) / (EAVE[0] - RIDGE[0]), FOOT = 5.6, on = (o) => RIDGE[1] - K * (o - RIDGE[0]), pane = { ajar: false, deep: 0.1 };
-const SLOPE = [RIDGE, EAVE];
 
-// Slates of several ages on one slope, each between its own two places along it: bands: [from, to, settings].
-const patched = (bands) => (m, f, { u0, u1, top, foot, seed }) => { const s = foot[0] > top[0] ? bands : [[u0, u1, bands[0][2]]]; for (const [a, b, how] of s) slated(m, f, { left: () => Math.max(a, u0), right: () => Math.min(b, u1), top, foot, ...how, seed: seed + a }); };
 // A stack with red pots on the ridge between two of them
 function stack(m, u) { cappedStack(m, F, { u, o: RIDGE[0], l: 0.72, w: 0.95, y0: 12.0, y1: 13.75, look: STONE, cap: of('concrete', 0x85765e) }); for (const d of [-0.22, 0.22]) chimneyPot(m, F, u, RIDGE[0] + d, 13.72, 0.42, CLAY, 0.11); }
 
+// The white bungalow since it was rebuilt: a blue-grey roof hipped to the west, two flat-topped dormers flush with the front and glazed from top to bottom, a wing out to the lane under a gable, and a flat room in the corner of the two (P1121, P1403 and the survey of 2023).
+const SLATEBLUE = { slate: [0x454b58, 0x4a505d, 0x404652], growth: [0x5b5f66, 0x63625c], grown: lichen({ ridge: 0.04, all: 0.02 }) }, AFAR = of('slate', 0x454b58), JOINT = of('concrete', 0x33373f), IRON = gloss(0x23262a, 'black');
 function white(m) {
-  const a = 0.06, b = 13.45, doors = [casement(2.24, 7.8, 7.55, 9.48, { split: [0.21, 0.35, 0.68] }, pane), casement(9.65, 11.83, 7.5, 9.6, { split: [0.64] }, pane)];
-  gabledBlock(m, F, { u0: a, u1: b, ridge: RIDGE, front: { o: 0, eave: EAVE }, back: { o: -7.2, eave: REAR }, over: [0.06, 0], foot: FOOT, cover: of('slate', 0x56514c), lay: patched([[-1, 8.36, BROWNED], [8.36, 12.95, NEWER], [12.95, 14, TILES]]), crest: of('concrete', 0x7d6844), fascia: TRIM, spout: TRIM, seed: 3, walls: { front: { look: WHITE, holes: doors }, back: { look: WHITE, holes: [casement(1.2, 2.4, 8.5, 9.5, { split: [0.5] }, pane), casement(11.9, 12.9, 8.5, 9.5, { split: [0.5] }, pane)] }, left: { look: WHITE, holes: [] } } });
-  const dormer = (u0, u1, o, y1, split, hole) => boxDormer(m, F, { u0, u1, o, foot: on(o), lid: y1, slope: SLOPE, holes: [casement(u0 + 0.1, u1 - 0.1, hole, y1 - 0.1, { split }, { ...pane, deep: 0.05 })], look: TRIM, cheeks: CHEEK, edge: of('concrete', 0x8c8c8a), cover: LID, thick: 0.1, over: 0.16 });
-  dormer(4.2, 8.33, -0.72, 12.25, [0.36, 0.66], 11.22); dormer(10.63, 12.94, -0.75, 12.2, [0.64], 11.24);
-  if (m.level > 0.5) for (const [p, q, o] of [[4.15, 8.38, -0.72], [10.58, 12.99, -0.75]]) { m.flat(F, [[p, o + 0.01, on(o) + 0.07], [q, o + 0.01, on(o) + 0.07], [q, o + 0.24, on(o + 0.24) + 0.06], [p, o + 0.24, on(o + 0.24) + 0.06]], [0, K, 1], LEAD); slopeRib(m, F, q, [0.2, EAVE[1] + 0.03], [o + 0.05, on(o + 0.05) + 0.03], { wide: 0.09, up: 0.05, look: of('render', 0xdfe1e0) }); }
-  vergeBed(m, F, a, [EAVE, RIDGE, REAR], { w: 0.12, side: -1 }); stack(m, 14.2);
-  if (m.level > 1) { wallDish(m, F, 12.15, 0, 9.0, TRIM, 0.4, 0.6, of('render', 0xc9cbca)); pipeRun(m, F, [[5.28, 0.27, 9.98], [5.28, 0.06, 9.75], [5.28, 0.06, 7.5]], TRIM); pipeRun(m, F, [[13.4, 0.06, 9.95], [13.4, 0.06, 7.1]], TRIM); }
-  flatRoom(m, F, 0.3, 10.7, 7.2, 9.5, FOOT, 10.0, WHITE, [casement(-9.4, -8.0, 8.5, 9.6, { split: [0.5] }, pane), casement(-5.0, -3.6, 8.5, 9.6, { split: [0.5] }, pane)]);
+  const a = -0.35, b = 12.7, back = -6.6, top = 13.45, eave = 11.55, mid = -2.9, hip = 2.2, fine = m.level > 1, clear = { ajar: false, deep: 0.06, frame: 0.05, paint: IRON, sill: false }, roof = { ...SLATEBLUE, wide: 0.3, gauge: 0.22, bed: of('slate', 0x2c3038) };
+  const D = [[1.75, 5.8, [0.31, 0.65]], [8.8, 11.75, [0.3, 0.6, 0.86]]], lid = 12.85, low = 10.6, W = F.across(a, 0, -1), E = F.across(b, 0, 1), B = F.back(0, 0);
+  hippedRoof(m, F, { u0: a, u1: b, o0: 0, o1: back, R: [[hip, mid], [b + 0.25, mid]], top, eave, over: 0.25, ...roof, sides: ['front', 'back', 'left'], fascia: TRIM, hips: (side, k) => (side === 'ridge' || side === 'left' || (side === 'front' ? k === 0 : k === 1) ? JOINT : null), notch: D.map(([p, q]) => [p - 0.1, q + 0.1]), seed: 5 });
+  if (m.level < 3) for (const [f, p] of [[F, [[a - 0.25, 0.25, eave - 0.16], [b + 0.25, 0.25, eave - 0.16], [b + 0.25, mid, top], [hip, mid, top]]], [B, [[-b - 0.25, 6.85, eave - 0.13], [0.6, 6.85, eave - 0.13], [-hip, 2.9, top], [-b - 0.25, 2.9, top]]], [W, [[-6.85, 0.25, eave - 0.18], [0.25, 0.25, eave - 0.18], [mid, -2.55, top]]]]) m.flat(f, p.map(([u, o, y]) => [u, o, y - 0.04]), [0, 0.6, 1], { ...AFAR, whole: true });
+  // its walls: pale split stone under the west dormer and on to the east one, a white band over a wide dark window there
+  const wall = (u0, u1, y1, look, holes = []) => m.wall(F, { u0, u1, y0: FOOT, top: [[u0, y1], [u1, y1]], look, holes }), SPLIT = of('coursed', 0xb2b6b8);
+  wall(a, D[0][0], eave, WHITE); wall(D[0][0], D[0][1], low, SPLIT); wall(D[0][1], D[1][0], eave, SPLIT, [casement(6.4, 7.2, 7.9, 9.4, { split: [0.5] }, clear)]); wall(D[1][0], D[1][1], low, WHITE, [casement(8.95, 11.5, 7.5, 9.8, { split: [1 / 3, 2 / 3] }, clear)]); wall(D[1][1], b, eave, WHITE);
+  for (const [p, q, split] of D) boxDormer(m, F, { u0: p, u1: q, o: 0.02, foot: low + 0.12, lid, slope: [[mid, top], [0, eave]], holes: [casement(p + (p < 4 ? 1.35 : 0.14), q - 0.14, 10.72, 12.68, { split }, clear)], look: TRIM, cheeks: WHITE, edge: TRIM, cover: of('concrete', 0x8b8d90), thick: 0.14, over: 0.16 });
+  m.box(F, 5.95, 7.45, 0, 0.75, 9.72, 9.84, TRIM, { under: true }); m.flat(F, [[5.95, 0, 10.15], [7.45, 0, 10.15], [7.45, 0.75, 9.85], [5.95, 0.75, 9.85]], [0, 0.4, 1], AFAR);
+  m.wall(B, { u0: -b, u1: -a, o: -back, y0: FOOT, top: [[-b, eave], [-a, eave]], look: WHITE, holes: [] }); m.wall(W, { u0: back, u1: 0, y0: FOOT, top: [[back, eave], [0, eave]], look: WHITE });
+  m.wall(E, { u0: 0, u1: -back, y0: FOOT, top: [[0, eave], [-mid, top - 0.08], [-back, eave]], look: WHITE }); vergeBed(m, F, b + 0.25, [[0.25, eave - 0.16], [mid, top], [back - 0.25, eave - 0.13]], { w: 0.1, look: JOINT, side: 1 });
+  const light = (f, u0, u1, mid, ridge, o, y, from, to) => { if (m.level > 0.5) m.skylight(f, { u0, u1, mid, ridge, o, y, from, to }); };
+  light(W, -3.35, -2.65, -2.55, top, 0, eave, 0.43, 0.68); light(F, 7.0, 7.9, mid, top, 0, eave, 0.38, 0.62);
+  // the wing to the lane, its west slope the longer one; the dark round-headed recess in its gable is P1403's
+  const G = F.across(7.5, 0, 1), end = 10.6, peak = 12.7; gabledBlock(m, G, { u0: 4.25, u1: end, ridge: [0, peak], front: { o: 3.9, eave: [4.1, 9.55] }, back: { o: -4.1, eave: [-4.3, 10.35] }, over: [0, 0.1], foot: FOOT, cover: AFAR, slates: { ...SLATEBLUE, wide: 0.3, gauge: 0.22 }, crest: JOINT, fascia: TRIM, spout: TRIM, barge: { look: TRIM, high: 0.16 }, seed: 9, walls: { front: { look: WHITE, holes: [] }, back: { look: WHITE, holes: [] }, right: { look: WHITE, holes: [] } } });
+  light(G, 7.0, 7.75, 0, peak, -4.3, 10.35, 0.27, 0.5);
+  { const arch = [[-0.75, FOOT + 1.4], [0.75, FOOT + 1.4], ...Array.from({ length: 9 }, (_, i) => [0.75 * Math.cos((i * Math.PI) / 8), 9.7 + 0.75 * Math.sin((i * Math.PI) / 8)])]; m.flat(G.across(end, 0, 1), arch.map(([u, y]) => [u, 0.02, y]), [0, 1, 0], IRON); }
+  flatRoom(m, F, a, 3.4, 6.6, 9.5, FOOT, 10.3, WHITE);
+  // the last of the old roof, brown tiles, runs on from the bungalow next door
+  gabledBlock(m, F, { u0: b, u1: 13.45, ridge: RIDGE, front: { o: 0, eave: EAVE }, back: { o: -7.2, eave: REAR }, foot: FOOT, cover: of('slate', 0x6d6254), slates: { ...TILES, wide: 0.27, gauge: 0.24 }, crest: of('concrete', 0x7d6844), fascia: TRIM, spout: TRIM, seed: 3, walls: { front: { look: WHITE, holes: [] }, back: { look: WHITE, holes: [] }, left: { look: WHITE, holes: [] } } });
+  stack(m, 14.2); if (fine) { wallDish(m, F, 12.15, 0, 9.0, TRIM, 0.4, 0.6, of('render', 0xc9cbca)); pipeRun(m, F, [[8.66, 0.27, 11.4], [8.66, 0.06, 11.2], [8.66, 0.06, 7.5]], IRON); pipeRun(m, F, [[13.4, 0.06, 9.95], [13.4, 0.06, 7.1]], TRIM); }
   whiteBungalowGarden(m);
 }
 

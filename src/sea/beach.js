@@ -82,8 +82,8 @@ export class Beach {
       for (let j = now[1]; j < now[1] + N; j++) for (let i = now[0], row = was && j >= was[1] && j < was[1] + N; i < now[0] + N; i++) { if (row && i >= was[0] && i < was[0] + N) { i = was[0] + N - 1; continue; } this.look(i, j); }
       this.base = now; u.uSandAt.value.set((now[0] + N / 2) * CELL, (now[1] + N / 2) * CELL, 1 / (N * CELL), 1);
     }
-    // Finer maps of the ground arrive as the game runs: go over it all again, a few rows a frame.
-    for (let k = 0; k < 3; k++, this.row = (this.row + 1) % N) for (let i = 0; i < N; i++) this.look(now[0] + i, now[1] + this.row);
-    if (this.new) { this.map.needsUpdate = true; this.new = false; }
+    // Finer maps of the ground arrive as the game runs: go over it all again, a few rows a frame, or at once for a still (`afresh`). Until then a sheet of foam lies over flat sand that the rough map had lower.
+    for (let k = this.afresh ? N : 3; k > 0; k--, this.row = (this.row + 1) % N) for (let i = 0; i < N; i++) this.look(now[0] + i, now[1] + this.row);
+    this.afresh = false; if (this.new) { this.map.needsUpdate = true; this.new = false; }
   }
 }

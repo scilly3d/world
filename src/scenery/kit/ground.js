@@ -149,6 +149,14 @@ export function herringbone(m, f, u0, u1, o0, o1, y, { unit = 0.11, tones = [0x8
   for (let i = -1; i < n; i++) for (let j = -1; j < k; j++) { const s = (((i - j) % 4) + 4) % 4; if (s !== 0 && s !== 3) continue; const a = Math.max(u0, u0 + i * unit) + g, b = Math.min(u1, u0 + (i + (s ? 1 : 2)) * unit) - g, p = Math.max(o0, o0 + j * unit) + g, q = Math.min(o1, o0 + (j + (s ? 2 : 1)) * unit) - g; if (b - a < 0.02 || q - p < 0.02 || bare((a + b) / 2, (p + q) / 2)) continue; const c = chance(i * 3.3 + j * 7.7), e = 0.006 + 0.003 * chance(i * 5.1 + j), l = K[Math.floor(c * K.length)], t = 0.9 + 0.2 * chance(i + j * 2.3); m.flat(f, [[a, p, Y(a, p) + e], [b, p, Y(b, p) + e], [b, q, Y(b, q) + e], [a, q, Y(a, q) + e]], [0, 0, 1], { ...l, color: l.color.map((v) => v * t) }); }
 }
 
+const CASTPATH = of('concrete', 0xb9b3a6), CASTPATH_RIM = of('concrete', 0xa7a093);
+// A path cast in smooth concrete over ground that falls and bends (Olivia's Kitchen, P1662): left, right: its two edges as [u, o, y] places, as many in each, from one end to the other; rim: how wide the line worked along each edge is; proud: how far it stands out of the ground.
+export function castPath(m, f, left, right, { look = CASTPATH, edge = CASTPATH_RIM, rim = 0.09, proud = 0.05 } = {}) {
+  if (m.level < 1) return; const P = (i, t) => left[i].map((v, k) => v + (right[i][k] - v) * t + (k === 2 ? proud : 0)), w = (i) => Math.min(0.3, rim / Math.hypot(left[i][0] - right[i][0], left[i][1] - right[i][1])), put = (q, l) => { const [A, B, C, D] = q; m.flat(f, [A, B, C], [0, 0, 1], l); m.flat(f, [A, C, D], [0, 0, 1], l); };
+  for (let i = 1; i < left.length; i++) { const a = m.level > 2 ? w(i - 1) : 0, b = m.level > 2 ? w(i) : 0; put([P(i - 1, a), P(i - 1, 1 - a), P(i, 1 - b), P(i, b)], look); if (a) { put([P(i - 1, 0), P(i - 1, a), P(i, b), P(i, 0)], edge); put([P(i - 1, 1 - a), P(i - 1, 1), P(i, 1), P(i, 1 - b)], edge); }
+    for (const t of [0, 1]) { const p = P(i - 1, t), q = P(i, t), c = P(i, 0.5), n = [-(q[1] - p[1]), q[0] - p[0], 0], s = n[0] * (c[0] - q[0]) + n[1] * (c[1] - q[1]) > 0 ? -1 : 1; m.flat(f, [p, q, [q[0], q[1], q[2] - 0.35], [p[0], p[1], p[2] - 0.35]], n.map((v) => v * s), edge); } }
+}
+
 const DARKBRICK = [0x655850, 0x6f5e55, 0x5b4f49, 0x776960, 0x6a6058].map((h) => of('concrete', h));
 // A path of brick paving along places [u, o, y], `wide` across: each brick to itself close to, one ribbon from further off.
 export function brickWalk(m, f, line, wide, tones = DARKBRICK) {

@@ -139,18 +139,10 @@ SIGNS = {
     "blues": ("Blues", "gochi-hand", 400, 1.1, 0.02, 0, 0.004),  # brushed in white on the restaurant's board next door (P308)
     "boat tickets boat": ("BOAT", "open-sans", 700, 0.85, 0.04, 0, 0),  # the boards of the boatmen by Tideline's door (P398)
     "boat tickets tickets": ("TICKETS", "open-sans", 700, 0.85, 0.04, 0, 0),
-    "calico": ("calico", "uncial-antiqua", 400, 0.95, 0.06, 0, 0),  # the shop at Quay House, thin uncial letters (P1691)
-    "jack": ("jack", "uncial-antiqua", 400, 0.95, 0.06, 0, 0),
-    "beware": ("BEWARE", "tinos", 700, 0.85, 0.04, 0, 0),
-    "pirates": ("PIRATES", "tinos", 700, 0.85, 0.04, 0, 0),
     "quay": ("QUAY", "tinos", 400, 1.0, 0.06, 0, 0.01),  # over its blue door
     "quayhouse house": ("HOUSE", "tinos", 400, 1.0, 0.06, 0, 0.01),
-    "r douglas": ("R. DOUGLAS", "rokkitt", 700, 1.15, 0.06, 0.1, 0.01),  # a broad slab serif (P119)
+    "apothecary": ("APOTHECARY", "tinos", 400, 0.82, 0.03, 0, 0.018),  # pale raised capitals over the same shop since it changed hands (P227)
     "buckingham": ("BUCKINGHAM", "tinos", 700, 0.9, 0.05, 0, 0),
-    "binoculars": ("Binoculars", "gelasio", 400, 1.0, 0.03, 0, 0),  # on the blinds
-    "cameras": ("Cameras", "gelasio", 400, 1.0, 0.03, 0, 0),
-    "toiletries": ("Toiletries", "gelasio", 400, 1.0, 0.03, 0, 0),
-    "suncare": ("Suncare", "gelasio", 400, 1.0, 0.03, 0, 0),
     "inn the": ("The", "im-fell-english", 400, 1.0, 0.04, 0, 0.01),  # the Old Town Inn's green sign, big and small capitals (P1545)
     "inn ld": ("LD", "im-fell-english", 400, 1.0, 0.04, 0, 0.01),
     "inn t": ("T", "im-fell-english", 400, 1.0, 0.04, 0, 0.01),
@@ -196,9 +188,14 @@ SIGNS = {
     "sorry": ("Sorry", "architects-daughter", 400, 1.0, 0.0, 0, 0.05),
     "closed": ("CLOSED", "cabin", 700, 1.0, 0.02, 0, 0.03),
     "chalk gallery": ("Gallery", "architects-daughter", 400, 1.05, 0.02, 0.1, 0),
-    "chalk vine": ("Vine", "architects-daughter", 400, 0.8, 0.02, 0.1, 0),  # the Vine Café's board by the lane (P354)
-    "chalk cafe": ("Café", "architects-daughter", 400, 0.8, 0.02, 0.1, 0),
     "chalk open": ("OPEN", "architects-daughter", 400, 1.05, 0.08, 0.1, 0),
+    "olivias kitchen": ("Olivia's Kitchen", "architects-daughter", 400, 1.05, 0.04, 0.1, 0.02),  # chalked on the black board before the cafe on Bryher (P1662), as are the next five; the last three lines under them can't be read for certain
+    "olivias times": ("Opening times 10.00-4.30", "architects-daughter", 400, 1.05, 0.04, 0.1, 0.02),
+    "olivias days": ("Seven days a week", "architects-daughter", 400, 1.05, 0.04, 0.1, 0.02),
+    "olivias drinks": ("Hot and Cold drinks", "architects-daughter", 400, 1.05, 0.04, 0.1, 0.02),
+    "olivias lunches": ("Light lunches", "architects-daughter", 400, 1.05, 0.04, 0.1, 0.02),
+    "olivias cake": ("Selection of Cake", "architects-daughter", 400, 1.05, 0.04, 0.1, 0.02),
+    "olivias open": ("OPEN", "architects-daughter", 400, 1.1, 0.1, 0, 0.05),  # black on the white board roped between its posts
     "school house": ("SCHOOL HOUSE", "tinos", 700, 0.95, 0.06, 0.05, 0),  # white on a slate over the gate (P1296)
     "greenside": ("GREENSIDE", "tinos", 700, 0.95, 0.06, 0, 0),  # by the door (P1294)
     "seaspray tresco": ("SEASPRAY", "tinos", 700, 0.95, 0.06, 0, 0),  # the same, on the porch next door (P1354)
@@ -367,6 +364,7 @@ SIGNS = {
     "seagrass": ("SEAGRASS", "tinos", 400, 1.0, 0.05, 0, 0.004),
     "driftwood": ("DRIFTWOOD", "tinos", 400, 1.0, 0.05, 0, 0.004),
     "sandpiper": ("SANDPIPER", "cinzel", 700, 0.86, 0.0, 0, 0),  # in the shop window, a flared roman (P1123)
+    "sandpiper the": ("The", "architects-daughter", 400, 1.0, 0.02, 0, 0.0),  # written over the name on the blinds of Chirgwin's shop, its sister (P1123)
     "sandpiper wall": ("sandpiper", "uncial-antiqua", 400, 1.0, 0.06, 0, 0),  # pale blue round letters painted under it (P1123)
     "crows": ("CROWS", "tinos", 700, 1.0, 0.08, 0, 0),  # white, on an oval slate by the door (P1130), as is the next
     "nest": ("NEST", "tinos", 700, 1.0, 0.08, 0, 0),

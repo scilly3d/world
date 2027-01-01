@@ -65,7 +65,7 @@ size against the screen, which is at most 3840 wide.
   real lights for the tracer (`lampsNear`), as strong as the game has them but stopped by walls, which the game's are not: so a lane behind a house is darker than in the game. Lighthouses and buoys
   that flash are shown lit, as in a photograph held open for a while, and have no sweeping beam. The stars and planets are seen but give no light. Colours are kept in the dark, as a camera keeps them; the game greys them, as an eye does.
 - The sea reads its depth and its foam off a picture of what stands beneath it, which `capture.js` draws afresh: where edges are smoothed (all but phones) the game's own has the water in it by then, and the sea came out a hand deep and white.
-- Not exact: what the eye cannot see is coloured by its corners; leaves and grass let no light through, so their colour is raised by 1.6;
+- Not exact: what the eye cannot see is coloured by its corners; leaves and grass let no light through, so their colour is raised by 1.6, and a leaf's by 2.5 more, for the game's has the shade inside a bush in it and the tracer makes its own;
   spray and smoke are left out; the sea's own colour is the game's, and only its mirror is traced.
 - Every push to main takes the last build's files off the site, so a page left open can no longer fetch this. It then asks the site whether there is a newer build
   (`src/app/newer.js`) and offers to load it, back at the same place when flying around.

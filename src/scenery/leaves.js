@@ -1,4 +1,4 @@
-// Trees, bushes and hedges within a stone's throw: cards of leaves hung on lobes round a dark middle, with a trunk and limbs, in place of the
+// Trees, bushes and hedges within a stone's throw: cards of leaves hung on lobes and, larger and in shade, all through them, on a trunk and limbs or a bush's own stems, in place of the
 // lumps that plants.js draws farther off. The few hundred nearest are found again as the camera moves; the lumps still cast their shadows.
 import * as THREE from 'three';
 import { greenery, LEAFY } from '../app/air.js';
@@ -52,11 +52,20 @@ export function sprays(size = 256, bloom = false) {
   return Object.assign(new THREE.DataTexture(d, W, W), { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true });
 }
 
-// A crown of 1 m radius, 1 m tall, as in plants.js. leaf: 1 on the cards of leaves, 0 on wood and the dark middle.
+function limb(put, a, b, r0, r1, sides = 5) { // wood
+  const g = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), s = unit(cross(g, [0.3, 0.1, 1])), t = cross(g, s), R = (q, r, i) => { const w = (i / sides) * 6.2832, m = [0, 1, 2].map((k) => s[k] * Math.cos(w) + t[k] * Math.sin(w)); return [m.map((v, k) => q[k] + v * r), m]; };
+  for (let i = 0; i < sides; i++) for (const [q, r, k] of [[a, r0, i], [b, r1, i + 1], [a, r0, i + 1], [a, r0, i], [b, r1, i], [b, r1, i + 1]]) { const [at, m] = R(q, r, k); put(at, m, 1, [0, 0], 2); }
+}
+
+// A crown of 1 m radius, 1 m tall, as in plants.js. leaf: 1 on the cards of leaves, 2 on wood.
 // plain: fewer and bigger cards, for the farther of them.
 function crown(kind, seed, plain, bloom = false) {
   const p = [], n = [], c = [], uv = [], leaf = [], hang = [], put = (q, m, shade, t, card, off = [0, 0, 0]) => { p.push(...q); hang.push(...off); n.push(...m); c.push(shade, shade, shade); uv.push(...t); leaf.push(card); };
   const flat = kind === 1, tile = [(kind % 2) * 0.5, (kind >> 1) * 0.5], lobes = [];
+  const card = (at, m, size, grow, turn, shade, tile) => { // a spray of leaves from `at`, growing along `grow`
+    const side = unit(cross(grow, [Math.cos(turn), 0.4 * Math.sin(turn * 2), Math.sin(turn)])).map((q) => q * size * 0.62);
+    for (const [u, w] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) put(at, m, shade * (0.72 + 0.28 * w), [tile[0] + 0.01 + 0.24 * (u + 1), tile[1] + 0.01 + 0.48 * w], 1, [0, 1, 2].map((q) => side[q] * u + grow[q] * size * 1.25 * w));
+  };
   if (flat) for (let i = 0; i < 9; i++) { const a = i * 2.4 + seed, r = i ? 0.35 + 0.35 * rand(i * 3 + seed) : 0; lobes.push([Math.cos(a) * r, 0.74 + 0.16 * rand(i + seed) - r * 0.08, Math.sin(a) * r, 0.36 + 0.1 * rand(i + 7), 0.13]); }
   else {
   for (let i = 0; i < 15; i++) {
@@ -65,26 +74,23 @@ function crown(kind, seed, plain, bloom = false) {
   }
   if (kind === 2) for (let i = 0; i < 7; i++) lobes.push([Math.cos(i * 0.9 + seed) * 0.62, 0.12, Math.sin(i * 0.9 + seed) * 0.62, 0.32, 0.2]); // a bush reaches the ground
   }
-  const ball = (plain ? new THREE.OctahedronGeometry(1) : new THREE.IcosahedronGeometry(1)).attributes.position;
-  lobes.forEach(([x, y, z, r, ry], i) => { // the dark inside each lobe, which stops one seeing through
-    for (let j = 0; j < ball.count; j++) { const q = [ball.getX(j), ball.getY(j), ball.getZ(j)], l = Math.hypot(x + q[0] * r, q[1] + 0.3, z + q[2] * r) || 1; put([x + q[0] * r * 0.36, Math.max(0.01, y + q[1] * ry * 0.36), z + q[2] * r * 0.36], [(x + q[0] * r) / l, (q[1] + 0.3) / l, (z + q[2] * r) / l], 0.42 + 0.2 * y, [0, 0], 0); }
+  lobes.forEach(([x, y, z, r, ry], i) => {
+    for (let j = 0, inner = plain ? 5 : 12; j < inner; j++) { // leaves within each lobe, in the shade of those outside them: what one sees between those, and past them the stems and the far side (Andy, 2027-01-01: no dark filling)
+      const q = (o) => rand(seed * 700 + i * 41 + j * 7.3 + o), v = 1 - (2 * (j + 0.5)) / inner, a = j * 2.39996 + i * 1.3, e = Math.sqrt(1 - v * v), k = 0.15 + 0.4 * q(1), at = [x * 0.93 + Math.cos(a) * e * r * k, Math.max(0.03, y + v * ry * k - 0.03), z * 0.93 + Math.sin(a) * e * r * k];
+      card(at, unit([at[0] * 0.8, 0.5, at[2] * 0.8]), (plain ? 0.36 : 0.25) * (0.8 + 0.5 * q(2)), unit([Math.cos(a) * 0.6 + q(3) - 0.5, 0.5 + 0.6 * q(4), Math.sin(a) * 0.6 + q(5) - 0.5]), q(6) * 6.28, 0.2 + 0.28 * y, tile);
+    }
     const many = (flat ? 60 : 52) * (plain ? 0.34 : 1);
     for (let j = 0; j < many; j++) {
       const k = i * 50 + j + seed * 1000, v = 1 - ((j + 0.5) / many) * (flat ? 1.3 : 1.55), a = j * 2.39996 + i, e = Math.sqrt(Math.max(0, 1 - v * v)), o = [Math.cos(a) * e, v, Math.sin(a) * e], out = 0.5 + 0.4 * rand(k);
       const at = [x + o[0] * r * out, y + o[1] * ry * out, z + o[2] * r * out]; if (at[1] < 0.03) continue;
       const size = (plain ? 0.28 : 0.17) * (0.75 + 0.6 * rand(k + 2)), t = rand(k + 4) * 6.28, grow = unit([o[0] * (flat ? 1 : 0.7) + 0.7 * (rand(k + 5) - 0.5), o[1] * 0.8 + (flat ? 0.25 : 0.62) + 0.6 * (rand(k + 6) - 0.5), o[2] * (flat ? 1 : 0.7) + 0.7 * (rand(k + 7) - 0.5)]);
-      let side = unit(cross(grow, [Math.cos(t), 0.4 * Math.sin(t * 2), Math.sin(t)])); side = side.map((q) => q * size * 0.62);
       const whole = [at[0], at[1] - (flat ? 0.7 : 0.25), at[2]], m = unit([whole[0] * 0.8 + o[0] * 0.5, Math.max(0.05, whole[1]) + o[1] * 0.55 + 0.15, whole[2] * 0.8 + o[2] * 0.5]), deep = Math.min(1, Math.hypot(at[0], (at[1] - 0.2) * 1.1, at[2]) / 0.95), shade = flat ? 0.75 + 0.75 * deep * deep * (0.45 + 0.55 * Math.min(1, at[1] * 1.2)) : 0.2 + 1.05 * deep * deep * (0.22 + 0.78 * Math.min(1, at[1] * 1.15)); // dark within and low down, as a clipped or wind-cut shrub is
-      const P = (u, w) => [0, 1, 2].map((q) => side[q] * u + grow[q] * size * 1.25 * w), out3 = bloom && rand(k + 9) < 0.17 ? 0.5 : 0, T = (u, w) => [tile[0] + out3 + 0.01 + 0.48 * u, tile[1] + 0.01 + 0.48 * w];
-      for (const [u, w] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) put(at, m, shade * (0.72 + 0.28 * w), T((u + 1) / 2, w), 1, P(u, w));
+      card(at, m, size, grow, t, shade, bloom && rand(k + 9) < 0.17 ? [tile[0] + 0.5, tile[1]] : tile);
     }
   });
-  const limb = (a, b, r0, r1) => { // wood
-    const g = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), s = unit(cross(g, [0.3, 0.1, 1])), t = cross(g, s), R = (q, r, i) => { const w = (i / 5) * 6.2832, m = [0, 1, 2].map((k) => s[k] * Math.cos(w) + t[k] * Math.sin(w)); return [m.map((v, k) => q[k] + v * r), m]; };
-    for (let i = 0; i < 5; i++) for (const [q, r, k] of [[a, r0, i], [b, r1, i + 1], [a, r0, i + 1], [a, r0, i], [b, r1, i], [b, r1, i + 1]]) { const [at, m] = R(q, r, k); put(at, m, 1, [0, 0], 2); }
-  };
   const fork = flat ? 0.6 : 0.24;
-  if (kind !== 2) { limb([0, -0.05, 0], [0.03, fork, 0.02], flat ? 0.05 : 0.055, 0.036); for (const [x, y, z] of lobes.slice(0, flat ? 6 : 8)) limb([0.03, fork, 0.02], [x * 0.85, y, z * 0.85], 0.03, 0.01); }
+  if (kind !== 2) { limb(put, [0, -0.05, 0], [0.03, fork, 0.02], flat ? 0.05 : 0.055, 0.036); for (const [x, y, z] of lobes.slice(0, flat ? 6 : 8)) limb(put, [0.03, fork, 0.02], [x * 0.85, y, z * 0.85], 0.03, 0.01); }
+  else lobes.slice(0, plain ? 6 : 14).forEach(([x, y, z], i) => { const a = i * 2.4, b = [x * 0.35 + 0.05 * Math.cos(a), y * 0.5, z * 0.35 + 0.05 * Math.sin(a)]; limb(put, [0.07 * Math.cos(a), -0.05, 0.07 * Math.sin(a)], b, 0.016, 0.011, 3); limb(put, b, [x * 0.9, y, z * 0.9], 0.011, 0.004, 3); }); // a bush's stems, each from the ground
   const g = new THREE.BufferGeometry(), snug = SNUG[plain ? 1 : 0][kind]; for (let i = 0; i < p.length; i++) p[i] *= snug;
   for (const [k, a, w] of [['position', p, 3], ['normal', n, 3], ['color', c, 3], ['uv', uv, 2], ['leaf', leaf, 1], ['hang', hang, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, w));
   return g;
@@ -93,16 +99,19 @@ function crown(kind, seed, plain, bloom = false) {
 // A length of clipped hedge: 1 m along x, 1 m tall, 1 m out to each side in z. Leaves lie close on flat sides, dark low down, and shoot up along a lit top.
 function wall(plain) {
   const p = [], n = [], c = [], uv = [], leaf = [], hang = [], put = (q, m, shade, t, card, off = [0, 0, 0]) => { p.push(...q); hang.push(...off); n.push(...m); c.push(shade, shade, shade); uv.push(...t); leaf.push(card); };
-  const quad = (a, b, d, e, m, s) => { for (const q of [a, b, d, a, d, e]) put(q, m, s * (0.3 + 0.7 * q[1]), [0, 0], 0); };
-  for (const s of [-1, 1]) quad([-0.5, 0, s * 0.76], [0.5, 0, s * 0.76], [0.5, 0.84, s * 0.68], [-0.5, 0.84, s * 0.68], [0, 0.2, s], 0.95); // the inside: other leaves behind, in shade
-  quad([-0.5, 0.84, -0.68], [0.5, 0.84, -0.68], [0.5, 0.84, 0.68], [-0.5, 0.84, 0.68], [0, 1, 0], 0.95);
+  for (let i = 0; i < (plain ? 1 : 3); i++) { const z = (rand(i + 31) - 0.5) * 0.5, x = (i + 0.5) / 3 - 0.5; limb(put, [x, -0.03, z], [x + 0.06, 0.45, z * 1.3], 0.022, 0.016, 3); for (const s of [-1, 1]) limb(put, [x + 0.06, 0.45, z * 1.3], [x + 0.2 * (rand(i + 41) - 0.5), 0.85, s * 0.6], 0.014, 0.006, 3); } // its stems
+  const spray = (at, m, size, grow, wide, shade) => { for (const [a, w] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) put(at, m, shade * (0.72 + 0.28 * w), [0.01 + 0.24 * (a + 1), 0.51 + 0.48 * w], 1, [0, 1, 2].map((q) => wide[q] * a + grow[q] * size * 1.25 * w)); };
+  for (let i = 0, inner = plain ? 60 : 130; i < inner; i++) { // leaves behind those outside, darker the deeper and the lower
+    const q = (o) => rand(i * 9 + 9000 + o), s = i % 2 ? 1 : -1, d = q(1) ** 1.5, at = [((i * 0.618034) % 1) - 0.5, 0.8 * q(2), s * (0.72 - 0.5 * d)], grow = unit([1.4 * (q(3) - 0.5), 0.7, s * 0.4 + 0.8 * (q(4) - 0.5)]), t = q(5) * 6.28, size = (plain ? 0.34 : 0.24) * (0.8 + 0.5 * q(6));
+    spray(at, unit([0, 0.4, s]), size, grow, unit(cross(grow, [0.6 * Math.cos(t), 0.6 * Math.sin(t), s])).map((v) => v * size * 0.62), (0.42 + 0.25 * at[1]) * (1 - 0.55 * d));
+  }
   const side = plain ? 110 : 330, top = plain ? 46 : 190;
   for (let i = 0; i < side * 2 + top; i++) {
-    const k = i * 9 + 5000, up = i >= side * 2, s = i % 2 ? 1 : -1, j = up ? i - side * 2 : i >> 1, all = up ? top : side, x = ((j * 0.618034 + 0.3 * rand(k)) % 1) - 0.5, v = up ? (j + rand(k + 1)) / all : ((j + rand(k + 1)) / all) ** 1.25, tile = [0, 0.5];
+    const k = i * 9 + 5000, up = i >= side * 2, s = i % 2 ? 1 : -1, j = up ? i - side * 2 : i >> 1, all = up ? top : side, x = ((j * 0.618034 + 0.3 * rand(k)) % 1) - 0.5, v = up ? (j + rand(k + 1)) / all : ((j + rand(k + 1)) / all) ** 1.25;
     const at = up ? [x, 0.84 + 0.12 * rand(k + 2), (v * 2 - 1) * 0.86] : [x, v * 0.95, s * (0.8 + 0.08 * rand(k + 2) - 0.06 * v ** 6)], o = up ? [0, 1, at[2] * 0.4] : [0, 0.2 + 0.5 * v ** 5, s];
     const grow = unit(up ? [0.9 * (rand(k + 3) - 0.5), 1, 0.9 * (rand(k + 4) - 0.5) + at[2] * 0.4] : [1.1 * (rand(k + 3) - 0.5), 0.75, s * (0.12 + 0.3 * rand(k + 4))]), t = rand(k + 5) * 6.28, size = (plain ? 0.27 : 0.16) * (0.75 + 0.6 * rand(k + 6)) * (up ? 1.12 : 1);
     const wide = unit(up ? cross(grow, [Math.cos(t), 0, Math.sin(t)]) : cross(grow, [0.5 * Math.cos(t), 0.5 * Math.sin(t), s])).map((q) => q * size * 0.62), shade = up ? 0.95 + 0.3 * rand(k + 7) : (0.5 + 0.32 * v) * (0.75 + 0.5 * rand(k + 7)), m = unit(o);
-    for (const [a, w] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) put(at, m, shade * (0.72 + 0.28 * w), [tile[0] + 0.01 + 0.24 * (a + 1), tile[1] + 0.01 + 0.48 * w], 1, [0, 1, 2].map((q) => wide[q] * a + grow[q] * size * 1.25 * w));
+    spray(at, m, size, grow, wide, shade);
   }
   const g = new THREE.BufferGeometry();
   for (const [k, a, w] of [['position', p, 3], ['normal', n, 3], ['color', c, 3], ['uv', uv, 2], ['leaf', leaf, 1], ['hang', hang, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, w));
@@ -129,8 +138,7 @@ function material(env, bloom = false) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         float furzy = diffuseColor.b < 0.0 ? 1.0 : 0.0; diffuseColor.b = abs(diffuseColor.b); // gorse: plants.js
         vec4 spray = vec4(0.6, 0.5, 0.5, 1.0); vec2 across = vSpray * 512.0; float level = 0.5 * log2(max(dot(dFdx(across), dFdx(across)), dot(dFdy(across), dFdy(across))) + 1e-6);
-        if (vLeaf < 0.5) { vec3 at = vHere * 0.9; vec4 s0 = texture2D(uLeaves, fract(at.xy + at.zz * 0.37) * 0.46 + vec2(0.01, 0.51)); if (s0.a < 0.35 && abs(dot(normalize(vNormal), normalize(vViewPosition))) < 0.55) discard; diffuseColor.rgb *= (0.35 + 1.5 * s0.r * s0.a) * ${LEAFY}; } // the dark middle: leaves too, and no clean edge to it
-        else if (vLeaf > 1.5) diffuseColor.rgb = vec3(0.085, 0.07, 0.052);
+        if (vLeaf > 1.5) diffuseColor.rgb = vec3(0.085, 0.07, 0.052);
         else if (vLeaf > 0.5) {
           spray = texture2D(uLeaves, vSpray); if (spray.a * (1.0 + max(0.0, level) * 0.3) < 0.45) discard; // leaves shrink away in the small pictures unless let count for more
           diffuseColor.rgb *= (0.35 + 2.4 * spray.r * spray.r) * vec3(1.22, 1.1, 0.72); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.12, 0.62), spray.g * spray.g * 0.7); diffuseColor.rgb *= ${LEAFY}; if (furzy * uSeason2.w > 0.0) { float drift = 0.5 + 0.25 * sin(vHere.x * 0.7 + sin(vHere.z * 0.9)) + 0.25 * sin(vHere.z * 0.8 + sin(vHere.x * 0.5) * 2.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.135, 0.006) * (0.5 + 0.8 * spray.r), step(spray.g, uSeason2.w * (0.92 - 0.75 * drift)) * smoothstep(0.45, 0.85, spray.r * 1.3)); }${bloom ? '\n          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.035, 0.10) * (0.35 + 0.9 * spray.r) * (0.4 + 0.6 * vColor.g / max(vColor.g, 0.03)), smoothstep(0.7, 0.9, spray.b));' : ''}

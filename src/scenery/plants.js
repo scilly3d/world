@@ -15,7 +15,7 @@ const rand = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 export const seedAt = (x, z) => Math.floor(rand(x * 2.37 + z * 11.93) * 1e6);
 
 // Leaves for every plant: dark in the hollows, lit at the tips, with a ragged edge where the surface turns away.
-// reach: within it leaves.js draws the plant and the lump here folds away, or for a hedge draws in behind the leaves.
+// reach: within it leaves.js draws the plant and the lump here folds away; a hedge's, which is one long mesh, is left out up to there. Both still cast their shadows.
 function leafMaterial(env, noise, instanced, reach) {
   const m = greenery(new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.onBeforeCompile = (s) => {
@@ -23,13 +23,13 @@ function leafMaterial(env, noise, instanced, reach) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWorld; varying vec3 vOut; varying float vCard; attribute float card; uniform vec4 uReach; ${WIND}\n${PLANT}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${instanced ? 'vec4 w0 = modelMatrix * instanceMatrix * vec4(position, 1.0); vOut = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);' : 'vec4 w0 = modelMatrix * vec4(position, 1.0); vOut = normal;'}
-        vWorld = w0.xyz; vCard = card;${instanced ? reach ? ' if (distance(instanceMatrix[3].xyz, uReach.xyz) < uReach.w) transformed = vec3(0.0);' : '' : ' if (distance(position, uReach.xyz) < uReach.w) transformed -= normal * 0.5;'}${instanced ? `
+        vWorld = w0.xyz; vCard = card;${instanced ? reach ? ' if (distance(instanceMatrix[3].xyz, uReach.xyz) < uReach.w) transformed = vec3(0.0);' : '' : ''}${instanced ? `
         float away = distance(instanceMatrix[3].xyz, cameraPosition); if (away < 400.0 && transformed != vec3(0.0)) { // the wind, as leaves.js has it nearer to; farther off it could not be seen
           vec3 big = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)), root = instanceMatrix[3].xyz, to;
           ${reach ? 'to = leant(root, big.y, clamp(position.y, 0.0, 1.2));' : 'vec3 off = mat3(instanceMatrix) * (position - vec3(0.0, 0.7, 0.0)); to = length(position.xz) > 0.1 ? bent(root + vec3(0.0, 0.7 * big.y, 0.0), off, 0.9 / big.x) : vec3(0.0);'} // a palm: its head of leaves, each from the top of the trunk
           transformed += (transpose(mat3(instanceMatrix)) * to) / (big * big) * (1.0 - smoothstep(250.0, 400.0, away)); }` : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying vec3 vOut; varying float vCard; uniform vec4 uSeason2; uniform sampler2D uNoise; uniform vec3 uSkyHorizon;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying vec3 vOut; varying float vCard; uniform vec4 uSeason2; uniform vec4 uReach; uniform sampler2D uNoise; uniform vec3 uSkyHorizon;')
+      .replace('#include <color_fragment>', `#include <color_fragment>${instanced ? '' : '\n        if (distance(vWorld, uReach.xyz) < uReach.w) discard;'}
         float furzy = diffuseColor.b < 0.0 ? 1.0 : 0.0; diffuseColor.b = abs(diffuseColor.b); // gorse is marked by a blue below nothing (furze)
         vec3 n0 = abs(vOut); vec2 q = n0.y > max(n0.x, n0.z) ? vWorld.xz : n0.x > n0.z ? vWorld.zy : vWorld.xy;
         vec4 a = texture2D(uNoise, q * 0.23), b = texture2D(uNoise, q * 0.71 + 0.3);
@@ -122,6 +122,10 @@ export function hedgeCells(data) {
       // what leaves.js hangs on it close to: lengths of clipped wall, one across each end of the run, or where it is let go a bush every so often
       const stand = (px, py, pz, ax, ay, az, H, half, v) => { const l = Math.hypot(ax, az), q = hue(px, pz, run); m.wall.push(ax, ay, az, 0, 0, H, 0, 0, (-az / l) * half, 0, (ax / l) * half, 0, px, py - 0.3, pz, 1); m.shade.push(q[0] * v, q[1] * v, q[2] * v); };
       if (!free && (i === 0 || i === n - 1)) stand(x + ((b[0] - a[0]) / L) * (i ? -0.3 : 0.3), y, z + ((b[1] - a[1]) / L) * (i ? -0.3 : 0.3), nx * w * 0.96, 0, nz * w * 0.96, h * 0.99 + 0.3, 0.38, 1);
+      if (!free && i && i < n - 1) { // the outside of a bend, which the lengths either side of it leave open
+        const [ux, uz, vx, vz] = [x - a[0], z - a[1], b[0] - x, b[1] - z], turn = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz)), open = Math.min(1.6, Math.tan(Math.min(turn, 1.5) / 2) * 1.12) * w;
+        if (open > 0.35) stand(x, y, z, ((b[0] - a[0]) / L) * (open + 0.3), 0, ((b[1] - a[1]) / L) * (open + 0.3), h * 0.99 + 0.3, w * 0.55, 0.95);
+      }
       if (i < n - 1 && !free) {
         const dx = b[0] - x, dz = b[1] - z, parts = Math.max(1, Math.round(Math.hypot(dx, dz) / 1.4));
         for (let j = 0; j < parts; j++) { const t = (j + 0.5) / parts, r = rand(run + i * 13 + j), way = rand(run + i * 3 + j * 5) < 0.5 ? 1.08 : -1.08; stand(x + dx * t, y + (b[4] - y) * t, z + dz * t, (dx / parts) * way, ((b[4] - y) / parts) * way, (dz / parts) * way, (h + (b[2] - h) * t) * (0.97 + 0.07 * r) + 0.3, (w + (b[3] - w) * t) * 0.56, 0.88 + 0.26 * rand(run + i * 7 + j)); }

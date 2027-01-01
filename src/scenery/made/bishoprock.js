@@ -85,5 +85,5 @@ const SURVEY = ['122222222232222222220000023577874434423333211011123334', '22221
 const land = (x, z) => { const u = Math.min(TALL[0].length - 1.01, Math.max(0, x - FROM[0] - 0.5)), v = Math.min(TALL.length - 1.01, Math.max(0, z - FROM[1] - 0.5)), i = Math.floor(v), j = Math.floor(u), a = u - j, b = v - i, t = TALL; return (t[i][j] * (1 - a) + t[i][j + 1] * a) * (1 - b) + (t[i + 1][j] * (1 - a) + t[i + 1][j + 1] * a) * b; };
 const ROCKS = [0x564936, 0x4a4233, 0x5e503b, 0x4d4038, 0x524d3a].map((c) => of('concrete', c).color);
 // What stands out of the sea, split upright into narrow blocks, brown with weed below and green-brown above (2733399, 5544012).
-function rock(m) { seaCrag(m, [-9315, 3546.6, -9262.6, 3569.4], (x, z) => land(x, z) + 0.3, { way: 1.3, buttress: [3.2, 1.5], rough: 0.95, cell: 0.28, tones: ROCKS, weed: { y: 1.0, color: of('concrete', 0x382c28).color }, foot: -1.2, seed: 6 }); }
+function rock(m) { seaCrag(m, [-9315, 3546.6, -9262.6, 3569.4], (x, z) => land(x, z) + 0.3, { way: 1.3, buttress: [3.2, 1.5], rough: 0.95, cell: 0.28, tones: ROCKS, weed: { y: 0.6, color: of('concrete', 0x352b21).color }, foot: -1.2, seed: 6 }); }
 export const bishopRock = built(rock, tower, lantern, frame);

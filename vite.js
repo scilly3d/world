@@ -12,6 +12,7 @@ import { cpSync, createReadStream, existsSync, readFileSync, statSync } from 'no
 import { basename, extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { keepBetweenVisits } from './src/store/build.js';
+import { WHITE, steady } from './steady.js';
 
 const WORLD = import.meta.dirname, BESIDE = resolve(WORLD, '..'), HERE = join(BESIDE, 'data/public'), PUBLISHED = 'https://scilly3d.github.io/data/';
 const TYPES = { '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.glb': 'model/gltf-binary' };
@@ -30,7 +31,8 @@ export function scilly({ data = '/data/', weighs = 0 } = {}) {
     res.setHeader('content-type', TYPES[extname(file)] ?? 'application/octet-stream'); res.setHeader('content-length', statSync(file).size);
     return createReadStream(file).pipe(res);
   }];
-  return {
+  const published = data === '/data/';
+  return [...(published ? [steady(WORLD)] : []), {
     name: 'scilly',
     config(user, { command, isPreview }) {
       const given = command === 'serve' && !isPreview ? (existsSync(HERE) ? '/data/' : PUBLISHED) : data, app = user.root ?? process.cwd();
@@ -39,6 +41,7 @@ export function scilly({ data = '/data/', weighs = 0 } = {}) {
         define: { __DATA__: JSON.stringify(given), __BUILD__: JSON.stringify(resolve(app) === WORLD ? commit(WORLD) : `${nameOf(app)} ${commit(app)}, world ${commit(WORLD)}`) }, // for the comments made in the page (docs/debug-tools.md)
         resolve: { dedupe: ['three'] }, // one three.js for the app and the world
         server: { fs: { allow: [BESIDE] } },
+        ...(published && { esbuild: WHITE, worker: { plugins: () => [steady(WORLD)] } }),
         build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
       };
     },
@@ -47,7 +50,7 @@ export function scilly({ data = '/data/', weighs = 0 } = {}) {
     configurePreviewServer(s) { s.middlewares.use(...serve('/data', HERE)); },
     writeBundle() {
       if (root !== WORLD) cpSync(join(WORLD, 'public/scenery'), join(out, 'scenery'), { recursive: true, filter: (f) => basename(f) !== 'scans' });
-      if (root !== WORLD && data === '/data/') keepBetweenVisits(out, { weighs });
+      if (root !== WORLD && published) keepBetweenVisits(out, { weighs });
     },
-  };
+  }];
 }

@@ -39,8 +39,10 @@ const KAYAKS = [ // colour, the middle of it, which way it points, and how steep
 const TENDERS = [[372.4, -583.9, -1.9], [369, -582.6, -1.2], [364.8, -581.9, -2], [362.4, -581, -1.3], [335.7, -579.4, -1.5], [330.8, -579.9, -0.6], [312.6, -583.2, -1.6], [297.8, -584.3, -1.5], [268.8, -592, -1.7]];
 const PUNTS = [[0xeeeeea, 370.7, -583.4, -2.6, 2.8], [0x3f8f92, 367.4, -582.4, -1.5, 2.6], [0x3f8f92, 351.5, -578.6, 0.3, 2.5], [0xe6dcc0, 341.8, -578.7, -1.7, 2.7], [0x3a6ea5, 323.9, -580.4, 0.1, 3], [0x2f6b4a, 317.2, -581, -1.2, 2.9], [0xa83228, 290, -586.2, 0.3, 2.6], [0xeeeeea, 283.8, -586.8, -1, 3], [0xeeeeea, 402.4, -592.1, -2.4, 3.1], [0xeeeeea, 378.1, -585.4, -2.5, 3.4], [0xeeeeea, 375.5, -595.8, -1.6, 3.2], [0xe6dcc0, 408.7, -597.2, -2.4, 2.9], [0xeeeeea, 424.1, -598.5, -2.6, 3.2], [0xeeeeea, 427.5, -600, -2.6, 3.2], [0xeeeeea, 3028.9, -5232.2, 1, 3.1], [0xeeeeea, 3029.8, -5234.4, 1.2, 2.9]];
 // Boats laid up beside the toilet block at St Martin's campsite, solved from one photograph of about 2010, those farthest back to a metre or two: name, x, z of the stern, which way it points, its length, its paint or its cover's.
-const LAID = [['cloaked', 1954.28, -6030.0, 1.44, 4.3, 0x24527f], ['cloaked', 1957.2, -6029.0, 1.55, 4.3, 0x26397c], ['cloaked', 1959.9, -6028.7, 1.39, 4.3, 0xd8d2bf], ['cloaked', 1962.99, -6026.9, 1.23, 4.3, 0x4a7fc0], ['cloaked', 1960.6, -6016.9, 3.1, 4.3, 0x4f8f78], ['rowdinghy', 1948.33, -6033.9, 2.61, 3.2],
-  ['upturned', 1964.5, -6019.6, 2.3, 3.9, 0xe8c81e], ['upturned', 1957.2, -6023.4, 1.85, 3.9, 0xe6e6e2], ['upturned', 1969.5, -6017.6, 0.1, 3.9, 0xb0484a], ['drawnpunt', 1953.2, -6030.9, -0.68, 3.4, 0x1f6fb2], ['covered', 1968.7, -6024.1, -0.42, 4.2], ['white', 1971.5, -6020.6, 0.15, 4.4], ['trailer', 1960.9, -6033.2, 2.8, 4.2]];
+const LAID = [['tarped', 1964.36, -6028.13, 0.02, 4.7, 0x2a62a8], ['cover1', 1961.14, -6028.45, 1.05, 4.3, 0x4673ac], ['cover2', 1959.59, -6029.05, 1.25, 4.3, 0xd8d2bf], ['cover3', 1957.91, -6029.34, 1.57, 4.3, 0x1e2f78], ['cover1', 1956.53, -6029.35, 1.41, 4.3, 0x17375c],
+  ['keelup', 1954.36, -6026.6, 2.5, 3.9, 0xe6e6e2], ['keelup', 1960.14, -6022.9, 2.5, 3.9, 0xe8c81e], ['cover3', 1966.65, -6018.8, 3.1, 4.3, 0x2f7a4e], ['cover2', 1962.24, -6023.75, 0.98, 4.3, 0x4f8f78], ['cover1', 1964.96, -6025.64, 0.9, 4.3, 0x2f6b4a],
+  ['keelup', 1969.09, -6019.5, 0.06, 3.9, 0xb0484a], ['openboat', 1976.42, -6017.2, 3.0, 4.3], ['drawnpunt', 1971.72, -6016.9, 3.06, 3.2, 0xe6e6e2], ['netted', 1968.22, -6016.8, 3.14, 5.6], ['bluedinghy', 1952.85, -6031.5, -0.32, 4, 0x2b6fb2],
+  ['rowdinghy', 1948.6, -6034.35, 2.9, 3.2], ['airboat', 1950.1, -6035.2, 2.36, 2.5], ['lasersail', 1973.0, -6025.4, 2.06, 4.23], ['trailer', 1960.1, -6032.85, 2.5, 4.2]];
 // Boats drawn up across the sand along the foot of the dune below the campsite, laid out as in one photograph looking along them, whose camera is judged from the boats' own lengths: name, the middle of each, which way it points, its length, its sail's colour.
 // The Laser with her sail up stands nearer the water, as in another. Kayaks between them: colour, middle, which way each points.
 const BEACHED = [
@@ -162,8 +164,8 @@ const STOOD = [
   CUSTOMS_KAYAK,
   ...[...FLYING_BOATS, ...SLIP_BANK].map(([name, x, z, turn, long, tint]) => ({ name, x, z, turn, long, ...(name === 'inflatable' ? { drab: tint ?? 0xc4c6c4 } : { tint, dye: tint, pale: 0.35 }) })),
   ...CLIFF, ...OLD_TOWN_QUAY,
-  { name: 'lumber', x: 1951.0, z: -6026.4, turn: 1.2 }, { name: 'groundsheet', x: 1954.6, z: -6034.1, turn: 0.5, size: 1.35 }, { name: 'kayak', tint: 0x4f8fd8, x: 1966.0, z: -6030.2, turn: 0.4, long: 3.4 },
-  { name: 'trough', x: 1947.4, z: -6035.3, turn: 1.9, size: 0.55, tint: 0x2f9a74, pale: 0.9 }, { name: 'buoy', x: 1946.7, z: -6037.1, turn: 0.4, size: 0.5, tint: 0xff5a1e, pale: 1 }, { name: 'can', x: 1945.5, z: -6036.2, turn: 0.9, size: 0.6, tint: 0xd8342a, pale: 0.9 }, { name: 'can', x: 1946.5, z: -6035.6, turn: 2.1, size: 0.6, tint: 0x2f9a4a, pale: 0.9 }, { name: 'coil', x: 1946.8, z: -6034.4, turn: 0.2, size: 1.1 },
+  { name: 'bigheap', x: 1951.8, z: -6028.6, turn: 2.6 }, { name: 'sailboards', x: 1961.5, z: -6029.1, turn: 2.5 }, { name: 'groundsheet', x: 1957.3, z: -6033.75, turn: 0.5, size: 1.35 }, { name: 'kayak', tint: 0x4f8fd8, x: 1967.8, z: -6029.9, turn: 0.4, long: 3.4 },
+  { name: 'trough', x: 1948.05, z: -6035.85, turn: 1.9, size: 0.55, tint: 0x2f9a74, pale: 0.9 }, { name: 'buoy', x: 1947.95, z: -6037.4, turn: 0.4, size: 0.5, tint: 0xff5a1e, pale: 1 }, { name: 'can', x: 1946.0, z: -6036.85, turn: 0.9, size: 0.6, tint: 0xd8342a, pale: 0.9 }, { name: 'can', x: 1946.8, z: -6036.25, turn: 2.1, size: 0.6, tint: 0x2f9a4a, pale: 0.9 }, { name: 'coil', x: 1946.3, z: -6036.1, turn: 0.2, size: 1.1 },
   { name: 'kayak', tint: 0x35b4e0, x: 1467.0, z: -6155.6, turn: 1.925, long: 3.4, over: 0.43, pale: 0.35 }, { name: 'kayak', tint: 0x1c5fc6, x: 1468.0, z: -6155.0, turn: 2.05, long: 3.4, over: 0.43, pale: 0.35 }, // laid upside down on the turf above Lower Town Quay (P297)
   { name: 'kayak', tint: 0xd8483a, x: 921.47, z: -1058.55, turn: -0.637, y: 9.1, long: 4.6, over: 0.43, pale: 0.3 }, // before the store on the lane behind Porthloo, St Mary's (P1657)
   { name: 'kayak', tint: 0xd98a90, x: -1591.40, z: 1533.35, turn: 3.1416, y: 7.27, long: 3.4, over: 0.43, pale: 0.35 },
@@ -227,7 +229,7 @@ const STOOD = [
 const MOVES = [
   ['trailer', 2997.4, [{ x: 3007, z: -5268.6, turn: -1.5 }, { x: 3032.4, z: -5269.6, turn: -1.2 }]], // by the Par Beach sheds: behind the blue boat, or past the big shed
   ['trailer', 3030.61, [{ x: 3040, z: -5316.5, turn: -0.3 }]], // the cricket field: pulled out from the row of boats
-  ['trailer', 1960.9, [{ x: 1955, z: -6041.5, turn: 0.3 }]], // St Martin's campsite: further up the lower field
+  ['trailer', 1960.1, [{ x: 1955, z: -6041.5, turn: 0.3 }]], // St Martin's campsite: further up the lower field
   ['dexta', 3058, [{ x: 3070.6, z: -5142.3, turn: 2.72, y: 2.893, rise: 0.0427 }, { x: 3047.8, z: -5132.6, turn: 2.62, y: 3.949, rise: 0.0426 }]], // further out on Higher Town Quay, or nearer its root, her trailer behind her as in the photograph
   ...['dextacart', 'dextabags'].map((name) => [name, 3061.342, [{ x: 3073.869, z: -5143.303, turn: 2.844, y: 2.736, rise: 0.0421 }, { x: 3050.952, z: -5133.924, turn: 2.744, y: 3.79, rise: 0.0426 }], 'dexta']),
 ];

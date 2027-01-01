@@ -1,0 +1,82 @@
+{
+ "from": "The hedge behind the boats laid up by the toilet block at St Martin's campsite (P777): a good metre taller than the laser survey has it, measured against the block with the photograph's camera",
+ "hedgesGone": [
+  {
+   "line": [
+    [
+     1950,
+     -6015.5
+    ],
+    [
+     1989,
+     -6013.5
+    ]
+   ],
+   "within": 1.5
+  }
+ ],
+ "hedges": [
+  [
+   [
+    1988,
+    -6013.5,
+    3.4,
+    2.0
+   ],
+   [
+    1984,
+    -6013.5,
+    3.4,
+    2.0
+   ],
+   [
+    1980,
+    -6013.5,
+    3.4,
+    2.0
+   ],
+   [
+    1976,
+    -6014,
+    3.4,
+    2.0
+   ],
+   [
+    1972,
+    -6014.5,
+    3.4,
+    2.0
+   ],
+   [
+    1967.5,
+    -6014.5,
+    3.4,
+    2.0
+   ],
+   [
+    1963.5,
+    -6014.5,
+    3.4,
+    2.0
+   ],
+   [
+    1959.5,
+    -6014.5,
+    3.4,
+    2.0
+   ],
+   [
+    1955.5,
+    -6015,
+    3.2,
+    2.0
+   ],
+   [
+    1951.5,
+    -6015.5,
+    3.0,
+    2.0
+   ]
+  ]
+ ]
+}

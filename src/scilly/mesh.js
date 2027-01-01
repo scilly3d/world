@@ -10,6 +10,9 @@ const REACH = [260, 650, 1700, 4500, Infinity]; // m from the eye to which each 
 const SPLIT = { 1024: REACH[2], 512: REACH[1] }; // m within which a patch gives way to its four quarters
 const SPLIT_ROCKY = REACH[2]; // the same for 512 m with a square of the 1 m survey in it, as those take the place of patches of 256 m
 const PLAIN = -14; // m: ground all below this is never drawn more finely than 8 m
+// Stacks and crags are narrower than the coarse levels' cells, which draw a hump over them: Men-a-vaur was one smooth dome from 2 km off. So ground that the
+// 32 m level would lift by more than CRAG somewhere keeps its small patches, and 8 m between points, out to CRAG_REACH.
+const CRAG = 15, CRAG_REACH = 7000; // m
 const HOLD = 1.15; // a finer level is held this much past its reach, so patches do not flicker between two
 const HIDDEN = -45; // m: a patch with nothing above this is too deep to see
 
@@ -42,9 +45,20 @@ export class LandMesh {
     let lo = Infinity, hi = -Infinity;
     for (let v = z / base; v <= (z + size) / base; v++) for (let u = x / base; u <= (x + size) / base; u++) { const h = a[v * n + u] * step; if (h < lo) lo = h; if (h > hi) hi = h; }
     if (hi <= HIDDEN) return null;
-    const half = size / 2;
+    const half = size / 2, craggy = size === PATCH && hi > 8 && this.craggy(x / base, z / base);
     const kids = size > PATCH ? [[0, 0], [half, 0], [0, half], [half, half]].map(([i, j]) => this.patch(x + i, z + j, half)).filter(Boolean) : null;
-    return { x: x0 + x, z: z0 + z, size, lo, hi, kids, rocky: null, split: false, level: -1, stale: false, mesh: null };
+    return { x: x0 + x, z: z0 + z, size, lo, hi, kids, craggy: craggy || !!kids?.some((q) => q.craggy), rocky: null, split: false, level: -1, stale: false, mesh: null };
+  }
+
+  // Whether the coarsest level would lose the shape of a small patch: how far it stands over the 8 m map, at every other point. u, v: its corner on that map.
+  craggy(u, v) {
+    const { nBase: n, base, step } = this.heights, [a, , c] = this.maps, r = 32 / base, m = (n - 1) / r + 1, w = PATCH / base;
+    for (let j = v + 1; j < v + w; j += 2) for (let i = u + 1; i < u + w; i += 2) {
+      const k = Math.floor(j / r) * m + Math.floor(i / r), s = (i % r) / r, t = (j % r) / r;
+      const over = ((c[k] * (1 - s) + c[k + 1] * s) * (1 - t) + (c[k + m] * (1 - s) + c[k + m + 1] * s) * t) * step;
+      if (over - Math.max(0, a[j * n + i] * step) > CRAG) return true;
+    }
+    return false;
   }
 
   // Rebuilds the patches that need another level, nearest first, for about `budget` ms a frame. One takes up to 60 ms where a quay goes through it, so it may be
@@ -55,9 +69,10 @@ export class LandMesh {
     this.turn = (this.turn ?? 0) + 1;
     const jobs = [], choose = (p) => {
       const d = Math.hypot(Math.max(p.x - eye.x, 0, eye.x - p.x - p.size), Math.max(p.z - eye.z, 0, eye.z - p.z - p.size));
-      p.split = !!p.kids && d / k < this.splits(p) * (p.split ? HOLD : 1);
+      p.split = !!p.kids && d / k < (p.craggy ? CRAG_REACH : this.splits(p)) * (p.split ? HOLD : 1);
       if (p.split) return p.kids.forEach(choose);
       const far = REACH.findIndex((r) => d / k < r); let l = p.size === TOP ? Math.max(3, far) : p.size === TOP / 2 ? Math.min(3, Math.max(2, far)) : Math.min(2, far);
+      if (p.craggy && l > 2) l = 2;
       if (p.level >= 0 && l > p.level && d / k < REACH[p.level] * HOLD) l = p.level;
       if (l < 2 && (p.hi < PLAIN || !this.fineOf(p))) l = 2;
       if (l > 1) p.stale = false;

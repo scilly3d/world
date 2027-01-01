@@ -1,5 +1,5 @@
 """Paints the years of sea on a quay's concrete. By itself, St Mary's Quay's sea wall: public/scenery/quay-sea-wall.webp, laid over it by `seaWallCoat` in src/scenery/made/quayseawall.js.
-With a name from quay_sea_wall.mjs, that quay's: public/scenery/NAME.webp. weed, barnacles: how many metres lower the weed and the barnacles lie there.
+With a name from quay_sea_wall.mjs, that quay's: public/scenery/NAME.webp. weed, barnacles: how many metres lower the weed and the barnacles lie there; green, washed: where bright green weed covers it, and where water keeps it off.
 Where each piece lies and how high it stands comes from quay_sea_wall.mjs. Read off P1118 (2024), P132, P762 and P209: black runs that end in points under every edge and joint, white lime washed out between them,
 gold lichen on the ledge, the blotched skirt past the bend, the nearly black end of the quay, the dark band over high water, weed and barnacles below. Where each run and blotch lies is by rule, with noise. No pixel of a photograph is in it.
     python3 tools/scenery/quay_sea_wall.py [higher-town-quay]"""
@@ -50,5 +50,11 @@ j = np.where(K["joint"] > 0, np.abs(S - np.round(S / np.maximum(K["joint"], .1))
 h = Y + 1.3 * (noise(3.2, 9, 3) - .5) + .9 * (streak - .5) + .35 * (fine - .5); wet = K["b2"] * ease(0, 1, (K["b0"] - h) / (K["b0"] - K["b1"])); c = lay(c, lin(0x25231d), wet * (.62 + .7 * (mid - .25)))
 h += plan.get("weed", 0); weed = noise(.5, .5, 5, .65); c = lay(c, lin(0x3a4222), .6 * ease(1.9, 1.1, h) * ease(.42, .6, weed)); c = lay(c, lin(0x2a2411) * 1.0, ease(.95, .45, h) * (.55 + .5 * weed)); c = lay(c, lin(0x4a3d1a), ease(.7, .2, h) * ease(.52, .66, noise(.16, .34, 4, .65)) * .8)
 h += plan.get("barnacles", 0) - plan.get("weed", 0); c = lay(c, lin(0x847f6f), .3 * ease(.6, .7, noise(.055, .05, 1)) * ease(1.5, 1.0, h) * ease(-1.6, -.9, h) * ease(.45, .6, noise(.9, .5, 3)))  # barnacles
+if plan.get("green"):  # the sea's green weed, bright above and dark below, on the rows named; its upper edge keeps to the joints, as on St Agnes Quay (P264), and runs of water keep it off in places
+    g = plan["green"]; on = np.zeros((H, W), bool)
+    for r in g["rows"]: on[round(plan["rows"][r] * PX):round(plan["rows"][r + 1] * PX)] = True
+    v = Y + .28 * (mid - .5) + .2 * (streak - .5); tuft = noise(.9, .7, 5, .65); much = on * ease(g["top"] + .12, g["top"] - .1, v) * (.62 + .5 * ease(.3, .55, tuft)); hue = lin(0x66741c) * (1 - ease(.5, -.35, v)[..., None]) + lin(0x2c461a) * ease(.5, -.35, v)[..., None]
+    for r, s, y1, y0, k in plan.get("washed", []): d = np.abs(S - s + .22 * (streak - .5) + .2 * (mid - .5)) / (.5 + .6 * k); much = much * (1 - on * .9 * k * ease(.34, .16, d + .5 * (fine - .5) * .4) * ease(y0 - .5, y0 + .4, v)); c = lay(c, lin(0xb3a890), on * .6 * k * ease(.3, .1, d) * ease(y0 - .3, y0 + .5, v) * ease(y1 + .1, y1 - .1, v) * (.5 + .7 * tuft))
+    c = lay(c, hue * (.7 + .6 * fine + .5 * (grit - .5))[..., None], .93 * much)
 srgb = np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055); out = f"{here}/../../public/scenery/{NAME}.webp"
 Image.fromarray((np.clip(srgb, 0, 1) * 255).round().astype("u1")).save(out, quality=80, method=6); print(W, H, os.path.getsize(out))

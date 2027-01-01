@@ -149,6 +149,13 @@ export function barrelGrill(m, f, u, o, y, turn, lid) {
   for (const b of [-1, 1]) { m.mesh.bar(g.at(0.29, b * 0.25 - 0.02, y + 0.085), g.at(0.29, b * 0.25 + 0.02, y + 0.085), 0.085, K, 12); m.mesh.bar(g.at(0.29, b * 0.25 - 0.023, y + 0.085), g.at(0.29, b * 0.25 + 0.023, y + 0.085), 0.045, gloss(0xd8d8d4), 10); }
 }
 
+// A bench with a high back of dark boards, as a screen against the wind, its ends cut down to the seat (St Agnes Quay, P263). u, o: the middle of its back's foot; it looks out. long; high: of the back.
+export function highBench(m, f, u, o, y, { long = 1.9, high = 1.15, hexes = [0x4d4237, 0x564a3d, 0x453c33], slats = 0x8b8071 } = {}) {
+  const a = u - long / 2, b = u + long / 2, W = (i) => timber(f, hexes[i % hexes.length], 'u', i + long); if (m.level < 1) { m.box(f, a, b, o - 0.04, o + 0.02, y, y + high, of('boards', hexes[0]), { back: true }); return; }
+  for (let i = 0; i < 6; i++) { const h = 0.16 + ((high - 0.16) * i) / 6; m.box(f, a, b, o - 0.03, o, y + h, y + h + (high - 0.16) / 6 - 0.008, W(i), { back: true, under: true }); } for (const e of [a, b - 0.07]) { m.box(f, e, e + 0.07, o, o + 0.07, y - 0.1, y + high + 0.02, W(7), { back: true }); m.box(f, e, e + 0.07, o + 0.38, o + 0.45, y - 0.1, y + 0.62, W(8), { back: true }); if (m.level > 1) m.box(f, e, e + 0.07, o, o + 0.48, y + 0.62, y + 0.66, W(9), { under: true, back: true }); }
+  for (let i = 0; i < (m.level > 1 ? 4 : 1); i++) { const w = m.level > 1 ? 0.085 : 0.4; m.box(f, a + 0.07, b - 0.07, o + 0.05 + i * 0.1, o + 0.05 + i * 0.1 + w, y + 0.42, y + 0.455, timber(f, slats, 'u', i), { under: true, back: true }); }
+}
+
 // A plain bench of two planks on short legs, as it stands against a wall.
 export function plankBench(m, f, u0, u1, o0, o1, y, hex = 0x8b8072, high = 0.46) {
   if (m.level < 1) return; const W = timber(f, hex, 'u', u0), mid = (o0 + o1) / 2, B = (...q) => m.box(f, ...q, W, { under: true, back: true }); B(u0, u1, o0, mid - 0.006, y + high - 0.04, y + high); B(u0, u1, mid + 0.006, o1, y + high - 0.04, y + high); if (m.level < 2) return; B(u0 + 0.06, u1 - 0.06, o1 - 0.05, o1 - 0.025, y + high - 0.13, y + high - 0.04);

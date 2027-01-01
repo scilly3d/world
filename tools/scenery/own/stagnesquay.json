@@ -1,0 +1,77 @@
+{
+ "from": "The quay at Porth Conger, St Agnes: its seaward wall, which the survey's tracing took for a field wall (P263, P1747, P90); and the back of a high bench beside it, taken for a wall",
+ "wallsGone": [
+  [
+   0,
+   -16095,
+   14224,
+   36,
+   7,
+   6,
+   -16075,
+   14235,
+   31,
+   10,
+   6,
+   -15996,
+   14279,
+   34,
+   13,
+   6
+  ],
+  [
+   1,
+   -16209,
+   14312,
+   45,
+   12,
+   47,
+   -16212,
+   14289,
+   45,
+   18,
+   47
+  ]
+ ],
+ "frames": {
+  "Q": [
+   -1619.92,
+   1442.57,
+   0.9685,
+   -0.2491
+  ]
+ },
+ "feet": [
+  {
+   "floor": 0.7,
+   "ring": [
+    [
+     "Q",
+     24.6,
+     -6.7
+    ],
+    [
+     "Q",
+     21.2,
+     -6.7
+    ],
+    [
+     "Q",
+     13.2,
+     -13.8
+    ],
+    [
+     "Q",
+     15.4,
+     -15.6
+    ],
+    [
+     "Q",
+     27.2,
+     -5.6
+    ]
+   ],
+   "for": "the hollow behind the quay's wall, which the survey fills up between the buttresses (P263)"
+  }
+ ]
+}

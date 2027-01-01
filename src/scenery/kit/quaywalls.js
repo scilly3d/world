@@ -26,7 +26,7 @@ export function blockQuay(m, f, { u0, u1, o = 0, top, joints = [], first, high =
     const at = [[a, out, za], [b, out, zb], [b, out, yb], [a, out, ya]], h = blendHex(hex((a + b) / 2, (ya + zb) / 2), patch, brown);
     if (m.coat) { m.coat.push({ row, s: [from + a - u0, from + b - u0], d: [A(a) - za, A(b) - zb, A(b) - yb, A(a) - ya], at: at.map((p) => f.at(...p)), hex: h, dark: k, sea: { drips: 0.5, lime: 0.25, spots: 0.12, black: [1.2, -0.4, 0.5], ...sea }, joints: 0 }); return; }
     const look = of('concrete', h); m.flat(f, [[a, out, ya], [b, out, yb], [b, out, zb], [a, out, za]], [0, 1, 0], { ...look, whole: true, color: castStain(shade(look, k), { ...tide, seed }) }); };
-  const block = (a, b, ya, yb, za, zb, k, hole) => { face(a, b, ya, yb, za, zb, k, o, vary[1] * chance(seed + a * 1.73 + ya * 2.9) ** 2); if (m.coat) return; const e = { ...shade(of('concrete', hex(a, ya)), 0.6), whole: true }, i = o - proud;
+  const block = (a, b, ya, yb, za, zb, k, hole) => { face(a, b, ya, yb, za, zb, k, o, vary[1] * chance(seed + a * 1.73 + ya * 2.9) ** 2); if (m.coat) return; const e = { ...shade(of('concrete', hex(a, ya)), 0.28), whole: true }, i = o - proud; // dirt lies on the ledges
     m.flat(f, [[a, i, ya], [a, o, ya], [a, o, za], [a, i, za]], [-1, 0, 0], e); m.flat(f, [[b, i, yb], [b, o, yb], [b, o, zb], [b, i, zb]], [1, 0, 0], e); m.flat(f, [[a, i, za], [b, i, zb], [b, o, zb], [a, o, za]], [0, 0, 1], e); m.flat(f, [[a, i, ya], [b, i, yb], [b, o, yb], [a, o, ya]], [0, 0, -1], e);
     if (hole && m.level > 2) { const u = (a + b) / 2, y = (ya + yb + za + zb) / 4; m.flat(f, Array.from({ length: 8 }, (_, j) => [u + 0.035 * Math.cos(j * 0.785), o + 0.016, y + 0.05 * Math.sin(j * 0.785)]), [0, 1, 0], { ...GAP, whole: true }); } };
   if (!near && !m.coat) { const us = [u0, ...joints.filter((u, i) => i % 3 === 0 && u > u0 + 0.5 && u < u1 - 0.5 && m.level >= 1), u1]; for (let i = 1; i < us.length; i++) { const [a, b] = [us[i - 1], us[i]]; for (const [lo, hi] of [[SEABED, -0.9], [-0.9, 0.9], [0.9, 99]]) for (const q of bent(a, b, (u) => Math.max(lo, base(u)), (u) => Math.min(hi, top(u)), bends)) face(...q); } return; }
@@ -60,6 +60,12 @@ export function quaySteps(m, f, { head: [a, p], foot: [b, q], o0, o1, n, run = b
 
 // Where the wall under an open side of such steps ends: the line through the foot of every riser, and the landing. Of the same head, foot and n.
 export const underSteps = ({ head: [a, p], foot: [b, q], n }) => Object.assign((u) => Math.max(q, p - ((p - q) / n) * (1 + ((u - a) * n) / (b - a))), { bends: [a + ((b - a) * (n - 1)) / n] });
+
+// Buttresses of cast concrete against a wall's face, each a thin upright slab whose outer edge leans in to the wall towards its head (St Agnes Quay, P263). at: [u, ...], their middles; top, foot: heights; out: how far they stand out at the foot; head: at the top; thick.
+export function buttresses(m, f, at, { top, foot, out = 1.2, head = 0.1, thick = 0.3, o = 0, look = of('concrete', 0x9a968b), stain = {}, seed = 1 }) {
+  const skin = { ...look, whole: true, color: m.level > 1 ? castStain(look, { much: 0.8, seed, ...stain }) : look.color }, dark = { ...skin, color: m.level > 1 ? castStain(shade(look, 0.8), { much: 0.8, seed, ...stain }) : shade(look, 0.8).color };
+  for (const u of at) { const a = u - thick / 2, b = u + thick / 2; for (const [s, w] of [[-1, a], [1, b]]) m.flat(f, [[w, o, foot], [w, o + out, foot], [w, o + head, top], [w, o, top]], [s, 0, 0], dark); m.flat(f, [[a, o + out, foot], [b, o + out, foot], [b, o + head, top], [a, o + head, top]], [0, 1, 0.4], skin); m.flat(f, [[a, o, top], [b, o, top], [b, o + head, top], [a, o + head, top]], [0, 0, 1], skin); }
+}
 
 // A baulk of timber grey with the sea, bolted along a slope or a wall's face as a fender: from [u, y] to [u, y] along its upper edge; high, thick.
 export function seaBaulk(m, f, [a, p], [b, q], o, { high = 0.34, thick = 0.16, look = of('boards', 0x4b443a) } = {}) {

@@ -35,6 +35,7 @@ import { mountingBlockGarrison, garrisonCypress } from './made/mountingblock.js'
 import { RUNWAY_MARKINGS } from './made/runways.js';
 import { APRON_PAINT } from './made/apron.js';
 import { HIGHER_TOWN_QUAY, higherTownQuay } from './made/highertownquay.js';
+import { CHURCH_QUAY, churchQuay } from './made/churchquay.js';
 import { ST_AGNES_QUAY, stAgnesQuay } from './made/stagnesquay.js';
 import { ANNEKAS_QUAY, annekasQuay } from './made/annekasquay.js';
 import { NEW_GRIMSBY_QUAY, newGrimsbyQuay } from './made/newgrimsbyquay.js';
@@ -260,6 +261,7 @@ export const LANDMARKS = [
   ...GARRISON_WALLS.map(([name, at, near]) => ({ name, from: 1746, at, make: (m) => near(m, 0.5, null, Maker), near })),
   ...QUAY_SEA_WALL.map(([name, at, near]) => ({ name, from: 0, at, make: (m, year) => near(m, 0.5, null, Maker, year), near })),
   { name: 'Higher Town Quay', from: 2008, at: HIGHER_TOWN_QUAY, make: (m) => higherTownQuay(m, 0.5, null, Maker), near: higherTownQuay },
+  { name: 'Church Quay', from: 2007, at: CHURCH_QUAY, make: (m) => churchQuay(m, 0.5, null, Maker), near: churchQuay },
   { name: 'St Agnes Quay', from: 2008, at: ST_AGNES_QUAY, make: (m) => stAgnesQuay(m, 0.5, null, Maker), near: stAgnesQuay },
   { name: "Anneka's Quay", from: 1990, at: ANNEKAS_QUAY, make: (m) => annekasQuay(m, 0.5, null, Maker), near: annekasQuay },
   { name: 'New Grimsby Quay', from: 2006, at: NEW_GRIMSBY_QUAY, make: (m) => newGrimsbyQuay(m, 0.5, null, Maker), near: newGrimsbyQuay },

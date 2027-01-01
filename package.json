@@ -22,6 +22,7 @@
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
+    "sharp": "^",
     "vite": "^7.0.0"
   }
 }

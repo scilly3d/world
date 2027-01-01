@@ -104,7 +104,7 @@ function fittings(m) {
 }
 
 // The land end of the harbour face, where it goes into the bank.
-function root(m) { const { f, long } = between([3035.3, -5136.9], ground(LONG, 0)); blockQuay(m, f, { u0: 0, u1: long, top: (s) => 4.48 - (0.22 * s) / long, first: () => 3.55, tone: PALE, holes: false, from: 52.2 - 0.2, above: 4.6, seed: 50 }); }
+function root(m) { const { f, long } = between(ground(LONG, 0), [3035.3, -5136.9]); blockQuay(m, f, { u0: 0, u1: long, top: (s) => 4.26 + (0.22 * s) / long, first: () => 3.55, tone: PALE, holes: false, from: 52.2 - 0.2, above: 4.6, seed: 50 }); }
 
 export const HIGHER_TOWN_QUAY = [3062, -5138];
 const WALLS = [harbourFace, seaEnd, seaWall, root];

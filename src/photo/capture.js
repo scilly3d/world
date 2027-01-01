@@ -3,6 +3,7 @@
 // Everything is put back as it was. The path tracer cannot read our shaders, so it is given their answers.
 import * as THREE from 'three';
 import { air } from '../app/air.js';
+import { SEA } from './build.js';
 
 const VERT = '\nvarying vec3 vCapP; varying vec3 vCapN; varying vec4 vCapC; varying vec2 vCapU;', FRAG = '\nuniform float uCap;';
 const swap = (code, from, to) => { if (!code.includes(from)) throw new Error(`the photo button no longer knows this shader: ${from}`); return code.replace(from, to); };
@@ -100,7 +101,7 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
       `if (uCap > 0.5) { vec3 Ein = sun * max(uSunDir.y, 0.0) + uSkyE; float kf = 0.0; vec3 a = own * 3.14159 / Ein;
         if (foam > 0.01) { vec2 f = q0 + s.xy * 0.4; float lace = texture(uFoamTex, f / 7.3).r * 0.62 + texture(uFoamTex, M * f / 2.9).r * 0.38, fine = texture(uFoamTex, f / 1.1).g;
           float broad = clamp(foam * (0.45 + 1.1 * textureLod(uFoamTex, f / 41.0, max(1.0, fl - 5.36)).r), 0.0, 1.0), edge = 0.90 - broad * 0.73; kf = smoothstep(edge - 0.10, edge + 0.22, lace + fine * 0.12) * smoothstep(0.02, 0.2, foam) * 0.94; }
-        a = mix(a, vec3(0.75), kf); o = uCap < 1.5 ? vec4(a, dist) : vec4(N, mix(clamp(pow(var, 0.25), 0.03, 0.6), 0.9, kf)); return; }
+        a = mix(a, vec3(0.75), kf); o = uCap < 1.5 ? vec4(a, dist) : vec4(N, mix(clamp(pow(var, 0.25), 0.03, 0.6), 0.9, kf) + ${SEA}.0); return; }
       // Haze: toward`));
     w.uniforms.uCap = u; w.needsUpdate = true; undo.push(() => { delete w.uniforms.uCap; w.needsUpdate = true; });
 
@@ -163,7 +164,8 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
     const turn = new THREE.Matrix4().makeRotationFromQuaternion(c.getWorldQuaternion(new THREE.Quaternion())).invert(); // the eye is at nought
     return { W, H, soups, behind, albedo: shot[0], normal: shot[1], sky: skyPx, w: w1, h: h1, clip: new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, turn).toArray(),
       camera: { turn: c.getWorldQuaternion(new THREE.Quaternion()).toArray(), fov: c.fov }, sunDir: env.uniforms.uSunDir.value.toArray(), sunColor: env.uniforms.uSunColor.value.toArray(),
-      fog: env.uniforms.uFogDensity.value, fogColor: env.uniforms.uFogColor.value.toArray(), fogGlow: [...air.glow], exposure: r.toneMappingExposure };
+      fog: env.uniforms.uFogDensity.value, fogColor: env.uniforms.uFogColor.value.toArray(), fogGlow: [...air.glow], exposure: r.toneMappingExposure,
+      lift: 1 + (Math.max(1, sea.sky.open / r.toneMappingExposure) - 1) * sea.sky.low }; // how much more the land needs than the sky, when the eye has closed to a low sun (Sky.meter)
   } finally {
     ear.on = false; ear.end(); for (const f of undo.reverse()) f(); for (const g of copies) g.dispose();
     target.depthTexture.dispose(); target.dispose();

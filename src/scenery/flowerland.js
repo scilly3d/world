@@ -4,7 +4,7 @@ import { lin } from './parts.js';
 import { NARCISSI, seasonOf } from './season.js';
 
 const FIELD = 64, COAST = 32, WAYS = 16; // a byte from FIELD up is a flower field, kind * WAYS + way; one from COAST up is its own kind near the sea
-const PLOUGHED = new Set([5, 6, 7]), SALTY = new Set([3, 4, 5, 6, 13]); // rough, grass, field; rock, heath, rough, grass, bracken
+const PLOUGHED = new Set([5, 6, 7]), SALTY = new Set([3, 4, 5, 6, 13, 17]); // rough, grass, field; rock, heath, rough, grass, bracken, turf
 const REACH = 5, BLOCK = 4; // thrift grows within REACH blocks of 4 cells of 4 m of open water
 
 export const kindOf = (v) => (v >= FIELD ? 7 : v >= COAST ? v - COAST : v);

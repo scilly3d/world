@@ -171,7 +171,7 @@ function weedMaterial(env, noise, kinds, bed, reach) {
           if (look.z > ${BED - 0.5}) on = kind == 15.0 || kind == 3.0 ? smoothstep(-0.02, 0.05, close.b * 0.45 + mid.b * 0.35 + mid.r * 0.3 - ${WEEDY('(xz - vec2(' + COVER.X0 + '.0, ' + COVER.Z0 + '.0)) / ' + COVER.SIZE + '.0')}) : 0.0; // as ground.js does
           else if (look.z > ${MAT - 0.5} && look.z < ${LINE - 0.5}) on = 1.0; // photographs have it there
           else if (look.z > ${LINE - 0.5}) {
-            float rise = max(0.02, look.y / 1020.0), lines = wrack(wrackOff(0.5 + look.x * 0.01, rise, close, mid), rise, wrackFull(mid, broad), close, mid); lean = vec2(0.0);
+            float rise = max(0.02, look.y / 1020.0), lines = wrack(wrackOff(0.5 + look.x * 0.01, rise, close, mid), rise, wrackFull(mid, broad, xz), close, mid); lean = vec2(0.0);
             on *= step(0.06 + 0.4 * lie.x / 255.0, lines);
           }
           size *= on;

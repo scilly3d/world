@@ -36,9 +36,9 @@ export class Mesh {
   }
 
   // A curved patch with a normal, a colour and a place on the texture of its own at every corner; tris: threes of corners, anticlockwise seen from outside.
-  patch(points, normals, colors, uvs, tris, layer) {
+  patch(points, normals, colors, uvs, tris, layer, door = 0) {
     const at = this.vertices;
-    points.forEach((p, i) => { this.position.push(p[0], p[1], p[2]); this.normal.push(...normals[i]); this.color.push(...colors[i]); this.uv.push(...uvs[i]); this.face.push(0, 0); this.kind.push(layer, 0, 0, 0); });
+    points.forEach((p, i) => { this.position.push(p[0], p[1], p[2]); this.normal.push(...normals[i]); this.color.push(...colors[i]); this.uv.push(...uvs[i]); this.face.push(0, 0); this.kind.push(layer, 0, 0, door); });
     for (const i of tris) this.index.push(at + i);
   }
 

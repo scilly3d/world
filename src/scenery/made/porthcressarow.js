@@ -5,6 +5,7 @@
 // Not seen, so judged: everything behind (depths and heights are the map's and the survey's, which trees muddle there; windows made up), what hedge and bushes hide downstairs, the rooms.
 // u runs along the front of the whole row, as in monaveen.js; o out from it; heights are above mean sea level.
 import { PAINTS, block, boulder, glazing, gutter, pipe, ridge, slateEdge } from '../kit.js';
+import { FINE } from '../granite.js';
 import { LAYER } from '../textures.js';
 import { Frame, lin } from '../parts.js';
 import { lichen, slated } from '../recipes.js';
@@ -100,7 +101,7 @@ const stone = (m, u, o, y, box, turn, seed, tones = STONES) => { if (m.level > 0
 // A cabbage palm: a bare stem, its limbs, a head of leaves on each. All places [u, o, y].
 function palm(m, { stem, limbs, heads, r }) {
   if (m.level < 1) { for (const [u, o, y, s] of heads) { const [x, , z] = F.at(u, o, 0); m.mesh.lathe({ x, z, sides: 5, rings: [[0.05, y - s * 0.5], [s * 0.5, y], [0.05, y + s * 0.5]], ...of('render', 0x5d5c3a) }); } m.mesh.bar(F.at(...stem[0]), F.at(...stem.at(-1)), r, of('render', 0x7b756a), 3); return; }
-  const bark = { layer: LAYER.rubble, color: lin(0x857c6e) }, run = (P, w) => { for (let i = 1; i < P.length; i++) m.mesh.bar(F.at(...P[i - 1]), F.at(...P[i]), Math.max(m.level > 1 ? 0 : 0.105, w * (1 - 0.05 * i)), bark, m.level > 2 ? 9 : 5); }; run(stem, r); for (const P of limbs) run(P, r * 0.72);
+  const bark = { layer: LAYER.rubble, door: FINE, color: lin(0x857c6e) }, run = (P, w) => { for (let i = 1; i < P.length; i++) m.mesh.bar(F.at(...P[i - 1]), F.at(...P[i]), Math.max(m.level > 1 ? 0 : 0.105, w * (1 - 0.05 * i)), bark, m.level > 2 ? 9 : 5); }; run(stem, r); for (const P of limbs) run(P, r * 0.72);
   plant(m.mesh, heads.map(([u, o, y, s, kind], i) => { const [x, , z] = F.at(u, o, 0); return [kind ?? 'crown', x, z, y, s, i * 1.9 + u]; }), m.level, true);
 }
 

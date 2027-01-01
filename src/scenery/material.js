@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { CLOTH, PLANT, WIND, windUniforms } from '../app/wind.js';
 import { mirror } from './close.js';
 import { MOVES } from './cloth.js';
+import { FINE, GRAINED, GRIT, SINK, TILE, grain } from './granite.js';
 import { SIDE } from './scans.js';
 import { DRAWN, SUNK } from './stoneshape.js';
 import { LEAF_OPEN, SWAYS } from './sway.js';
@@ -129,7 +130,7 @@ vec3 room_(vec3 lamp, float seed) {
 // of the two is on top goes by height too, so the change falls in the joints. Where one is laid over all kinds of stone (loose), it slides up as well.
 const SCAN = `
 uniform mediump sampler2DArray uScanColour; uniform mediump sampler2DArray uScanShape; uniform vec3 uScanSize[LAYERS]; uniform vec3 uLevel[LAYERS]; uniform vec3 uSunDir;
-struct Skin { vec3 colour; vec2 lean; float rough; float open; };
+struct Skin { vec3 colour; vec2 lean; float rough; float open; float high; };
 vec4 gAlong; // the pixel's reach in tiles, the way three.js counts it: taken once, as the look-ups slide
 float relief(vec2 q, float layer) { return textureGrad(uScanColour, vec3(q, layer), gAlong.xy, gAlong.zw).a; }
 Skin skin(vec2 q, vec2 slid, float two, float layer) {
@@ -138,7 +139,7 @@ Skin skin(vec2 q, vec2 slid, float two, float layer) {
     vec4 c2 = textureGrad(uScanColour, vec3(q + slid, layer), gAlong.xy, gAlong.zw), s2 = textureGrad(uScanShape, vec3(q + slid, layer), gAlong.xy, gAlong.zw);
     float k = smoothstep(0.4, 0.6, two + (c2.a - c.a) * 0.35); c = mix(c, c2, k); s = mix(s, s2, k);
   }
-  return Skin(c.rgb * 2.0, s.xy * 2.0 - 1.0, s.z, s.w);
+  return Skin(c.rgb * 2.0, s.xy * 2.0 - 1.0, s.z, s.w, c.a);
 }`;
 
 // The mean of what the light material makes of each layer, so that a look keeps the brightness it was judged by.
@@ -169,10 +170,28 @@ const STONE = `
         vec3 stone = vColor.rgb * tex.r * 1.275 * mix(vec3(0.93, 0.98, 1.08), vec3(1.07, 1.01, 0.9), tex.g);
         if (vKind.x < 0.5 || vKind.x > 11.5) stone *= mix(vec3(0.86, 0.96, 1.08), vec3(1.17, 0.98, 0.78), tex.g); // field stone runs from grey through buff to rust`;
 
+// Every stone is rough granite (granite.js): a second, broader reading of the same grain, turned, gives lumps a hand across that still show from over the road.
+// Stone under paint or limewash keeps the lumps and loses the crystals. In the joints, which the scans know, it is fainter.
+const ROUGH = (scans) => `
+        bool open_ = vKind.y < 0.5; float gritty = (open_ && abs(vKind.w - ${GRIT}.0) < 0.5) ? 1.0 : (open_ && abs(vKind.w - ${FINE}.0) < 0.5) ? 0.0 : (vKind.x < 1.5 || vKind.x > 9.5) ? 1.0 : vKind.x < 2.5 ? 0.4 : 0.0;
+        if (gritty > 0.0) {
+          vec2 at_ = ${scans ? 'at' : 'vWall'} / ${TILE}; vec4 g = texture(uGrain, at_), w = texture(uGrain, vec2(at_.y, -at_.x) * 0.23 + 0.37);
+          bool bare = vKind.x < 1.5 || vKind.x > 2.5; float own_ = bare ? 1.0 - smoothstep(0.42, 0.62, max(vColor.r, vColor.g)) : 0.0, much = gritty * (bare ? mix(0.5, 1.0, own_) : 1.0) * ${scans ? 'mix(0.35, 1.0, proud)' : '1.0'};
+          stone *= grained(g, w.r, much * own_);
+          tex.ba += ((g.ba - 0.5) * 1.5 + (vec2(-w.a, w.b) - vec2(-0.5, 0.5)) * 0.85) * much;${scans ? `
+          rough = mix(rough, 0.93 - 0.25 * g.g * smoothstep(0.5, 0.8, g.r), much); open *= mix(1.0, 0.68 + 0.32 * smoothstep(0.2, 0.6, g.r), much);
+          float near_ = (1.0 - smoothstep(9.0, 22.0, length(vViewPosition))) * much; vec3 S = (viewMatrix * vec4(uSunDir, 0.0)).xyz, N0 = normalize(vNormal), sun = vec3(dot(S, T), dot(S, B), dot(S, N0));
+          if (near_ > 0.0 && laid && sun.z > 0.02) { // the lumps' shade on the hollows beside them
+            vec2 climb = sun.xy / max(sun.z, 0.2) * ${SINK.toFixed(5)}; float over = 0.0;
+            for (int i = 1; i <= 5; i++) { float up_ = float(i) * 0.085; over = max(over, texture(uGrain, at_ + climb * up_).r - g.r - up_); }
+            lit *= 1.0 - 0.75 * near_ * smoothstep(0.0, 0.10, over);
+          }` : ''}
+        }`;
+
 const SCANNED = `
         ${AXES}
         int layer = int(vKind.x + 0.5); vec3 size = uScanSize[layer]; vec2 at = vWall; vec4 tex = vec4(0.0, 0.0, 0.5, 0.5);
-        float rough = 0.85, open = 1.0, lit = 1.0, sheen = 0.0; vec3 stone;
+        float proud = 1.0, rough = 0.85, open = 1.0, lit = 1.0, sheen = 0.0; vec3 stone;
         if (size.x > 0.0) {
           vec2 q = vWall / size.xy; gAlong = vec4(dx / size.xy, dy / size.xy);
           float away = length(vViewPosition), wide = max(length(gAlong.xy), length(gAlong.zw)) * ${SIDE}.0;
@@ -194,7 +213,7 @@ const SCANNED = `
             }
           }
           Skin k = skin(q, slid, two, floor(vKind.x + 0.5));
-          stone = vColor.rgb * uLevel[layer] * k.colour; rough = mix(k.rough, max(k.rough, 0.82), smoothstep(1.0, 8.0, wide)); /* what is too fine to see still scatters */ open = k.open; tex.ba = k.lean * 0.5 + 0.5;
+          stone = vColor.rgb * uLevel[layer] * k.colour; rough = mix(k.rough, max(k.rough, 0.82), smoothstep(1.0, 8.0, wide)); /* what is too fine to see still scatters */ open = k.open; tex.ba = k.lean * 0.5 + 0.5; proud = smoothstep(0.12, 0.42, k.high);
         } else {
           tex = texture(uStone, vec3(vWall * 0.25, floor(vKind.x + 0.5)));
           stone = vColor.rgb * tex.r * 1.275 * mix(vec3(0.93, 0.98, 1.08), vec3(1.07, 1.01, 0.9), tex.g); if (layer == ${LAYER.glasshouse}) rough = 0.2;
@@ -208,15 +227,16 @@ export function sceneryMaterial(env, textures, scans = null, tiles = null) {
   const known = scans ? levels(textures) : null;
   m.onBeforeCompile = (s) => {
     sky?.(s);
-    Object.assign(s.uniforms, { uStone: { value: textures }, uTile: { value: tiles ?? Array.from({ length: textures.image.depth }, () => new THREE.Vector2(4, 4)) }, uSkyHorizon: env.uniforms.uSkyHorizon, uSkyTop: env.uniforms.uSkyTop, uLit: env.uniforms.uLit, uWalls: env.uniforms.uWalls, ...windUniforms(env), ...(scans ? { ...scans, uLevel: { value: known }, uSunDir: env.uniforms.uSunDir } : {}) });
+    Object.assign(s.uniforms, { uStone: { value: textures }, uTile: { value: tiles ?? Array.from({ length: textures.image.depth }, () => new THREE.Vector2(4, 4)) }, uSkyHorizon: env.uniforms.uSkyHorizon, uSkyTop: env.uniforms.uSkyTop, uLit: env.uniforms.uLit, uWalls: env.uniforms.uWalls, uGrain: { value: grain() }, ...windUniforms(env), ...(scans ? { ...scans, uLevel: { value: known }, uSunDir: env.uniforms.uSunDir } : {}) });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>\nattribute vec2 face; attribute vec4 kind; uniform float uWalls;${VARY}\n${WIND}\n${CLOTH}\n${MOVES}\n${PLANT}\n${SWAYS}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvec3 blown = vec3(0.0); bool leaf = kind.y > ${LEAF_OPEN - 1}.5; if (leaf) { blown = swayed(); objectNormal = normalize(objectNormal + blown * 0.8); } else if (kind.y > 8.5) { blown = moved(); objectNormal = clothLit; }`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += blown; vWall = uv; vFace = leaf ? vec2(0.0) : face; vKind = leaf ? vec4(kind.x, 0.0, 0.0, 0.0) : kind;' + INWARD);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>${VARY}${FRAG.replace('TILES', textures.image.depth)}${scans ? ROOM : 'vec3 room_(vec3 lamp, float seed) { return lamp * 0.6; }'}${scans ? SCAN.replaceAll('LAYERS', known.length) : ''}`)
+      .replace('#include <common>', `#include <common>${VARY}${GRAINED}${FRAG.replace('TILES', textures.image.depth)}${scans ? ROOM : 'vec3 room_(vec3 lamp, float seed) { return lamp * 0.6; }'}${scans ? SCAN.replaceAll('LAYERS', known.length) : ''}`)
       .replace('#include <color_fragment>', `
 ${scans ? SCANNED : STONE}
+${ROUGH(!!scans)}
         if (vKind.y < 0.5 && vKind.z > 0.5 && (abs(vKind.x - 4.0) < 0.5 || abs(vKind.x - 8.0) < 0.5)) {
           float up = inverseTransformDirection(normalize(vNormal), viewMatrix).y;
           if (up > 0.25) stone = weathered(stone, vWall, floor(vKind.z + 0.5), up);

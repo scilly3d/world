@@ -1,0 +1,63 @@
+{
+ "from": "The daymark on Tins Walbert, St Agnes: the 1 m survey has the concrete blade itself, and the boulders behind it, as a crag 16 m high (Geograph 591035, 933249 and photographs of 2014 and 2016 from every side)",
+ "feet": [
+  {
+   "floor": 9.0,
+   "only": true,
+   "ring": [
+    [
+     -2658.3,
+     1223.1
+    ],
+    [
+     -2656.6,
+     1222.8
+    ],
+    [
+     -2653.5,
+     1223.3
+    ],
+    [
+     -2650.5,
+     1219.0
+    ],
+    [
+     -2654.0,
+     1216.2
+    ],
+    [
+     -2656.2,
+     1215.0
+    ],
+    [
+     -2660.5,
+     1221.2
+    ]
+   ],
+   "for": "the daymark's plinth and the boulders behind it, which are made with it in seamarks.js"
+  },
+  {
+   "floor": 8.1,
+   "only": true,
+   "ring": [
+    [
+     -2656.0,
+     1214.6
+    ],
+    [
+     -2658.9,
+     1218.7
+    ],
+    [
+     -2661.4,
+     1217.0
+    ],
+    [
+     -2658.5,
+     1212.9
+    ]
+   ],
+   "for": "the daymark's plinth and the boulders behind it, which are made with it in seamarks.js"
+  }
+ ]
+}

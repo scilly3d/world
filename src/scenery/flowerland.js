@@ -4,7 +4,7 @@ import { lin } from './parts.js';
 import { NARCISSI, seasonOf } from './season.js';
 
 const FIELD = 64, COAST = 32, WAYS = 16; // a byte from FIELD up is a flower field, kind * WAYS + way; one from COAST up is its own kind near the sea
-const PLOUGHED = new Set([5, 6, 7]), SALTY = new Set([3, 4, 5, 6, 13, 17]); // rough, grass, field; rock, heath, rough, grass, bracken, turf
+const PLOUGHED = new Set([5, 6, 7]), SALTY = new Set([3, 5, 6, 17]); // rough, grass, field; rock, rough, grass, turf: none in heather or bracken (P2138, P2140, P2040)
 const REACH = 5, BLOCK = 4; // thrift grows within REACH blocks of 4 cells of 4 m of open water
 
 export const kindOf = (v) => (v >= FIELD ? 7 : v >= COAST ? v - COAST : v);
@@ -41,7 +41,7 @@ export function fieldCode(codeOf, u, v) {
 
 // Reading the byte back; also for a shader that has no season in it (stones.js).
 export const KIND_GLSL = `float kindOf(float v) { return v > ${FIELD - 0.5} ? 7.0 : v > ${COAST - 0.5} ? v - ${COAST}.0 : v; }`;
-// uSeason: bracken dead, how high it stands, thrift, heather. uSeason2: the age of dead bracken, how lush grass is, how far up the narcissi are. uPetal: each kind's petals, and how full in flower.
+// uSeason: bracken dead, how high it stands, thrift, heather. uSeason2: the age of dead bracken, how lush grass is, how far up the narcissi are, gorse. uPetal: each kind's petals, and how full in flower.
 export const SEASON_GLSL = `
 uniform vec4 uSeason; uniform vec4 uSeason2; uniform vec4 uPetal[${NARCISSI.length}];
 ${KIND_GLSL}
@@ -65,7 +65,7 @@ export const wayOf = (way) => [Math.cos((way * Math.PI) / WAYS), Math.sin((way *
 const petals = NARCISSI.map((n) => lin(n.petal).map((v) => v / 255));
 export const season = { uSeason: { value: [0, 1, 0, 0] }, uSeason2: { value: [0, 0, 0, 0] }, uPetal: { value: new Float32Array(NARCISSI.length * 4) } };
 export function setSeason(date) {
-  const s = seasonOf(date); season.uSeason.value.splice(0, 4, s.dead, s.tall, s.thrift, s.heather); season.uSeason2.value.splice(0, 4, s.age, s.lush, s.leaf, 0);
+  const s = seasonOf(date); season.uSeason.value.splice(0, 4, s.dead, s.tall, s.thrift, s.heather); season.uSeason2.value.splice(0, 4, s.age, s.lush, s.leaf, s.gorse);
   petals.forEach((c, i) => season.uPetal.value.set([...c, s.bloom[i]], i * 4)); return s;
 }
 setSeason(null);

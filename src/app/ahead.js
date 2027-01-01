@@ -10,6 +10,7 @@ import * as THREE from 'three';
 
 const BETWEEN = 12, PATIENCE = 15000; // ms: between two things, and how long to wait for the programs at most once all are begun
 const SETTLE = 300; // ms from a program being built to drawing with it: the driver goes on with it beside the page, and to draw sooner is to wait for that
+const QUICK = 60; // ms: one built sooner than this was remembered from another visit, and there is nothing to let settle
 const WAIT = 20000; // ms: as long as the loading card stays up for all this at most
 
 const pictures = (m) => Object.values(m).filter((t) => t?.isTexture && !t.isRenderTargetTexture && !t.isFramebufferTexture && t.version > 0 && t.image);
@@ -92,7 +93,7 @@ export class Ahead {
   step(draw = true) {
     const at = performance.now(), job = !(draw && this.taste(at)) && (this.soon.shift() ?? this.later.shift());
     if (job) {
-      try { if (job.t) this.renderer.initTexture(job.t); else { this.build(job); job.until = at + PATIENCE; this.brewing.push(job); } } catch (e) { console.warn('not ready ahead of time', e); job.of.left--; } // it is done when it is drawn
+      try { if (job.t) this.renderer.initTexture(job.t); else { this.build(job); job.begun = performance.now(); job.until = at + PATIENCE; this.brewing.push(job); } } catch (e) { console.warn('not ready ahead of time', e); job.of.left--; } // it is done when it is drawn
       if (job.t) job.of.left--;
     }
     this.waiting = this.waiting.filter((w) => { if (w.left > 0) return true; w.end(); return false; });
@@ -100,7 +101,8 @@ export class Ahead {
 
   // Draws with the first program that has been built for long enough. False when there is none yet.
   taste(at) {
-    const i = this.brewing.findIndex((j) => { if (!j.built && ((this.built(j.m) && (!j.o.castShadow || !j.o.customDepthMaterial || this.built(j.o.customDepthMaterial))) || at > j.until)) j.built = at; return j.built && at >= j.built + SETTLE; }); if (i < 0) return false;
+    for (const j of this.brewing) if (!j.ripe && (at > j.until || (this.built(j.m) && (!j.o.castShadow || !j.o.customDepthMaterial || this.built(j.o.customDepthMaterial))))) j.ripe = at + (at - j.begun < QUICK ? 0 : SETTLE);
+    const i = this.brewing.findIndex((j) => at >= j.ripe); if (i < 0) return false;
     const [job] = this.brewing.splice(i, 1), { o, m } = job, of = (q) => [...this.renderer.properties.get(q).programs?.values() ?? []].map((p) => p.id); job.of.left--;
     // Many materials share their programs, and a program wants only one drawing for each sort of shape.
     const key = [of(m), m.side, m.transparent, kindOf(o), o.castShadow && (o.customDepthMaterial ? of(o.customDepthMaterial) : [m.side, m.shadowSide, m.alphaTest > 0 && !!m.map, !!m.alphaMap, !!m.displacementMap, m.clipShadows])].flat(3).join();

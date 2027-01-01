@@ -510,7 +510,8 @@ export function sectionalDoor(m, f, { u0, u1, y0, y1, o = 0, deep = 0.4, look = 
 
 // A shop's bay with a broad front and two slanting ends, white posts, panes in thin bars and a flat roof that stands out over it (P1691). u0..u1: where it meets the wall; it stands `deep` out, its ends slant over
 // `splay`. foot: where the boards under it end; sill, head: the glass; top: of the flat roof; front: how many windows side by side; panes, side: [across, up] in each of those and in the ends; blind: how far a woven blind hangs.
-export function splayedShopBay(m, f, { u0, u1, splay = 0.7, deep = 0.9, foot, sill, head, top, look = WHITE, lead = of('concrete', 0x8c8f90), front = 2, panes = [2, 3], side = panes, blind = 0, over = 0.12, seed = 90 }) {
+// goods(g, o, L, k): what the house shows in its windows, drawn just before the glass in that side's own frame, k being 1 for the left end, 2 the front and 3 the right end; close to only.
+export function splayedShopBay(m, f, { u0, u1, splay = 0.7, deep = 0.9, foot, sill, head, top, look = WHITE, lead = of('concrete', 0x8c8f90), front = 2, panes = [2, 3], side = panes, blind = 0, over = 0.12, seed = 90, goods = null }) {
   const P = [[u0, 0], [u0 + splay, deep], [u1 - splay, deep], [u1, 0]], out = (g) => { const k = g * 0.45; return [[u0 - g * 1.2, 0], [u0 + splay - k, deep + g], [u1 - splay + k, deep + g], [u1 + g * 1.2, 0]]; }, CANE = of('boards', 0x7d5a3d), post = 0.085, near = m.level > 2, fine = m.level > 1;
   const band = (g, a, b, c, d, h, y, z) => m.box(g, a, b, c, d, y, z, look, { under: true });
   for (let k = 1; k < 4; k++) {
@@ -522,6 +523,7 @@ export function splayedShopBay(m, f, { u0, u1, splay = 0.7, deep = 0.9, foot, si
       else m.window(g, 0.01, { u0: a, u1: b, y0: sill, y1: head, style: { split: [], grid: [across, up], curtains: false }, make: 'casement', paint: look, ajar: false });
     }
     for (let i = 0; i <= n; i++) band(g, i * w, i * w + post, -0.06, near ? 0.03 : 0.02, 0, sill - 0.05, head + 0.05);
+    if (goods && near) goods(g, -0.014, L, k);
   }
   for (const [g, y, z, l] of [[0.07, sill - 0.09, sill - 0.03, look], [0.03, head + 0.04, head + 0.12, look], [over, top - 0.11, top, look], [over + 0.02, top, top + 0.03, lead]]) { // the sill, a bead, the roof's edge and the lead on it
     const Q = out(g); for (let k = 1; k < 4; k++) m.flat(f, [[...Q[k - 1], y], [...Q[k], y], [...Q[k], z], [...Q[k - 1], z]], [-(Q[k][1] - Q[k - 1][1]), Q[k][0] - Q[k - 1][0], 0], l); m.flat(f, Q.map((q) => [...q, z]), [0, 0, 1], l); m.flat(f, Q.map((q) => [...q, y]), [0, 0, -1], l);

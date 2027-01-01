@@ -1,9 +1,9 @@
-// The cluster of low houses just east of Pennlyon, above Porthcressa, Hugh Town: the blue house with its north wing and its two garage doors, the gabled wing beside the palms, the white upper storey with the round window
-// and the long balcony, the glazed front room, and the brown hipped roof behind (all OpenStreetMap 233000852); the white slated house in front of the blue one (992434015); the grey slated one towards the lane (992434016).
+// The cluster of low houses just east of Pennlyon, above Porthcressa, Hugh Town: the long white house with its north wing and its two garage doors, the gabled wing beside the palms, the white upper storey with the round window
+// and the long balcony, the glazed front room, and the brown hipped roof behind (all OpenStreetMap 233000852); the white slated house in front of it (992434015); the grey slated one towards the lane (992434016).
 // P22 (September 2018, from the air), P1431, P1121 (2024), P44 and P24, with P447: cameras solved together with the height survey's roofs, each within 1.3 pixels. P1412 shows the white slated house's front close to, P102 the corner of the glazed room.
-// The blue house is as it was in 2018; P1121 shows it painted white, and the survey that its north wing has since been raised by more than a metre.
-// Judged, for no photograph shows them: every wall that looks north, the grey house's walls and openings, the west wall of the gabled wing below the hedge, what stands behind the long glazing.
-// T is the blue house's frame, B the white one's: u runs to the east, o out to the south; heights are above mean sea level.
+// The long house is as in P1121 (2024), white; it was blue in 2018 (P22). Its north wing is as the survey of 2023 has it, 1.2 m higher than in 2018, with a flat-topped dormer on the side over the garages.
+// Judged, for no photograph shows them: every wall that looks north, the grey house's walls and openings, the west wall of the gabled wing below the hedge, the windows of the raised wing, what stands behind the long glazing.
+// T is the long house's frame, B the white one's: u runs to the east, o out to the south; heights are above mean sea level.
 import { glazing } from '../kit.js';
 import { lichen } from '../recipes.js';
 import { Frame } from '../parts.js';
@@ -17,7 +17,7 @@ import { casement, roundWindow, sillsAt, upAndOver } from '../kit/windows.js';
 import { eastTerrace, palmGarden } from './pennlyoneastgarden.js';
 
 const T = new Frame(240.946, -471.723, 0.97446, 0.22456), B = new Frame(250.69, -458.322, 0.9276, 0.37357), BN = B.back(0, 0), BE = (u) => B.across(u, 0, 1), BW = (u) => B.across(u, 0, -1);
-const WHITE = of('render', 0xf0f0ec), BLUE = of('render', 0x2f7ca8), TRIM = gloss(0xf3f4f3), DARK = gloss(0x25282b, 'black'), TAN = gloss(0x84541f, 'brown'), FELT = of('concrete', 0x8b8f8f), PALE = of('concrete', 0xb9b8b0), OCHRE = of('concrete', 0xa0763c), GREYCREST = of('concrete', 0x757a7a), CURB = of('concrete', 0xa9a9a2);
+const WHITE = of('render', 0xf0f0ec), TRIM = gloss(0xf3f4f3), DARK = gloss(0x25282b, 'black'), TAN = gloss(0x84541f, 'brown'), FELT = of('concrete', 0x8b8f8f), PALE = of('concrete', 0xb9b8b0), OCHRE = of('concrete', 0xa0763c), GREYCREST = of('concrete', 0x757a7a), CURB = of('concrete', 0xa9a9a2);
 const kind = (slate, growth, grown, afar, more) => ({ cover: of('slate', afar), slates: { slate, growth, grown, wide: 0.27, gauge: 0.2, vary: 0.07, ...more } });
 const GREEN = kind([0x66706d, 0x6c7672, 0x5f6966], [0x7b8479, 0x838a7c], lichen({ ridge: 0.1, all: 0.05 }), 0x67716e), GREY = kind([0x757c7b, 0x7b8280, 0x6f7675], [0x888d86, 0x7f857c], lichen({ ridge: 0.04, all: 0.03 }), 0x757c7b, { vary: 0.07 });
 const DUSK = kind([0x464950, 0x4b4f54, 0x41444a], [0x595850, 0x605d50], lichen({ ridge: 0.1, all: 0.05 }), 0x474b50), UMBER = kind([0x565049, 0x5c554f, 0x504944], [0x7c6136, 0x886b3a], lichen({ ridge: 0.3, all: 0.04 }), 0x58514a), BROWN = kind([0x655a4c, 0x6d6051, 0x5e5346], [0x9b7230, 0xaa7e36, 0x906a34], lichen({ ridge: 0.5, all: 0.05 }), 0x675b4c);
@@ -29,14 +29,15 @@ const place = (f, list) => list.map(([u, o]) => { const [x, , z] = f.at(u, o, 0)
 // A rooflight in a slope: f looks down it, its ridge `mid` and its eave at o, y; k: the shares of the slope it lies between
 const light = (m, f, u0, u1, [mid, ridge], [o, y], from, to, sash) => { if (m.level > 0.5) m.skylight(f, { u0, u1, mid, ridge, o, y, from, to, sash }); };
 
-// The blue house: one long roof, three small dark windows in its west gable, a lower wing to the lane with the garage doors in its side
-function blueHouse(m) {
-  const foot = 4.2, ridge = [-2.87, 10.03], front = { o: -0.22, eave: [0.05, 7.88] }, back = { o: -5.85, eave: [-6.1, 7.65] }, garage = [[-10.86, -8.89], [-8.2, -6.23]].map(([a, b]) => gap(a, b, 4.6, 6.9));
-  gabledBlock(m, T, { u0: -0.19, u1: 12.67, ridge, front, back, foot, ...GREEN, crest: GREYCREST, over: [0.1, 0.05], barge: { look: DARK, high: 0.2 }, spout: DARK, seed: 3, walls: { front: { look: BLUE }, left: { look: BLUE, holes: some(m, [dark(-4.88, -4.15, 5.85, 6.92), dark(-3.77, -3.25, 5.85, 6.9), dark(-2.5, -1.26, 5.85, 6.86, [0.5])]) }, right: { look: WHITE }, back: { look: BLUE, holes: some(m, [dark(4.9, 6.5, 5.7, 6.9, [0.5]), two(2.2, 3.4, 5.75, 6.9)]) } } });
-  gabledCross(m, T, { way: -1, mid: 9.8, half: 2.45, from: -4.2, to: -11.3, top: 8.7, eave: [2.62, 6.96], foot, ...SEDGE, crest: GREYCREST, over: 0.08, barge: { look: DARK, high: 0.16 }, spout: DARK, seed: 5, walls: { low: { look: BLUE, holes: some(m, garage) }, high: { look: BLUE }, end: { look: BLUE, holes: some(m, [two(9.2, 10.4, 5.7, 6.9)]) } } });
+// The long white house, once blue: one long roof, three small dark windows in its west gable, a wing to the lane nearly as high with the garage doors in its side and a flat-topped dormer over them
+function longHouse(m) {
+  const foot = 4.2, ridge = [-2.87, 10.03], front = { o: -0.22, eave: [0.05, 7.88] }, back = { o: -5.85, eave: [-6.1, 7.65] }, WING = [0, 9.95], garage = [[-10.86, -8.89], [-8.2, -6.23]].map(([a, b]) => gap(a, b, 4.6, 6.9));
+  gabledBlock(m, T, { u0: -0.19, u1: 12.67, ridge, front, back, foot, ...GREEN, crest: GREYCREST, over: [0.1, 0.05], barge: { look: TRIM, high: 0.2 }, spout: DARK, seed: 3, walls: { front: { look: WHITE }, left: { look: WHITE, holes: some(m, [dark(-4.88, -4.15, 5.85, 6.92), dark(-3.77, -3.25, 5.85, 6.9), dark(-2.5, -1.26, 5.85, 6.86, [0.5])]) }, right: { look: WHITE }, back: { look: WHITE, holes: some(m, [dark(4.9, 6.5, 5.7, 6.9, [0.5]), two(2.2, 3.4, 5.75, 6.9)]) } } });
+  gabledCross(m, T, { way: -1, mid: 9.8, half: 2.45, from: -4.2, to: -11.3, top: WING[1], eave: [2.62, 7.88], foot, ...GREEN, crest: GREYCREST, over: 0.08, barge: { look: TRIM, high: 0.16 }, spout: DARK, seed: 5, walls: { low: { look: WHITE, holes: some(m, garage) }, high: { look: WHITE }, end: { look: WHITE, holes: some(m, [two(9.2, 10.4, 5.7, 6.9), two(9.3, 10.3, 7.9, 8.9)]) } } });
   if (m.level > 0.5) for (const h of garage) upAndOver(m, T.across(7.35, 0, -1), { ...h, look: TAN });
-  // two rooflights at the west end, a larger one propped open at the east (P1431, P22)
-  const S = [ridge, [0.05, 7.88]]; light(m, T, 1.05, 1.75, ...S, 0.36, 0.72); light(m, T, 2.8, 3.5, ...S, 0.36, 0.72); light(m, T, 8.55, 9.6, ...S, 0.3, 0.66, DARK); if (m.level > 1) { m.flat(T, [[8.6, -1.9, 9.42], [9.55, -1.9, 9.42], [9.55, -0.98, 9.1], [8.6, -0.98, 9.1]], [0, 0.33, 1], gloss(0x9fb0ba, 'grey')); m.flat(T, [[8.6, -1.9, 9.39], [9.55, -1.9, 9.39], [9.55, -0.98, 9.07], [8.6, -0.98, 9.07]], [0, -0.33, -1], DARK); }
+  boxDormer(m, T.across(9.8, 0, -1), { u0: -8.45, u1: -5.65, o: 2.5, foot: 8.05, lid: 9.72, slope: [WING, [2.62, 7.88]], holes: some(m, [dark(-8.15, -7.2, 8.4, 9.4, [0.5]), dark(-6.9, -5.95, 8.4, 9.4, [0.5])]), look: TRIM, cheeks: WHITE, edge: TRIM, cover: FELT, thick: 0.12, over: 0.12 });
+  // four rooflights in the long roof (P1121)
+  const S = [ridge, [0.05, 7.88]]; for (const [a, b] of [[1.05, 1.75], [2.8, 3.5], [5.0, 5.75], [8.6, 9.35]]) light(m, T, a, b, ...S, 0.36, 0.72);
 }
 
 // The white slated house: P1412 stands before its front: two dark rooflights, a window with a narrow light and a broad one, another by the palm
@@ -102,10 +103,10 @@ function hippedHouse(m) {
   const E = B.across(12.3, 0, 1); light(m, E, 17.0, 17.75, [0, 11.65], [3.3, 9.05], 0.26, 0.54, TRIM); light(m, B.across(8.9, 0, -1), -18.0, -17.25, [0, 11.65], [3.15, 9.05], 0.26, 0.5, DARK);
   // the upper room's west side, one dark-framed pane over the slates (P44)
   const W = BW(9.84); if (m.level > 0.5) { m.box(W, -16.45, -14.65, -0.02, 0.05, 9.86, 11.06, DARK, { under: true, back: true }); m.flat(W, [[-16.35, 0.06, 9.96], [-14.75, 0.06, 9.96], [-14.75, 0.06, 10.98], [-16.35, 0.06, 10.98]], [0, 1, 0], gloss(0x7f93ad, 'grey')); }
-  // the flat roofs round it, towards the lane and the blue house
+  // the flat roofs round it, towards the lane and the long house
   const flat = (list, top, skip = []) => flatBlock(m, place(B, list), { y0: 4.3, top, look: WHITE, sunk: 0.05, roof: FELT, cope: CURB, walls: list.map((_, i) => (skip.includes(i) ? { none: true } : { holes: ({ long }) => (long > 4 ? some(m, [two(long * 0.3 - 0.55, long * 0.3 + 0.55, 6.5, 7.6), ...(long > 6 ? [two(long * 0.7 - 0.55, long * 0.7 + 0.55, 6.5, 7.6)] : [])]) : []) })) });
   flat([[5.72, -14.0], [5.72, -19.0], [2.5, -18.8], [2.5, -14.0]], 8.5, [0]); flat([[10.4, -20.72], [10.4, -24.3], [5.8, -24.3], [5.8, -20.72]], 8.5, [3]); flat([[17.7, -20.5], [18.3, -24.5], [10.42, -25.6], [10.42, -20.72]], 8.52);
 }
 
-const cluster = (m) => { blueHouse(m); gableWing(m); whiteHouse(m); frontRoom(m); hippedHouse(m); palmGarden(m); eastTerrace(m); };
+const cluster = (m) => { longHouse(m); gableWing(m); whiteHouse(m); frontRoom(m); hippedHouse(m); palmGarden(m); eastTerrace(m); };
 export const PENNLYON_EAST = { 233000852: built(cluster), 992434015: built(slatedHouse), 992434016: built(laneHouse) };

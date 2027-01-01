@@ -1,14 +1,15 @@
-// The north end of the Porthmellon estate, St Mary's: the big pale shed in the middle of the yard (OpenStreetMap 232838219), the tall flat-roofed one beside it (..220), the long dark shed by the track with a cross gable at its end (..238), the grey one behind it in the hedge (233007289),
+// The north end of the Porthmellon estate, St Mary's: the big pale shed in the middle of the yard (OpenStreetMap 232838219), the tall flat-roofed one beside it (..220), the long shed by the track whose far end rises (..238), the grey one behind it in the hedge (233007289),
 // and two small ones, the low shed with four clear strips (232838225) and the little grey-roofed one in the yard (..237).
 // Read from two photographs from the air that look at them from opposite sides: P84, undated, from the north-east, and P431, of May 2013, from the south-west, with the laser survey; the same corners in both come out within half a metre. P1154 shows the grey roof behind from the road above.
-// The sheds are as in 2013. By then the big one had its pale sheets (in P84 it is dark, with two long clear strips), and the long one still had its old low roof: where the same lights show in both photographs its ridge comes out at 7.1 m. The survey of 2023 has a newer and higher roof there.
-// Judged, as no photograph shows them: every door but the open bay and the narrow door in the long shed's yard side; the big shed's low annex (survey and map; P431 has only a grey-brown patch there); the small sheds' doors and lower walls; all walls that stand in the hedge.
+// The big shed and the long one are as P1631, a later picture from high up, and the survey of 2023 have them: new pale roofs with solar panels, the long one in three slopes where it had a low ridge and a cross gable before. The others are as in 2013.
+// Judged, as no photograph shows them: the two sheds' far walls since then, and how many panels lie in each block (P1631 shows the blocks, not every panel); every door but the open bay and the narrow door in the long shed's yard side; the big shed's low annex (survey and map; P431 has only a grey-brown patch there); the small sheds' doors and lower walls; all walls that stand in the hedge.
 // Each shed has its ridge along u, its middle at 0, 0, o out from the ridge; heights are metres over mean sea level.
 import { corrugated } from '../kit.js';
 import { Frame } from '../parts.js';
 import { built, gloss, of, outward } from '../kit/basics.js';
+import { solarPanels } from '../kit/roofs.js';
 import { boardCrate, bulkBag, pallets, tarpaulin } from '../kit/quayside.js';
-import { boardedBarn, laidWall, openBay, pentBlock, railDoor, sheetShed } from '../kit/walls.js';
+import { boardedBarn, laidWall, openBay, pentBlock, railDoor, sheetGable, sheetShed } from '../kit/walls.js';
 import { plankDoors } from '../kit/windows.js';
 
 const turned = (x, z, deg) => new Frame(x, z, Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)), LAND = new Frame(0, 0, 1, 0), sheet = (hex) => of('sheet', hex), cement = (hex) => of('concrete', hex);
@@ -17,11 +18,13 @@ const boards = (...tones) => ({ look: of('boards', tones[0]), boards: { tones, l
 // A door on a shed's end wall, o0..o1 in the shed's own o.
 const atEnd = (f, u, way, o0, o1) => { const { g, s } = outward(f, u, way), [a, b] = [s * o0, s * o1].sort((p, q) => p - q); return { g, u0: a, u1: b }; };
 
-// ---- the big shed: cream-white ribbed sheets all over; its ridge runs north-east, o to the south-east
-const G = () => turned(868.64, -667.09, -40.6), PALE = sheet(0xd9dcd0), TRIM = sheet(0xbfc2b8), LEAF = sheet(0x8d958f), BROWNISH = cement(0x948c84);
+// ---- the big shed: cream ribbed sheets, its roof white now, with two blocks of solar panels on the slope to the yard over a wall of grey and dark blue-grey sheets (P1631); its ridge runs north-east, o to the south-east
+const G = () => turned(868.64, -667.09, -40.6), PALE = sheet(0xe2e3e4), TRIM = sheet(0xbfc2b8), LEAF = sheet(0x8d958f), BROWNISH = cement(0x948c84);
 function big(m) {
-  const f = G(), wall = clad(0xcfd1c5); boardedBarn(m, f, { u0: -8.95, u1: 8.95, ridge: [0.1, 8.28], ...both(6.0, 6.2, 7.0), foot: 2.1, cover: { sheet: PALE, waves: { pitch: 0.2, deep: 0.035, hollow: 0.14, vary: 0.05 } }, verge: TRIM, cap: TRIM, over: 0.16, spout: TRIM, seed: 3, walls: { front: wall, back: wall, left: wall, right: wall } });
-  for (const [a, b] of [[-6.6, -2.4], [2.2, 6.4]]) railDoor(m, f, { u0: a, u1: b, y0: 2.5, y1: 5.9, o: 6.0, look: LEAF, trim: TRIM, way: 0, seed: a + 9 });
+  const f = G(), wall = clad(0xcfd1c5), R = [0.1, 8.28], eave = (o) => R[1] - ((R[1] - 7.0) / 6.1) * (o - R[0]); boardedBarn(m, f, { u0: -8.95, u1: 8.95, ridge: R, ...both(6.0, 6.2, 7.0), foot: 2.1, cover: { sheet: PALE, waves: { pitch: 0.2, deep: 0.035, hollow: 0.14, vary: 0.05 } }, verge: PALE, cap: PALE, over: 0.16, spout: TRIM, seed: 3, walls: { front: clad(0x96938f, 0.3), back: wall, left: wall, right: wall } });
+  sheetGable(m, f, { o: 6.03, y0: 2.1, top: [[-0.6, eave(6.0) - 0.08], [8.95, eave(6.0) - 0.08]] }, sheet(0x686c7a), { pitch: 0.3, deep: 0.035, streaks: 0.1, seed: 12 }); // the darker half of the yard side
+  if (m.level > 0.5) for (const [a, b] of [[-7.95, -0.3], [0.95, 8.35]]) solarPanels(m, f, { u0: a, u1: b, top: [1.5, eave(1.5)], foot: [5.75, eave(5.75)], across: 7, down: 2, proud: 0.035, cells: CELL, frame: RAIL });
+  for (const [a, b] of [[-6.6, -2.4], [2.2, 6.4]]) railDoor(m, f, { u0: a, u1: b, y0: 2.5, y1: 5.9, o: 6.04, look: LEAF, trim: TRIM, way: 0, seed: a + 9 });
   const d = atEnd(f, 8.95, 1, -4.6, -3.7); railDoor(m, d.g, { u0: d.u0, u1: d.u1, y0: 2.75, y1: 4.8, leaves: 1, look: LEAF, trim: TRIM, way: 0, seed: 5 });
   // the low annex on its north-west side
   const low = plate(0x9a948a); pentBlock(m, f, { u0: -3.1, u1: 3.5, high: [-6.0, 5.35], low: [-10.0, 4.95], foot: 2.1, walls: { back: low, left: low, right: low }, over: [0.1, 0.1, 0, 0.12], lay: (q, g, { u0, u1, rows: [a, b] }) => corrugated(q, g, { u0, u1, o0: a[0], y0: a[1], o1: b[0], y1: b[1] }, BROWNISH, { pitch: 0.146, deep: 0.04, vary: 0.14, seed: 8 }), cover: BROWNISH, verge: of('boards', 0x857c70), seed: 6 });
@@ -36,28 +39,38 @@ function tall(m) {
   railDoor(m, f, { u0: 2.6, u1: 6.2, y0: 2.75, y1: 6.2, o: front, look: sheet(0xa9b2af), trim: sheet(0xd3d8d6), way: -1, seed: 4 });
 }
 
-// ---- the long shed: wavy cement sheets with a row of small clear ones in each slope, two of them still bright. u runs north-west from the yard's inland end, o to the north-east; X is the cross gable at its far end, u along the other's o
-const L = () => turned(844.53, -646.54, -136.8), X = () => turned(835.27, -655.23, -46.8), GREY = cement(0x6f6b6b), DUST = cement(0x787373), BARN = boards(0x6a6163, 0x625a5c, 0x736a6a, 0x585153);
-const NEAR = [0x918d8c, 0x8f8b8b, 0x958e88, 0x9a928a, 0x8f898a, 0x969397, 0xd0cfcb, 0xcdd0bd, 0x959299, 0x978e8c, 0x8b8688, 0x989597], FAR = [0xb7b5b2, 0xc2c0ba, 0xbdbab4, 0xaeaaa8, 0x9f9b9b, 0x9a9698, 0x9f9b9b, 0x979395, 0x9c9898, 0x959193, 0x999596];
+// ---- the long shed since it was rebuilt: one wide white slope up from the hedge side with two blocks of solar panels on it, a step down to a narrower grey slope on the yard side, and at the far end a part whose roof rises to the end wall (P1631 and the survey).
+// u runs north-west from the yard's inland end, o to the north-east
+const L = () => turned(844.53, -646.54, -136.8), WHITER = sheet(0xe4e5ea), GREYER = sheet(0xb9b9bf), FLASH = sheet(0xd3d4da), BARN = boards(0x6a6163, 0x625a5c, 0x736a6a, 0x585153), CELL = of('render', 0x3b3c49), RAIL = gloss(0xb4b6bd);
+// A rectangular slope of ribbed sheets from `top` to `foot` ([o, y]), with a thin edge round it.
+function slope(m, f, u0, u1, top, foot, look, seed) {
+  const d = 0.05, n = [0, (top[1] - foot[1]) / Math.abs(foot[0] - top[0]) * Math.sign(foot[0] - top[0]), 1];
+  if (m.level > 1) corrugated(m, f, { u0, u1, o0: top[0], y0: top[1], o1: foot[0], y1: foot[1] }, look, { pitch: 0.25, deep: 0.03, hollow: 0.1, vary: 0.05, seed });
+  m.flat(f, [[u0, top[0], top[1] - d], [u1, top[0], top[1] - d], [u1, foot[0], foot[1] - d], [u0, foot[0], foot[1] - d]], n, { ...look, whole: true });
+  for (const [a, b] of [[u0 - 0.02, u0 + 0.06], [u1 - 0.06, u1 + 0.02]]) m.flat(f, [[a, top[0], top[1] + 0.035], [b, top[0], top[1] + 0.035], [b, foot[0], foot[1] + 0.035], [a, foot[0], foot[1] + 0.035]], n, FLASH);
+}
 function long(m) {
-  const f = L(), FLOOR = 2.45, bay = { u0: -10.6, u1: -7.95, y0: FLOOR, y1: 4.35 }, door = { u0: -15.0, u1: -14.15, y0: FLOOR, y1: 4.6 }, EAVE = 7.12 - (1.13 / 6.5) * 6.25 - 0.07, cut = (h) => ({ ...h, style: null, sill: false, deep: 0.1 });
-  const strips = (list, side) => list.map((hex, i) => ({ side, u0: -16.3 + 2 * i, u1: -15.3 + 2 * i, from: 2.2, to: 3.45, look: sheet(hex) }));
-  sheetShed(m, f, { u0: -16.9, u1: 11.2, ridge: [0, 7.12], front: { o: 6.25, eave: [6.5, 5.99] }, back: { o: -6.45, eave: [-6.7, 5.95] }, foot: 2.0, sheet: { front: GREY, back: DUST }, lengths: [0.52], lights: [...strips(NEAR, 1), ...strips(FAR, -1)], walls: { back: BARN, left: BARN }, over: 0.17, seed: 5 });
-  // the yard side: blue-grey as far as its middle, brown boards from there on (the bushes hide most of those)
-  laidWall(m, f, { u0: -16.9, u1: 0, o: 6.25, y0: 2.0, top: [[-16.9, EAVE], [0, EAVE]] }, { ...plate(0x858890), stain: { marks: [0x777a83, 0x93969c, 0x6c6e76], much: 0.35, cell: 0.14 }, holes: m.level > 0.5 ? [cut(door), cut(bay)] : [] }, 1, 3);
-  laidWall(m, f, { u0: 0, u1: 11.2, o: 6.25, y0: 2.0, top: [[0, EAVE], [11.2, EAVE]] }, BARN, 1, 4);
-  openBay(m, f, { ...bay, o: 6.15 }); if (m.level > 0.5) plankDoors(m, f, { ...door, o: 6.17, wide: 0.14, tones: [0x3a3740, 0x34313a, 0x413e47], seed: 2 });
+  const f = L(), FLOOR = 2.45, A = -16.9, B = 17.85, back = -6.45, front = 6.4, step = 2.3, wide = (o) => 7.92 - 0.1676 * (step - o), yard = (o) => 6.9 - 0.14 * (o - step), rise = (u) => 6.95 + 0.17 * (u - 12), edge = -2.5, E = f.across(0, 0, 1), some = m.level > 0.5;
+  slope(m, f, A - 0.15, B + 0.12, [step + 0.12, wide(step + 0.12)], [back - 0.25, wide(back - 0.25)], WHITER, 3); slope(m, f, A - 0.15, 11.9, [step, yard(step)], [front + 0.25, yard(front + 0.25)], GREYER, 5);
+  slope(m, E, -front - 0.2, -edge, [B + 0.14, rise(B + 0.14)], [8.0, rise(8.0)], GREYER, 7);
+  // two blocks of panels on the wide slope
+  const on = (o) => [o, wide(o)]; if (some) { solarPanels(m, f, { u0: -14.1, u1: 1.5, top: on(-3.85), foot: on(-5.95), across: 9, down: 2, proud: 0.035, cells: CELL, frame: RAIL }); solarPanels(m, f, { u0: -14.1, u1: 8.3, top: on(-0.8), foot: on(-2.95), across: 13, down: 2, proud: 0.035, cells: CELL, frame: RAIL }); }
+  // the upright strip where the white slope stands over the other, the one beside the raised end, and its far wall
+  m.wall(f, { u0: A, u1: B, o: step, y0: 6.5, top: [[A, wide(step) - 0.05], [B, wide(step) - 0.05]], look: FLASH }); m.wall(f.back(0, 0), { u0: -B, u1: -12.9, o: -edge, y0: 6.6, top: [[-B, rise(B) - 0.05], [-12.9, rise(12.9) - 0.05]], look: FLASH });
+  laidWall(m, E, { u0: -front, u1: -back, o: B, y0: 2.0, top: [[-front, rise(B) - 0.05], [-edge, rise(B) - 0.05], [-edge + 0.01, wide(edge) - 0.05], [-back, wide(back) - 0.05]] }, BARN, 1, 6);
+  laidWall(m, f.across(0, 0, -1), { u0: back, u1: front, o: -A, y0: 2.0, top: [[back, wide(back) - 0.05], [step, wide(step) - 0.05], [step + 0.01, yard(step) - 0.05], [front, yard(front) - 0.05]] }, BARN, 1, 7);
+  laidWall(m, f.back(0, 0), { u0: -B, u1: -A, o: -back, y0: 2.0, top: [[-B, wide(back) - 0.05], [-A, wide(back) - 0.05]] }, BARN, 1, 8);
+  // the yard side: blue-grey as far as its middle, brown boards from there on (the bushes hide most of those), as it was in P431
+  const bay = { u0: -10.6, u1: -7.95, y0: FLOOR, y1: 4.35 }, door = { u0: -15.0, u1: -14.15, y0: FLOOR, y1: 4.6 }, cut = (h) => ({ ...h, style: null, sill: false, deep: 0.1 }), e = yard(front) - 0.05;
+  laidWall(m, f, { u0: A, u1: 0, o: front, y0: 2.0, top: [[A, e], [0, e]] }, { ...plate(0x858890), stain: { marks: [0x777a83, 0x93969c, 0x6c6e76], much: 0.35, cell: 0.14 }, holes: some ? [cut(door), cut(bay)] : [] }, 1, 3);
+  laidWall(m, f, { u0: 0, u1: B, o: front, y0: 2.0, top: [[0, e], [8.35, e], [B, rise(B) - 0.05]] }, BARN, 1, 4);
+  openBay(m, f, { ...bay, o: front - 0.1 }); if (some) plankDoors(m, f, { ...door, o: front - 0.08, wide: 0.14, tones: [0x3a3740, 0x34313a, 0x413e47], seed: 2 });
 }
 // The pale concrete edge of the lane along it (P431), a few centimetres over the survey's ground.
 const EDGE = [[839.6, -667.9, 2.66], [841.5, -665.5, 2.55], [843.3, -663.1, 2.43], [845.7, -660.6, 2.3], [848.0, -658.1, 2.3], [850.4, -655.7, 2.31], [852.8, -653.2, 2.33]];
 function edge(m) {
   for (let i = 0; i + 1 < EDGE.length; i++) { const [[x, z, y], [X1, Z1, Y1]] = [EDGE[i], EDGE[i + 1]], l = Math.hypot(X1 - x, Z1 - z), [a, b] = [(-(Z1 - z) / l) * 0.7, ((X1 - x) / l) * 0.7]; m.flat(LAND, [[x - a, z - b, y], [x + a, z + b, y], [X1 + a, Z1 + b, Y1], [X1 - a, Z1 - b, Y1]], [0, 0, 1], cement(i % 2 ? 0xb0aca3 : 0xaaa69d)); }
 }
-function cross(m) {
-  const g = X(), rows = [[-1.0, 0xc9c9c6, 0xbdbab6], [2.4, 0xe4e6e4, 0xd6d4cf], [5.45, 0xcfcfcc, 0x867c75], [-4.4, 0xa9a6a4, 0x8d8886]];
-  sheetShed(m, g, { u0: -6.8, u1: 6.75, ridge: [0, 7.55], front: { o: 4.45, eave: [4.7, 6.5] }, back: { o: -4.8, eave: [-5.05, 6.45] }, foot: 2.0, sheet: { front: cement(0x6c6768), back: cement(0x69635f) }, lengths: [0.55], lights: rows.flatMap(([u, a, b]) => [{ side: 1, u0: u - 0.5, u1: u + 0.5, from: 0.7, to: 2.35, look: sheet(a) }, { side: -1, u0: u - 0.5, u1: u + 0.5, from: 0.8, to: 2.3, look: sheet(b) }]), walls: { front: BARN, back: BARN, left: BARN, right: BARN }, over: 0.2, seed: 9 });
-}
-
 // ---- the grey shed in the hedge behind: steeper, narrow clear strips, a pale wall on the lane side; u runs south-east, o to the south-west
 const H = () => turned(826.31, -640.19, 44.6);
 function hedge(m) {
@@ -97,4 +110,4 @@ function yard(m) {
   pallets(m, S(), 3.9, -5.2, 2.85, { high: 7, turn: 0.2, paints: [0x8b8276, 0x7d7468, 0xa39a8e], seed: 3 }); boardCrate(m, S(), -5.6, -4.7, 3.0, { l: 1.7, w: 1.2, h: 0.8, turn: 0.4, seed: 2 }); bulkBag(m, LAND, 841.2, -675.6, 2.9, { turn: 0.5, seed: 2 });
 }
 
-export const PORTHMELLON_ESTATE_NORTH = { 232838219: built(big), 232838220: built(tall), 232838238: built(long, cross, edge), 233007289: built(hedge), 232838225: built(low, yard), 232838237: built(little) };
+export const PORTHMELLON_ESTATE_NORTH = { 232838219: built(big), 232838220: built(tall), 232838238: built(long, edge), 233007289: built(hedge), 232838225: built(low, yard), 232838237: built(little) };

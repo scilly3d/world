@@ -1,7 +1,8 @@
-// The long house across the lane from the granite terrace, Higher Town, St Martin's: dark pebbledash to the lane and white to the garden, a flat-roofed annexe on its west end, and at the east end a roof that comes down nearly to the ground.
+// The long house across the lane from the granite terrace, Higher Town, St Martin's: dark pebbledash to the lane and white to the garden, a flat-roofed annexe on its west end, and at the east end a low lean-to roof behind the lane wall.
 // Read from P289 (the annexe along the lane), P1062 (the east end, by the gate of two round stones) and P54 (its garden side from the air, 2016), solved with the laser survey; P337 (1995) for the low block in the garden.
 // N: u along the lane side from the east end westward, o out to the north. A: the annexe, the same way. Metres over mean sea. Garden: tools/scenery/own/terracefacing.json.
-// Judged, not seen: the middle of the lane side and its low porch (only in the survey), the annexe's west and south walls, the glazing bars of the small gabled windows, what the east end is covered with.
+// Judged, not seen: the middle of the lane side and its low porch (only in the survey), the annexe's west and south walls, the glazing bars of the small gabled windows, the end wall over the low roof at the east and what that roof is covered with.
+// The east end is as P1062 has it, with open sky over the lane wall. In 2016 (P54), and still in the survey of 2023, one steep slope came down there nearly to the ground; P1062 has no date of its own and was first seen in a paper of 2024.
 import { plant } from '../garden.js';
 import { Frame } from '../parts.js';
 import own from './own.gen.js';
@@ -16,35 +17,34 @@ import { halfDoor, lightPane } from '../kit/windows.js';
 const N = [3076.3, -5555.4, -11.4, -1.4], A = [3065.0, -5557.4, -4.2, -0.6];
 const WHITE = gloss(0xf1f0ea), LIMEWASH = of('render', 0xe9e5d8), DASH = of('render', 0x6f675d), DASHED = { look: DASH, stain: { marks: [0x595249, 0x7f766b, 0x625b51], much: 0.5, dash: 0.012, cell: 0.07 } }, DARK = gloss(0x3a3d40, 'black'), SOFFIT = of('boards', 0x2e2c2a), PIPE = gloss(0xdfe0dc);
 const SLATES = { slate: [0x77706b, 0x6d6763, 0x827a73, 0x726e6c, 0x7b726a], growth: [0x8f8778, 0x867f70, 0x9a917f], wide: 0.42, gauge: 0.3, vary: 0.12, grown: () => 0.18 };
-const TAN = { ...SLATES, slate: [0x8b7c68, 0x80725f, 0x958571, 0x877a69], growth: [0x9a8c72, 0xa3957b] };
 
-const L = 11.35, RIDGE = [-4.28, 32.78], NORTH = [0.08, 29.77], SOUTH = [-8.12, 29.8], Z = 2.7, SW = -7.92; // Z: where the long roof ends at the east
+const L = 11.35, RIDGE = [-4.28, 32.78], NORTH = [0.08, 29.77], SOUTH = [-8.12, 29.8], Z = 2.42, SW = -7.92; // Z: where the long roof ends at the east
 const back = (o) => RIDGE[1] + ((SOUTH[1] - RIDGE[1]) * (o - RIDGE[0])) / (SOUTH[0] - RIDGE[0]), lane = (o) => RIDGE[1] + ((NORTH[1] - RIDGE[1]) * (o - RIDGE[0])) / (NORTH[0] - RIDGE[0]);
 function house(m) {
   const f = new Frame(...N), S = f.back(0, 0), fine = m.level > 1, foot = 25.2, span = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]), b = L + 0.08;
   const slope = (g, top, low, l, r, seed, how = SLATES) => { const run = span(top, low), t = ([p, q]) => (v) => p + ((q - p) * v) / run; slated(m, g, { left: t(l), right: t(r), top, foot: low, ...how, seed }); };
   const box = (low, edge, z) => (v) => (fine && v < (Math.abs(edge - RIDGE[0]) / Math.abs(low[0] - RIDGE[0])) * span(RIDGE, low) ? 4.8 : z); // the long slopes stop short at the flat box on the ridge's end
-  slated(m, f, { left: box(NORTH, -2.6, Z), right: () => b, top: RIDGE, foot: NORTH, ...SLATES, seed: 3 }); slated(m, f, { left: box(SOUTH, -6.45, Z - 0.45), right: () => b, top: RIDGE, foot: SOUTH, ...SLATES, seed: 5 });
-  for (const e of [NORTH, SOUTH]) m.flat(f, [[4.85, RIDGE[0], RIDGE[1] - 0.06], [b, RIDGE[0], RIDGE[1] - 0.06], [b, e[0], e[1] - 0.06], [Z, e[0], e[1] - 0.06]], [0, 0, -1], SOFFIT);
+  slated(m, f, { left: box(NORTH, -2.6, Z - 0.12), right: () => b, top: RIDGE, foot: NORTH, ...SLATES, seed: 3 }); slated(m, f, { left: box(SOUTH, -6.45, Z - 0.12), right: () => b, top: RIDGE, foot: SOUTH, ...SLATES, seed: 5 });
+  for (const e of [NORTH, SOUTH]) m.flat(f, [[4.85, RIDGE[0], RIDGE[1] - 0.06], [b, RIDGE[0], RIDGE[1] - 0.06], [b, e[0], e[1] - 0.06], [Z - 0.12, e[0], e[1] - 0.06]], [0, 0, -1], SOFFIT);
   m.box(f, 4.85, b, RIDGE[0] - 0.12, RIDGE[0] + 0.12, RIDGE[1] - 0.04, RIDGE[1] + 0.08, of('concrete', 0x7b746b)); for (const [e, w] of [[NORTH, 1], [SOUTH, -1]]) m.flat(f, [[b, RIDGE[0], RIDGE[1] + 0.05], [b, e[0], e[1] + 0.05], [b, e[0], e[1] - 0.12], [b, RIDGE[0], RIDGE[1] - 0.12]], [1, 0, 0], { ...of('concrete', 0x8d877d), whole: true });
-  // the east end: one steep slope down to head height, its corners cut off by two smaller ones
-  const TOP = [-2.45, 31.6], LOW = [1.3, 26.86], E = outward(f, 0, -1).g, IN = [-6.3, -2.6]; slope(E, TOP, LOW, [IN[0], -7.98], [IN[1], 0.08], 7, TAN);
-  const cut = of('slate', 0x85786a), T = [0.05, 0.05]; for (const [o, w, e, q] of [[0.08, 1, IN[1], [Z, 28.36]], [-7.98, -1, IN[0], [2.25, 29.3]]]) { m.flat(f, [[-LOW[0], o, LOW[1] + T[0]], [q[0], o, q[1] + T[1]], [-TOP[0], e, TOP[1] + T[1]]], [-0.2, w, 0.7], { ...cut, whole: true }); m.flat(f, [[q[0], o, q[1]], [q[0], o, w > 0 ? lane(o) : back(o)], [q[0], e, w > 0 ? lane(e) : back(e)], [-TOP[0], e, TOP[1]]], [-1, 0, 0], { ...DASH, whole: true }); }
+  // the east end: a low roof that falls gently to the east behind the lane wall (P1062), and over it the long roof's own end wall
+  const E = outward(f, 0, -1).g, HIGH = [-Z, 28.4], LOW = [1.42, 26.8], drop = (v) => HIGH[1] + ((LOW[1] - HIGH[1]) * (v - HIGH[0])) / (LOW[0] - HIGH[0]); slope(E, HIGH, LOW, [-8.02, -8.02], [0.12, 0.12], 7); m.flat(E, [[-8.02, HIGH[0], HIGH[1] - 0.05], [0.12, HIGH[0], HIGH[1] - 0.05], [0.12, LOW[0], LOW[1] - 0.05], [-8.02, LOW[0], LOW[1] - 0.05]], [0, 0.4, 1], { ...of('slate', 0x6a6460), whole: true }); m.box(E, -8.02, 0.12, LOW[0] - 0.03, LOW[0], LOW[1] - 0.2, LOW[1] - 0.01, { ...of('concrete', 0x6d5d4f), whole: true }, { under: true, back: true });
   // under the ridge's end, a flat box of red-brown boards with one window to the east
-  const B = [-6.55, -2.5], F = 2.42, lid = 32.42; laidWall(m, E, { u0: B[0], u1: B[1], o: -F, y0: 31.4, top: [[B[0], lid], [B[1], lid]] }, { look: of('boards', 0x6a4c42), holes: [lightPane(-6.25, -5.2, 31.7, 32.28, DARK)] }, 1, 9);
+  const B = [-6.55, -2.5], F = Z - 0.02, lid = 32.42; laidWall(m, E, { u0: B[0], u1: B[1], o: -F, y0: 31.4, top: [[B[0], lid], [B[1], lid]] }, { look: of('boards', 0x6a4c42), holes: [lightPane(-6.25, -5.2, 31.7, 32.28, DARK)] }, 1, 9);
   if (m.level > 2) uprightBoards(m, E, { u0: B[0], u1: B[1], o: -F + 0.006, y0: 31.4, top: [[B[0], lid], [B[1], lid]], holes: [{ u0: -6.25, u1: -5.2, y0: 31.7, y1: 32.28 }], tones: [0x6e5045, 0x644840, 0x775749], look: of('boards', 0x6a4c42), wide: 0.14, seed: 11 });
   for (const [o, w] of [[B[0], -1], [B[1], 1]]) m.flat(f, [[F, o, 30.8], [5.2, o, 30.8], [5.2, o, lid], [F, o, lid]], [0, w, 0], of('boards', 0x6a4c42)); m.box(f, F - 0.12, 4.9, B[0] - 0.1, B[1] + 0.1, lid - 0.02, lid + 0.1, { ...of('render', 0x6b6660), whole: true }, { under: true, back: true });
   m.flat(f, [[4.9, B[0], 30.8], [4.9, B[1], 30.8], [4.9, B[1], lid], [4.9, B[0], lid]], [1, 0, 0], of('boards', 0x6a4c42));
   m.flat(f, [[4.83, B[0], lid - 0.9], [4.83, RIDGE[0], RIDGE[1] - 0.02], [4.83, B[1], lid - 0.9]], [-1, 0, 0], { ...of('render', 0x6b6660), whole: true }); // the long roof's end over that box's lid
-  // walls: pebbledash to the lane and round the low east end, limewash to the garden
-  laidWall(m, f, { u0: -1.2, u1: Z, o: 0, y0: foot, top: [[-1.2, 26.68], [Z, 28.3]] }, DASHED, 1, 21); laidWall(m, f, { u0: Z, u1: L, o: 0, y0: foot, top: [[Z, 29.76], [L, 29.76]] }, DASHED, 1, 22); wallFlank(m, f, -1.2, -1, { o0: SW, o1: 0, y0: foot, top: [[SW, 26.85], [0, 26.85]], look: DASH, seed: 23 });
+  laidWall(m, E, { u0: SW, u1: 0, o: -Z, y0: 28.1, top: [[SW, back(SW) - 0.06], [B[0], back(B[0]) - 0.06], [B[0] + 0.01, 31.45], [B[1] - 0.01, 31.45], [B[1], lane(B[1]) - 0.06], [0, 29.72]] }, DASHED, 1, 35);
+  // walls: pebbledash to the lane and round the east end, limewash to the garden
+  laidWall(m, f, { u0: -1.2, u1: Z, o: 0, y0: foot, top: [[-1.2, 26.68], [Z, 28.19]] }, DASHED, 1, 21); laidWall(m, f, { u0: Z, u1: L, o: 0, y0: foot, top: [[Z, 29.76], [L, 29.76]] }, DASHED, 1, 22); wallFlank(m, f, -1.2, -1, { o0: SW, o1: 0, y0: foot, top: [[SW, 26.72], [0, 26.72]], look: DASH, seed: 23 });
   wallFlank(m, f, L, 1, { o0: SW, o1: 0, y0: foot, top: [[SW, back(SW) - 0.06], [RIDGE[0], RIDGE[1] - 0.06], [0, 29.76]], look: of('render', 0xa9a69d), seed: 25 });
   const D = [8.6, 3.95], door = { ...halfDoor(-5.2, -4.35, 26.1, 28.1, gloss(0x5d4130, 'brown')), step: false };
-  laidWall(m, S, { u0: -L, u1: -2.25, o: -SW, y0: foot, top: [[-L, 29.9], [-2.25, 29.9]] }, { look: LIMEWASH, holes: [{ ...door, u0: 4.35, u1: 5.2 }] }, -1, 27); laidWall(m, S, { u0: -2.25, u1: 1.2, o: -SW, y0: foot, top: [[-2.25, 29.25], [1.2, 26.88]] }, { look: LIMEWASH }, -1, 29);
+  laidWall(m, S, { u0: -L, u1: -Z, o: -SW, y0: foot, top: [[-L, 29.72], [-Z, 29.72]] }, { look: LIMEWASH, holes: [{ ...door, u0: 4.35, u1: 5.2 }] }, -1, 27); laidWall(m, S, { u0: -Z, u1: 1.2, o: -SW, y0: foot, top: [[-Z, 28.3], [1.2, 26.8]] }, { look: LIMEWASH }, -1, 29);
   for (const u of D) slatedDormer(m, S, { mid: -u, half: 0.55, face: 8.2, back: 6.6, foot: 28.8, eave: 30.5, top: 31.1, win: { half: 0.42, y0: 29.05, y1: 30.35, style: { split: [0.5] } }, clad: LIMEWASH, slates: SLATES, board: WHITE, ridge: of('concrete', 0x7b746b), lip: 0.1, over: 0.08, seed: u });
-  m.flat(f, [[-1.3, 0.16, 26.68], [Z, 0.16, 28.33], [Z, 0.16, 28.5], [-1.3, 0.16, 26.88]], [0, 1, 0], { ...of('concrete', 0x6d5d4f), whole: true }); m.flat(f, [[-1.3, 0.16, 26.68], [Z, 0.16, 28.33], [Z, 0, 28.33], [-1.3, 0, 26.68]], [0, 0, -1], SOFFIT); m.flat(f, [[-1.3, 0.16, 26.88], [Z, 0.16, 28.5], [Z, 0, 28.5], [-1.3, 0, 26.88]], [0, 0, 1], of('concrete', 0x6d5d4f));
+  m.flat(f, [[-1.3, 0.16, 26.68], [Z, 0.16, 28.22], [Z, 0.16, 28.42], [-1.3, 0.16, 26.88]], [0, 1, 0], { ...of('concrete', 0x6d5d4f), whole: true }); m.flat(f, [[-1.3, 0.16, 26.68], [Z, 0.16, 28.22], [Z, 0, 28.22], [-1.3, 0, 26.68]], [0, 0, -1], SOFFIT); m.flat(f, [[-1.3, 0.16, 26.88], [Z, 0.16, 28.42], [Z, 0, 28.42], [-1.3, 0, 26.88]], [0, 0, 1], of('concrete', 0x6d5d4f));
   // the white pipe under the cut edge of the roof, and the one down the wall (P1062)
-  if (m.level > 0.5) m.mesh.bar(f.at(-1.3, 0.1, 26.62), f.at(Z, 0.1, 28.26), 0.045, PIPE, m.level > 2 ? 9 : 4); if (fine) { m.box(f, Z, L, 0.1, 0.2, 29.62, 29.74, PIPE, { under: true, back: true }); for (const [p, q] of [[-L, -9.2], [-8.0, -4.55], [-3.35, -2.3]]) m.box(S, p, q, 8.1, 8.2, 29.64, 29.76, PIPE, { under: true, back: true }); pipe(m, f, 3.1, 0, 25.6, 29.65, PIPE); }
+  if (m.level > 0.5) m.mesh.bar(f.at(-1.3, 0.1, 26.62), f.at(Z, 0.1, 28.15), 0.045, PIPE, m.level > 2 ? 9 : 4); if (fine) { m.box(f, Z, L, 0.1, 0.2, 29.62, 29.74, PIPE, { under: true, back: true }); for (const [p, q] of [[-L, -9.2], [-8.0, -4.55], [-3.35, -2.3]]) m.box(S, p, q, 8.1, 8.2, 29.64, 29.76, PIPE, { under: true, back: true }); pipe(m, f, 3.1, 0, 25.6, 29.65, PIPE); }
 }
 // A low white block in the garden, with a long window, a small one to the east, and pale sheets that let the light through.
 function block(m) {

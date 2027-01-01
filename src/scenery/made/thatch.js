@@ -1,5 +1,5 @@
-// Thatch, Dolphin Town, Tresco: a white cottage across the lane from the churchyard gate, its front of big limewashed stones over a black foot, and behind the ridge one long slope of slates that comes down low over the back rooms.
-// Solved with St Nicholas' Church from eight photographs at once: P1312 (the front), P1204 and P1205 (from the air, years later). Two looks: P1312 has grey stacks and a red door; by P1204 the stacks are white and the door blue-grey. This is P1312's.
+// Thatch, Dolphin Town, Tresco: a white cottage across the lane from the churchyard gate, its front of big limewashed stones down to the ground, and behind the ridge one long slope of slates that comes down low over the back rooms.
+// Solved with St Nicholas' Church from eight photographs at once: P1312 (the front), P1204 and P1205 (from the air, years later). P1312 has grey stacks, a black foot and a red door; by P1204 the stacks and foot are white and the door blue-grey, with two pots before the wall. This is P1204's look, on P1312's detail.
 // F: u along the front from its left corner to the right, o out to the lane, heights over mean sea.
 // Judged: the west gable, a small dark shape in P1204 and P1205, drawn as bare grey stone with the two pipes they show; the east gable and the back, which no photograph shows, left plain and white. The wire that comes to the left stack in P1312 is left out: where it comes from is not in any photograph.
 import OWN from './own.gen.js';
@@ -9,30 +9,33 @@ import { Frame } from '../parts.js';
 import { gloss, hexes, of } from '../kit/basics.js';
 import { laidStack } from '../kit/chimneys.js';
 import { bentPipe, nameplate } from '../kit/fittings.js';
+import { roundPot } from '../kit/furniture.js';
 import { roadLine } from '../kit/ground.js';
+import { set } from '../kit/planting.js';
 import { gabledBlock, GREY_RUBBLE, PAINTED_RUBBLE } from '../kit/walls.js';
 import { paintedGap, paintedSash, twinDoor } from '../kit/windows.js';
 import { heapedWall } from '../kit/yardwalls.js';
 
 export const F = new Frame(-826.24, -5440.15, 0.9491, 0.3149);
-const L = 8.67, FOOT = 4.28, RIDGE = [-2.17, 9.78], WHITE = of('render', 0xdcdeda), BLACK = gloss(0x25272b, 'black'), GREY = gloss(0x9ea39f, 'grey'), MAHOGANY = gloss(0x5f2a20, 'brown');
+const L = 8.67, FOOT = 4.28, RIDGE = [-2.17, 9.78], WHITE = of('render', 0xdcdeda), BLACK = gloss(0x25272b, 'black'), GREY = gloss(0x9ea39f, 'grey'), DOORGREY = gloss(0x86959f, 'grey');
 const LIME = { ...PAINTED_RUBBLE, high: [0.2, 0.42], long: [0.28, 0.95], rag: 0.055, swell: 0.022, rough: 0.014, split: 0.3 };
-const pane = (u0, u1, y0, y1) => paintedGap(u0 - 0.035, u1 + 0.035, y0, y1 + 0.03, { band: 0.11, reveal: WHITE, tell: 0.05 }), PANES = [pane(1.94, 2.73, 6.95, 7.97), pane(5.98, 6.82, 6.89, 7.86), pane(1.81, 2.65, 5.17, 6.38), pane(6.2, 7.0, 5.15, 6.25)], DOOR = twinDoor(3.91, 4.66, 4.57, 6.3, MAHOGANY, { deep: 0.2, metal: gloss(0xc9a860, 'yellow') });
+const pane = (u0, u1, y0, y1) => paintedGap(u0 - 0.035, u1 + 0.035, y0, y1 + 0.03, { band: 0.11, reveal: WHITE, tell: 0.05 }), PANES = [pane(1.94, 2.73, 6.95, 7.97), pane(5.98, 6.82, 6.89, 7.86), pane(1.81, 2.65, 5.17, 6.38), pane(6.2, 7.0, 5.15, 6.25)], DOOR = twinDoor(3.91, 4.66, 4.57, 6.3, DOORGREY, { deep: 0.2, metal: gloss(0xc9a860, 'yellow') });
 const SLATES = { wide: 0.33, gauge: 0.225, vary: 0.13, thick: 0.022, slate: [0x5d5b5a, 0x646261, 0x565555, 0x6a6764, 0x5b5a5b], growth: [0x857d70, 0x8d8474, 0x7c766c], grown: (u, v) => 0.04 + 0.5 * Math.max(0, Math.sin(u * 0.9 + 0.4) * Math.sin(v * 2.1 + u * 0.35) - 0.55) };
 
 function house(m) {
   const fine = m.level > 1, near = m.level > 2; gabledBlock(m, F, { u0: 0, u1: L, ridge: RIDGE, front: { o: 0, eave: [0.1, 8.28] }, back: { o: -8.11, eave: [-8.21, 6.74] }, foot: FOOT, over: [0.11, 0.11], slates: SLATES, cover: of('slate', 0x5f5d5c), crest: of('concrete', 0x77736c), spout: GREY, barge: { look: BLACK, high: 0.13 },
     walls: { front: { stone: LIME, holes: [...PANES, DOOR] }, back: { stone: { ...LIME, swell: 0 } }, left: { stone: { ...GREY_RUBBLE, tones: hexes([0x6f6d69, 0x787570, 0x66645f, 0x7f7b73, 0x716c65]), look: of('rubble', 0x74716b) } }, right: { stone: { ...LIME, swell: 0 } } }, seed: 4 });
-  m.box(F, 0.02, L - 0.02, 0, 0.075, 8.08, 8.24, BLACK, { under: true, back: true }); for (const [a, b, p, q] of [[-0.05, 3.91, 4.83, 4.803], [4.66, L + 0.05, 4.798, 4.77]]) { m.flat(F, [[a, 0.055, FOOT], [b, 0.055, FOOT], [b, 0.055, q], [a, 0.055, p]], [0, 1, 0], BLACK); m.flat(F, [[a, 0.055, p], [b, 0.055, q], [b, 0, q], [a, 0, p]], [0, 0, 1], BLACK); for (const [u, w] of [[a, -1], [b, 1]]) m.flat(F, [[u, -0.02, FOOT], [u, 0.055, FOOT], [u, 0.055, u === a ? p : q], [u, -0.02, u === a ? p : q]], [w, 0, 0], BLACK); }
+  m.box(F, 0.02, L - 0.02, 0, 0.075, 8.08, 8.24, BLACK, { under: true, back: true }); for (const [a, b, p, q] of [[-0.05, 3.91, 4.83, 4.803], [4.66, L + 0.05, 4.798, 4.77]]) { m.flat(F, [[a, 0.055, FOOT], [b, 0.055, FOOT], [b, 0.055, q], [a, 0.055, p]], [0, 1, 0], WHITE); m.flat(F, [[a, 0.055, p], [b, 0.055, q], [b, 0, q], [a, 0, p]], [0, 0, 1], WHITE); for (const [u, w] of [[a, -1], [b, 1]]) m.flat(F, [[u, -0.02, FOOT], [u, 0.055, FOOT], [u, 0.055, u === a ? p : q], [u, -0.02, u === a ? p : q]], [w, 0, 0], WHITE); }
   for (const h of PANES) { paintedSash(m, F, h, 0, BLACK); if (fine) { const a = h.u0 - 0.08, b = h.u1 + 0.07, y = h.y0 - 0.055; m.flat(F, [[a, -0.02, y + 0.03], [b, -0.02, y + 0.03], [b, 0.11, y], [a, 0.11, y]], [0, 0.3, 1], SILL); m.box(F, a, b, 0, 0.11, y - 0.045, y, SILL, { under: true }); } }
-  const stack = (u0, u1, y1, pots, seed) => { laidStack(m, F, { u0, u1, o0: -2.5, o1: -1.8, y0: 8.9, y1: y1 - 0.2 }, { look: CEMENT, stain: { marks: [0x605e55, 0x8f8b7c, 0x55534b, 0x9a9583], much: 0.5 } }, { look: CEMENT, high: 0.2, over: 0.03 }, pots, of('concrete', 0xa2523a), seed); if (fine) m.box(F, u0 - 0.02, u1 + 0.02, -1.82, -1.72, 9.44, 9.57, of('render', 0xb9bab4), { under: true }); };
+  const stack = (u0, u1, y1, pots, seed) => { laidStack(m, F, { u0, u1, o0: -2.5, o1: -1.8, y0: 8.9, y1: y1 - 0.2 }, { look: LIMED, stain: { marks: [0xc9c8be, 0xd6d5cc, 0xbdbcb2, 0xdadad2], much: 0.3 } }, { look: LIMED, high: 0.2, over: 0.03 }, pots, of('concrete', 0xa2523a), seed); if (fine) m.box(F, u0 - 0.02, u1 + 0.02, -1.82, -1.72, 9.44, 9.57, of('render', 0xb9bab4), { under: true }); };
   stack(0.05, 0.76, 10.43, [[0.4, -2.15, 'red']], 3); stack(7.85, 8.56, 10.48, [], 5);
   if (!fine) return;
   m.box(F, 3.83, 4.75, -0.22, 0.2, 4.42, 4.57, of('concrete', 0x6a6c6c), { under: true }); nameplate(m, F, 3.37, 3.79, 6.07, 6.22, [['thatch', 6.11, 0.3]], 0.062, 0.045);
   m.box(F, 3.12, 3.54, 0, 0.17, 5.06, 5.69, gloss(0xb4b6b2, 'grey'), { under: true }); if (near) { m.box(F, 3.11, 3.55, 0.15, 0.175, 5.05, 5.705, gloss(0xbdbfbb, 'grey'), { under: true }); m.box(F, 3.17, 3.185, 0.17, 0.18, 5.34, 5.38, BLACK); for (const [a, b] of [[3.25, 3.2], [3.36, 3.28]]) bentPipe(m, F, [[a, 0.08, 5.07], [b + 0.05, 0.09, 4.88], [b, 0.1, 4.63], [3.2, 0.11, 4.48]], BLACK, 0.011); m.box(F, 6.74, 6.9, 0.04, 0.055, 4.5, 4.6, of('render', 0x17181a)); }
+  for (const [u, o, s] of [[5.16, 0.3, 3], [8.2, 0.32, 5]]) { roundPot(m, F, u, o, 4.44, { r: 0.19, high: 0.34, tones: [0x5b4a3f], seed: s }); set(m, F, [['bush', u, o, 4.74, 0.42, s]]); }
   bentPipe(m, F, [[-0.07, 0.15, 8.24], [-0.07, 0.06, 8.0], [-0.07, 0.06, 4.7]], GREY, 0.034); const W = F.across(0, 0, -1), k = Math.sign((W.at(1, 0, 0)[0] - W.at(0, 0, 0)[0]) * F.n[0] + (W.at(1, 0, 0)[2] - W.at(0, 0, 0)[2]) * F.n[1]); for (const [o, y] of [[-0.9, 8.6], [-3.6, 8.5]]) bentPipe(m, W, [[k * o, 0.06, y], [k * o, 0.06, 4.8]], GREY, 0.04);
 }
-const SILL = of('concrete', 0x53555a), CEMENT = of('concrete', 0x77756a);
+const SILL = of('concrete', 0x53555a), LIMED = of('render', 0xe3e4df);
 
 // The lane before it: where old concrete meets the tar, the boulders on the verge, and the wall of field stones under a clipped hedge to the right.
 function lane(m) {

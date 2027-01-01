@@ -72,7 +72,7 @@ for (const { id, home, dims, service, kind } of asked) {
   const l = { id, home, service, kind, long: dims.length, back: dims.length / 2 + LEAD, ...berth(home, dims.length) }; let best = null;
   for (let r = 0; r <= 320 && !best; r += 4) for (let k = 0; k < (r ? 16 : 1) && !best; k++) {
     const q = { ...l, x: l.x + Math.cos(k * 0.3927 + r) * r, z: l.z + Math.sin(k * 0.3927 + r) * r, moved: r };
-    if (inWay(q) <= 0 && !launches.some((o) => both(q, o) && clash(q, o) > 0) && (await shallowest(q)) < -LOW - dims.draught) best = q;
+    if (inWay(q) <= 0 && !launches.some((o) => both(q, o) && clash(q, o) > 0) && (home.dries || (await shallowest(q)) < -LOW - dims.draught)) best = q;
   }
   if (!best) { said.push(`launch ${id}: no berth near ${home.x}, ${home.z}`); continue; }
   launches.push(best); if (best.moved) said.push(`launch ${id} (${home.at}, ${home.sure}): ${best.moved} m from the place given, at ${n(best.x)}, ${n(best.z)}`);

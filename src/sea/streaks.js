@@ -4,6 +4,7 @@
 // Approximations, stated: a light that is hidden from the eye is taken as hidden from the water in front of it too, and one that is off the screen as not hidden; and lights are far
 // stronger here beside the moon than their panes are drawn, though still weaker than real ones (GAIN, by eye).
 import * as THREE from 'three';
+import { apart } from './pass.js';
 import { GLOW } from '../app/lamps.js';
 
 const GAIN = 22, LEAST = 2e-4; // LEAST: what adds less light than this at its best is left out
@@ -53,7 +54,7 @@ export class Streaks {
       const m = new THREE.Mesh(new THREE.InstancedBufferGeometry(), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT(kind), fragmentShader: FRAG, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
         blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
         uniforms: { uDepth: uniforms.uDepth, uTide: uniforms.uTide, uAllMss: uniforms.uAllMss, uFogDensity: uniforms.uFogDensity, uLit: env.uniforms.uLit, uPixel: this.pixel } }));
-      m.geometry.setAttribute('position', quad); m.geometry.setIndex([0, 1, 2, 0, 2, 3]); m.frustumCulled = false; m.visible = false; this.scene.add(m); this.kinds[name] = m;
+      m.geometry.setAttribute('position', quad); m.geometry.setIndex([0, 1, 2, 0, 2, 3]); m.frustumCulled = false; m.visible = false; this.scene.add(m); apart.push(m); this.kinds[name] = m;
     }
   }
 

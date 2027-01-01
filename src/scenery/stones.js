@@ -232,7 +232,7 @@ export async function createStones(ctx) {
   let asked = null, scanned = false; // the scans are only for a machine that has the detail turned up enough to show them
   const fetchScans = () => (asked ??= loadScans(['boulder', 'shore']).then((p) => { for (const k in pictures) pictures[k].value = p[k].value; scanned = true; }, (e) => console.warn('rock:', e.message)));
   const exact = !!ctx.query?.has('shot'); // for stills
-  ctx.ahead?.also(new THREE.Mesh(shapes[0], stuff), new THREE.Mesh(tufts[0], wrack));
+  ctx.ahead?.also(Object.assign(new THREE.Mesh(shapes[0], stuff), { castShadow: true, customDepthMaterial: stuff.shade }), new THREE.Mesh(tufts[0], wrack));
   let turn = 0, settled = null; // turn: counts changes to which squares there are and show; settled: where from, and how finely, update last chose
   const drop = (name) => { const s = squares.get(name); if (!s) return; group.remove(s.group); for (const k of s.kinds) for (const list of k.drawn) for (const m of list) m.geometry.dispose(); squares.delete(name); turn++; };
   function put(name, x, z, blocks) {

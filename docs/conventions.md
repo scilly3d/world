@@ -158,7 +158,9 @@ side from the sign of the oar's x, and each rower sits on the side away from the
 ## Shown without a stumble
 The first time a new kind of material is drawn, three.js builds its program and waits for it: 0.1 to 1.6 s on a fast PC. So whatever loads while the page runs is made ready first and shown after:
 `o.visible = false; group.add(o); await ctx.ahead?.ready(o); shown = o;` (src/app/ahead.js). It builds the programs beside the page and sends the pictures one at a time. Before the first frame, and in tools, there is nothing to wait for and it gives null.
-A group that lists only what shows, or makes its meshes as it goes, names one of each sort with `ctx.ahead?.also(mesh)`, so that they are ready before they come into sight.
+On Windows a program is finished only when something is first drawn with it, 50 to 300 ms more on a fast PC, and again for a shape with whole numbers in it that are not squeezed to 0 to 1. So each is also drawn with once, out of sight: a triangle of no size, in the picture and in a shadow map. The browser and the driver remember, so time this with a change to every shader, or on the first visit after one.
+What is known from the start is done behind the loading card: a page calls `await world.prepare()` before `world.run()`, and takes its card down after.
+A group that lists only what shows, or makes its meshes as it goes, names one of each sort with `ctx.ahead?.also(mesh)`, so that they are ready before they come into sight, with `castShadow` and `customDepthMaterial` as the real ones have them. What is drawn outside the world's own scene goes in `apart` (src/sea/pass.js).
 
 ## Phone, licences and honesty
 

@@ -47,7 +47,8 @@ seabed and the drying flats.
 
 - **The seabed in the gaps** (above) is a coarse grid with a guess within 80 m of dry rock. Ledges that never dry can be
   missing there. Never use any of this for navigation.
-- **Distant land** (8 m cells and coarser) leans towards the highest ground in each cell, so rocks keep their height.
+- **Distant land** (8 m cells and coarser) leans towards the highest ground in each cell, so rocks keep their height. Where that
+  would turn stacks into a hump (Men-a-vaur, Round Island, Shipman Head) the 8 m cells are kept out to 7 km (`CRAG` in mesh.js).
 
 ## Levels
 

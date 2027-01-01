@@ -159,10 +159,10 @@ export function cappedPole(m, f, u, o, y0, y1) {
 }
 
 const WHITE_LIFEBUOY = gloss(0xf1f2f0);
-// A cork lifebuoy hung on a wall, r its radius: white with four red bands, a line looped round it.
-export function lifebuoy(m, f, u, o, y, r) {
-  const n = m.level > 2 ? 40 : 16, k = m.level > 2 ? 10 : 5, t = r * 0.21, c = r - t, RED = gloss(0xc03a22, 'red'), P = (i, j) => { const a = ((i % n) / n) * 6.28318, b = ((j % k) / k) * 6.28318, q = c + t * Math.cos(b); return f.at(u + Math.cos(a) * q, o + t * 0.75 * Math.sin(b), y + Math.sin(a) * q); };
-  for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * 360, red = (a > 58 && a < 122) || (a > 238 && a < 302); for (let j = 0; j < k; j++) m.mesh.poly([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], red ? RED : WHITE_LIFEBUOY); }
+// A cork lifebuoy hung on a wall, r its radius: white with four red bands, a line looped round it. ring, band: other colours (blue and white at Olivia's Kitchen, P1662); wide: half a band's width in degrees, 32 as they are made.
+export function lifebuoy(m, f, u, o, y, r, { ring = WHITE_LIFEBUOY, band = gloss(0xc03a22, 'red'), wide = 32 } = {}) {
+  const n = m.level > 2 ? 40 : 16, k = m.level > 2 ? 10 : 5, t = r * 0.21, c = r - t, P = (i, j) => { const a = ((i % n) / n) * 6.28318, b = ((j % k) / k) * 6.28318, q = c + t * Math.cos(b); return f.at(u + Math.cos(a) * q, o + t * 0.75 * Math.sin(b), y + Math.sin(a) * q); };
+  for (let i = 0; i < n; i++) { const a = ((i + 0.5) / n) * 360, red = wide < 32 ? Math.abs(((a + 45) % 90) - 45) < wide : (a > 58 && a < 122) || (a > 238 && a < 302); for (let j = 0; j < k; j++) m.mesh.poly([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], red ? band : ring); }
   if (m.level < 3) return; const line = gloss(0xe6dcc4); for (let s = 0; s < 4; s++) for (let i = 0; i < 6; i++) { const a = 0.785 + s * 1.5708 + (i / 6) * 1.5708, b = a + 0.2618, q = (i2) => r + 0.03 * Math.sin((i2 / 6) * 3.1416) + 0.005; m.mesh.bar(f.at(u + Math.cos(a) * q(i), o, y + Math.sin(a) * q(i)), f.at(u + Math.cos(b) * q(i + 1), o, y + Math.sin(b) * q(i + 1)), 0.008, line, 5); }
 }
 

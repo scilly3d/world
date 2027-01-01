@@ -3,8 +3,10 @@ import { LAYER } from '../textures.js';
 import { block, chance, glazing, moulding, outset, PAINTS } from '../kit.js';
 import { Frame } from '../parts.js';
 import { gloss, of } from './basics.js';
+import { lettering } from './lettering.js';
 
 const SHOPWHITE = gloss(0xe9eae6), LEAF = gloss(0x3f9a68, 'green'), TILE = gloss(0x211d1e, 'black', 60), GROUT = of('concrete', 0x6a635b), OCHRE = gloss(0xc9a253, 'cream', 70), RIM = gloss(0x66694a, 'green', 90), CAST = gloss(0x231f1e, 'black', 150);
+const dimmedHex = (hex, k) => [16, 8, 0].reduce((t, b) => t * 256 + Math.min(255, Math.round(((hex >> b) & 255) * k)), 0);
 const ring = (f, a, b) => { const A = f.at(...a, 0), B = f.at(...b, 0); return [new Frame(A[0], A[2], B[0] - A[0], B[2] - A[2]), Math.hypot(b[0] - a[0], b[1] - a[1])]; };
 // A flat strip along a line of [u, y] places at o, `w` wide, seen from in front, and with `both` from behind too.
 const ribbon = (m, f, o, line, w, look, both) => { for (let i = 1; i < line.length; i++) { const [a, p] = line[i - 1], [b, q] = line[i], L = Math.hypot(b - a, q - p) || 1, x = (-(q - p) / L) * (w / 2), y = ((b - a) / L) * (w / 2), c = [[a - x, o, p - y], [b - x, o, q - y], [b + x, o, q + y], [a + x, o, p + y]]; m.flat(f, c, [0, 1, 0], look); if (both) m.flat(f, c, [0, -1, 0], look); } };
@@ -38,8 +40,8 @@ export function glazedTiles(m, f, { u0, u1, y0, y1, o = 0, size = [0.115, 0.1], 
 
 // A shop's canted bay (R. Chirgwin's, P311): plain glass between slim turned posts, pierced spandrels in its corners, a moulded sill, and glazed tiles down to the pavement with a panel of another colour let into the front.
 // u0, u1: where it meets the wall; splay, deep: how its ends slant; foot: the pavement; tile, sill, head: heights of the tiles' top, the glass's foot and its top; bar: the painted beam over it; panel: [in from each end, y0, y1] or null.
-// goods(g, o, L): what hangs and stands in the front light, drawn by the house in that side's own frame, just before the glass at o.
-export function turnedShopBay(m, f, { u0, u1, splay = 0.25, deep = 0.47, foot, tile, sill, head, bar = 0.1, look = SHOPWHITE, leaf = LEAF, tiles = TILE, panel = [0.11, tile - 0.28, tile - 0.08], accent = OCHRE, goods = null }) {
+// goods(g, o, L): what hangs and stands in the front light, drawn by the house in that side's own frame, just before the glass at o; sides: the same for its two slanting ends, k being 1 for the left one and 3 for the right.
+export function turnedShopBay(m, f, { u0, u1, splay = 0.25, deep = 0.47, foot, tile, sill, head, bar = 0.1, look = SHOPWHITE, leaf = LEAF, tiles = TILE, panel = [0.11, tile - 0.28, tile - 0.08], accent = OCHRE, goods = null, sides = null }) {
   const P = [[u0, 0], [u0 + splay, deep], [u1 - splay, deep], [u1, 0]], near = m.level > 2, fine = m.level > 1;
   for (let k = 1; k < 4; k++) {
     const [g, L] = ring(f, P[k - 1], P[k]), front = k === 2, low = panel && front ? { u0: panel[0], u1: L - panel[0], y0: panel[1], y1: panel[2] } : null;
@@ -48,8 +50,8 @@ export function turnedShopBay(m, f, { u0, u1, splay = 0.25, deep = 0.47, foot, t
     if (low && fine) { m.box(g, low.u0 - 0.03, low.u1 + 0.03, -0.05, -0.044, low.y0 - 0.03, low.y1 + 0.03, RIM); glazedTiles(m, g, { ...low, o: -0.043, size: [0.115, 0.1], look: accent, grout: RIM, seed: 7 }); }
     if (fine) glazing(m, g, -0.02, { u0: 0, u1: L, y0: sill, top: [[0, head], [L, head]], look, w: 0.03, bare: true }); else m.window(g, 0, { u0: 0, u1: L, y0: sill, y1: head, style: { split: [], curtains: false }, make: 'casement', paint: look, ajar: false });
     m.box(g, 0, L, -0.06, 0.02, head, head + bar, look, { under: true });
-    if (front) { for (const [u, w] of [[0, 1], [L, -1]]) spandrel(m, g, [u, head + 0.01], w, [0.28, 0.24], { look, leaf }); if (goods && near) goods(g, -0.012, L); }
-    else spandrel(m, g, k === 1 ? [L, head + 0.01] : [0, head + 0.01], k === 1 ? -1 : 1, [L * 0.8, 0.24], { look, leaf });
+    if (front) { for (const [u, w] of [[0, 1], [L, -1]]) spandrel(m, g, [u, head + 0.01], w, [0.28, 0.24], { look, leaf }); if (goods && near) goods(g, -0.012, L, k); }
+    else { spandrel(m, g, k === 1 ? [L, head + 0.01] : [0, head + 0.01], k === 1 ? -1 : 1, [L * 0.8, 0.24], { look, leaf }); if (sides && near) sides(g, -0.012, L, k); }
   }
   for (const i of [1, 2]) turnedPost(m, f, P[i][0], P[i][1] + 0.005, sill - 0.01, head + 0.02, look);
   for (const i of [0, 3]) { const s = i ? -1 : 1; if (fine) m.box(f, P[i][0] - 0.035, P[i][0] + 0.035, -0.03, 0.05, sill, head + bar, look); else if (s) m.box(f, P[i][0] - 0.04, P[i][0] + 0.04, -0.03, 0.03, sill, head, look); }
@@ -75,6 +77,41 @@ export function shopCanopy(m, f, { u0, u1, y, out = [0.6, 0.62, 0.72], wall, loo
   const [a, b, c, d, e] = y, box = (g, o, p, q, l) => m.box(f, u0 - g, u1 + g, 0, o, p, q, l, { under: true }), P = [[u0, 0], [u0, out[0]], [u1, out[0]], [u1, 0]]; box(0, out[1], a, b, look); box(0, out[0], b, c, band);
   if (m.level > 1) moulding(m, f, P, [[0, c], [0.012, c], [0.02, c + (d - c) * 0.3], [0.06, c + (d - c) * 0.75], [over * 0.8, d]], look); else box(over * 0.5, out[0] + over * 0.5, c, d, look);
   box(over, out[2] + over * 0.4, d, e, edge); const A = u0 - over, B = u1 + over, O = out[2] + over * 0.4; m.flat(f, [[A, O, e], [B, O, e], [B, 0, wall], [A, 0, wall]], [0, 0.2, 1], cover); for (const [u, s] of [[A, -1], [B, 1]]) m.flat(f, [[u, 0, d], [u, O, e], [u, 0, wall]], [s, 0, 0], cover);
+}
+
+// Goods in a shop's window, drawn flat behind its glass as `shownJersey` is, [u, y] their middle and foot (Chirgwin's in 2024, P1123). First a slatted wooden box on its side or its end, stood there to show things on: u0, u1, y0, y1; slats: how many boards; open: dark inside, with only its rim showing.
+export function shownCrate(m, f, u0, u1, y0, y1, o, { slats = 3, hex = 0x8a5a36, open = false } = {}) {
+  if (m.level < 3) return; const B = (a, b, p, q, d, c) => m.flat(f, [[a, o + d, p], [b, o + d, p], [b, o + d, q], [a, o + d, q]], [0, 1, 0], of('boards', c)), dark = dimmedHex(hex, 0.45), h = (y1 - y0) / slats; B(u0, u1, y0, y1, 0, dark);
+  if (open) { B(u0, u1, y1 - 0.025, y1, 0.002, dimmedHex(hex, 1.25)); B(u0, u0 + 0.025, y0, y1, 0.002, hex); B(u1 - 0.025, u1, y0, y1, 0.002, hex); return; } for (let i = 0; i < slats; i++) B(u0, u1, y0 + i * h + 0.006, y0 + (i + 1) * h - 0.006, 0.002, dimmedHex(hex, 0.9 + 0.2 * ((i * 7) % 3) / 2)); for (const u of [u0, u1 - 0.03]) B(u, u + 0.03, y0, y1, 0.003, dimmedHex(hex, 1.08));
+}
+
+// A shoe seen from its side, long its length; sole: the colour of its edge; way: 1 with its toe to the right, -1 to the left.
+export function shownShoe(m, f, u, y, o, { hex = 0x2a2b30, sole = 0xe6e3dc, long = 0.24, way = 1 } = {}) {
+  if (m.level < 3) return; const p = (pts, c, d) => m.flat(f, pts.map(([a, b]) => [u + a * long * way, o + d, y + b * long]), [0, 1, 0], of('render', c)); p([[-0.5, 0.1], [0.1, 0.1], [0.1, 0.24], [-0.12, 0.4], [-0.5, 0.42]], hex, 0.002); p([[0.1, 0.1], [0.5, 0.1], [0.46, 0.19], [0.3, 0.24], [0.1, 0.25]], hex, 0.002); p([[-0.52, 0], [0.52, 0], [0.52, 0.1], [-0.52, 0.1]], sole, 0.003);
+}
+
+// A painting of the sea and sky in a shop's window (the Apothecary, P227): bands of colour from its foot up, [colour, where it ends as a share of the height], each edge a little wavy; stand: the top of an easel's post over it and its legs below, that many metres of each.
+export function shownSeascape(m, f, u0, u1, y0, y1, o, bands, { stand = null, wavy = 0.02 } = {}) {
+  if (m.level < 3) return; const c = (u0 + u1) / 2, w = u1 - u0, h = y1 - y0, wood = of('boards', 0xb08f63), n = 6; if (stand) { m.flat(f, [[c - 0.015, o, y1], [c + 0.015, o, y1], [c + 0.015, o, y1 + stand[0]], [c - 0.015, o, y1 + stand[0]]], [0, 1, 0], wood); for (const s of [-1, 1]) m.flat(f, [[c + s * 0.28 * w - 0.013, o, y0 - stand[1]], [c + s * 0.28 * w + 0.013, o, y0 - stand[1]], [c + s * 0.2 * w + 0.013, o, y0], [c + s * 0.2 * w - 0.013, o, y0]], [0, 1, 0], wood); }
+  let from = 0; bands.forEach(([hex, to], k) => { const edge = (t, i, j) => y0 + h * (t <= 0 || t >= 1 ? t : t + wavy * Math.sin(i * 1.9 + j * 2.3)); for (let i = 0; i < n; i++) m.flat(f, [[u0 + (w * i) / n, o + 0.001, edge(from, i, k)], [u0 + (w * (i + 1)) / n, o + 0.001, edge(from, i + 1, k)], [u0 + (w * (i + 1)) / n, o + 0.001, edge(to, i + 1, k + 1)], [u0 + (w * i) / n, o + 0.001, edge(to, i, k + 1)]], [0, 1, 0], of('render', hex)); from = to; });
+}
+
+// A mug, a picture on its side; and a tall stemmed glass with things standing in it: each [lean, colour], lean in shares of its width.
+export function shownMug(m, f, u, y, o, { hex = 0xeceae4, mark = 0x4c6f9c, size = 0.09 } = {}) {
+  if (m.level < 3) return; const B = (a, b, p, q, d, c) => m.flat(f, [[u + a * size, o + d, y + p * size], [u + b * size, o + d, y + p * size], [u + b * size, o + d, y + q * size], [u + a * size, o + d, y + q * size]], [0, 1, 0], of('render', c)); B(-0.42, 0.42, 0, 1, 0.002, hex); B(0.42, 0.68, 0.72, 0.84, 0.002, hex); B(0.42, 0.68, 0.2, 0.32, 0.002, hex); B(0.58, 0.68, 0.32, 0.72, 0.002, hex); B(-0.22, 0.22, 0.28, 0.66, 0.003, mark);
+}
+export function shownGlass(m, f, u, y0, y1, o, { wide = 0.3, bowl = 0.3, full = [[-0.34, 0xc8434f], [0.0, 0xd8d09a], [0.34, 0xd66f8c]] } = {}) {
+  if (m.level < 3) return; const p = (pts, look, d) => m.flat(f, pts.map(([a, y]) => [u + a, o + d, y]), [0, 1, 0], look), lip = y1 - 0.1, foot = lip - bowl, glass = of('render', 0x9fb0b2);
+  full.forEach(([a, c], i) => { const x = a * wide, w = 0.045; p(Array.from({ length: 8 }, (_, j) => [x + w * Math.cos((j / 4) * Math.PI), lip + 0.02 + 0.085 * Math.sin((j / 4) * Math.PI)]), of('render', c), 0.002 + i * 0.0006); p([[x * 0.2 - 0.012, foot + 0.05], [x * 0.2 + 0.012, foot + 0.05], [x + w, lip], [x - w, lip]], of('render', c), 0.002 + i * 0.0006); });
+  for (const s of [-1, 1]) p([[s * 0.006 - 0.004, foot], [s * 0.006 + 0.004, foot], [(s * wide) / 2 + 0.004, lip], [(s * wide) / 2 - 0.004, lip]], glass, 0.005); p([[-0.006, y0], [0.006, y0], [0.006, foot], [-0.006, foot]], glass, 0.005); p([[-0.06, y0], [0.06, y0], [0.06, y0 + 0.008], [-0.06, y0 + 0.008]], glass, 0.005);
+}
+
+// The pale blind of the Sandpiper shops (P1123, P311), let down behind the glass from y1 to y0 between u0 and u1: the name between "The" and "island style", three birds and the line of the sand. named: false leaves only the small words and the birds, as it was in 2011.
+export function sandpiperBlind(m, f, u0, u1, y0, y1, o, { cloth = of('render', 0xb9c1c1), ink = gloss(0x1b1b1e, 'black') } = {}) {
+  if (m.level < 3) return; const c = (u0 + u1) / 2, H = y1 - y0, L = u1 - u0, d = o + 0.004, q = (pts) => m.flat(f, pts.map(([u, y]) => [u, d, y]), [0, 1, 0], ink), at = (t) => y0 + H * t; m.flat(f, [[u0, o, y0], [u1, o, y0], [u1, o, y1], [u0, o, y1]], [0, 1, 0], cloth); m.flat(f, [[u0, d, y0], [u1, d, y0], [u1, d, y0 + 0.014], [u0, d, y0 + 0.014]], [0, 1, 0], of('render', 0xd6dbda));
+  lettering(m, f, 'sandpiper the', { mid: c, o: d, y: at(0.77), high: H * 0.1, look: ink }); lettering(m, f, 'sandpiper', { mid: c, o: d, y: at(0.52), high: H * 0.19, wide: L * 0.58, look: ink }); lettering(m, f, 'island style', { mid: c + L * 0.05, o: d, y: at(0.35), high: H * 0.07, look: ink });
+  const w = (i) => at(0.25) + 0.016 * Math.sin(i * 0.75 + 0.4), a = (i) => c + L * (-0.31 + (0.62 * i) / 14); for (let i = 0; i < 14; i++) q([[a(i), w(i)], [a(i + 1), w(i + 1)], [a(i + 1), w(i + 1) + 0.012], [a(i), w(i) + 0.012]]);
+  for (const [s, k] of [[-0.29, 1], [-0.2, 1], [0.28, -1]]) { const b = c + L * s, h = at(0.36), t = (pts) => q(pts.map(([u, y]) => [b + k * u * 0.8, h + y * 0.8])); t([[-0.065, 0.02], [-0.02, -0.003], [0.025, 0.005], [0.035, 0.03], [-0.01, 0.04]]); t([[0.012, 0.02], [0.035, 0.02], [0.05, 0.07], [0.03, 0.075]]); t([[0.04, 0.062], [0.075, 0.053], [0.045, 0.075]]); for (const u of [-0.012, 0.008]) t([[u, -0.05], [u + 0.006, -0.05], [u + 0.006, 0.005], [u, 0.005]]); }
 }
 
 // Cast-iron cresting along the edge of a canopy: a fan of leaves over two scrolls, again and again, lower ones between, and a taller head at each end (P311). Close to, every leaf; further off its outline; left out far away.

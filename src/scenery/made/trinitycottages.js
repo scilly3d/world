@@ -1,13 +1,13 @@
 // Trinity Cottages on the Garrison, St Mary's: two alike white pairs of two storeys that Trinity House built for its keepers' families, end to end behind a tarred yard, the north one (OpenStreetMap 233006736) and the south one (232913847), with the yard's garages,
-// wall, gateposts and flagpole. P698 (2018) looks in at the gate, P232 (2026) over the Garrison wall from the battery above; both cameras were solved together with the laser survey (1.4 pixels).
+// wall and gateposts. P698 (2018) looks in at the gate, P232 (2026) over the Garrison wall from the battery above; both cameras were solved together with the laser survey (1.4 pixels).
 // Judged: all of the backs, which no photograph shows, from the survey's heights and the map's outline (flat-roofed blocks behind the north pair, four gabled wings and two outshoots behind the south pair), and how far south the garages run: two doors of them are seen.
-// Left out: parked cars, a small tractor, a dog, washing and toys.
+// The tall flagpole in the yard of P698 is gone in P232, the newer of the two, and is not made. Left out: parked cars, a small tractor, a dog, washing and toys.
 // u runs along the fronts from the south end to the north, o out to the yard; heights are above mean sea level.
 import { gutter, ridge } from '../kit.js';
 import { Frame } from '../parts.js';
 import { built, gloss, hexes, of, turnedAt, xz } from '../kit/basics.js';
 import { blackStack } from '../kit/chimneys.js';
-import { bareBracket, flagpole, slackWire, trinityArms, wallAerial } from '../kit/fittings.js';
+import { bareBracket, trinityArms, wallAerial } from '../kit/fittings.js';
 import { adirondack, bookBox, picnicTable, tubChair } from '../kit/furniture.js';
 import { lettering } from '../kit/lettering.js';
 import { grow, hedgeOrBlock } from '../kit/planting.js';
@@ -74,7 +74,7 @@ function south(m) {
 
 const LICHENED = { look: of('rubble', 0x86837a), tones: hexes([0x87847a, 0x7f7c72, 0x8f8b80, 0x77746a, 0x96928a]), mortar: of('concrete', 0x7d796e), high: [0.14, 0.3], long: [0.2, 0.55], split: 0.5 }, DARKER = { ...LICHENED, look: of('rubble', 0x5f5b52), tones: hexes([0x67635a, 0x5b574e, 0x6f6a5f, 0x534f47]), mortar: of('concrete', 0x5b574d) };
 const WALL = [[31.85, 10.42, 18.3, 19.42], [31.86, 12.05, 18.25, 19.4], [31.55, 12.36, 18.25, 19.37], [24, 12.45, 18, 19.0], [16, 12.6, 17.5, 18.5], [8, 12.7, 17, 18.05], [0, 12.78, 16.5, 17.6], [-12, 12.86, 16, 17.15], [-22, 12.94, 15.7, 16.85], [-31.9, 13, 15.5, 16.55]];
-// The yard before both pairs: its long wall down the path, gateposts, the notice, books for sale, the flagpole on its block, a picnic table, the boulders round the planted bank north of the house.
+// The yard before both pairs: its long wall down the path, gateposts, the notice, books for sale, a picnic table, the boulders round the planted bank north of the house.
 function yard(m, f) {
   const near = m.level > 2, fine = m.level > 1; roundTopWall(m, f, WALL, { how: LICHENED, wide: 0.36, seed: 3, cap: of('concrete', 0x8b887d), high: 0.13 }); for (const [u, o, , top] of WALL.slice(1, 3)) { const [x, z] = xz(f, u, o); m.mesh.lathe({ x, z, sides: near ? 20 : 8, rings: [[0.19, 17.9], [0.185, top - 0.08], [0.15, top - 0.02], [0.08, top + 0.035], [0.001, top + 0.05]], ...of('concrete', 0x8a867b) }); } // its corner is round
   roundTopWall(m, f, [[32.1, 7.1, 18.45, 19.36], [32.0, 6.0, 18.5, 19.34]], { how: DARKER, wide: 0.3, seed: 8, cap: of('concrete', 0x77736a), high: 0.06 }); m.box(f, 31.75, 32.3, 5.5, 6.08, 18, 19.44, of('rubble', 0x6b665b), { back: true });
@@ -82,7 +82,6 @@ function yard(m, f) {
   if (near) { const X = 32.22 + 0.23; m.box(f, X, X + 0.05, 7.33, 7.53, 19.02, 19.05, BLACK, { under: true, back: true }); m.box(f, X, X + 0.05, 7.41, 7.44, 18.95, 19.12, BLACK, { under: true, back: true }); } // the gate's old latch
   { const g = f.across(31.85 + 0.19, 0, 1), P = [-11.84, -11.46, 18.78, 19.13]; if (fine) m.box(g, P[0], P[1], -0.02, 0.085, P[2], P[3], gloss(0x1e2236, 'navy'), { under: true, back: true }); if (near) ['no', 'or', 'allowed', 'beyond', 'point'].forEach((w, i) => lettering(m, g, `novehicles ${w}`, { mid: -11.65, o: 0.088, y: 19.065 - i * 0.062, high: 0.032, look: gloss(0xb08f4e) })); }
   bookBox(m, f, 33.38, 11.1, 18.27, { turn: 1.5, tub: BLACK, tray: gloss(0xe2e7e6), high: 0.24, seed: 4 });
-  const P = turnedAt(f, -6.68, 7.43, 0); { const u = 0, o = 0, K = of('concrete', 0xb9b5a8); m.box(P, u - 0.38, u + 0.38, o - 0.38, o + 0.38, 17.8, 19.08, K, { back: true }); flagpole(m, P, u, o, 19.0, 30.77, { r: 0.1, look: { ...gloss(0xd3cec0), whole: true } }); if (near) for (const [a, b, y] of [[3.6, 4.4, 17.9], [-4.2, 3.6, 17.5], [-3, -3.5, 18.3]]) slackWire(m, P.at(u, o, 26.6), P.at(u + a, o + b, y), 0.1, 0.008); }
   boulderLine(m, f, [[18.9, 0.7], [20.6, 2.5], [23.4, 3.25], [25.6, 3.95], [28.4, 5.2], [30.2, 5.9], [31.6, 6.1]].map(([u, o], i) => [u, o, 18.56 + 0.02 * i]), 18.1, 18.6, { wide: 0.35, size: 0.21 });
   picnicTable(m, f, -5.4, 6.25, G);
   const hedge = [[86.1, -366.6, 18.9], [87, -370, 18.9], [88, -373.6, 18.8], [88.9, -377, 18.8]]; hedgeOrBlock(m, hedge, { high: 2.9, wide: 1.5, tint: [0x3d4f27, 0x344522, 0x4b5b30, 0x2b3a1e], under: 0x222c17 });

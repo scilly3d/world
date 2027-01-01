@@ -67,6 +67,8 @@ export class FieldStones {
     this.squares = squares.map((key) => { const [i, j] = key.split(',').map(Number); return { key, x: i * SQUARE, z: j * SQUARE, asked: false, here: false, low: 0, high: 0 }; });
   }
 
+  sample() { const m = new THREE.Mesh(this.shapes[0], this.stuff); Object.assign(m, { castShadow: true, receiveShadow: true, customDepthMaterial: this.stuff.shade }); return m; } // for the graphics card to make ready before any is seen (app/ahead.js)
+
   put(s, { at, look, tree }) {
     const A = new THREE.InstancedInterleavedBuffer(at, 4), B = new THREE.InstancedInterleavedBuffer(look, 8);
     s.make = ({ first, count, x, z, side, low, high }, l) => {

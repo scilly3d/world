@@ -72,7 +72,7 @@ export async function createScenery(ctx, geography) {
   for (const g of [plants.group, rocks.group]) g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   plants.close.traverse((o) => { o.castShadow = false; });
   const stones = geography.setStones && await createStones(ctx); if (stones) { stones.loose = rocks.loose; geography.setStones(stones); group.add(stones.group); }
-  const walled = stones && new FieldStones({ env: ctx.env, looks: stones.looks, ask: built.ask, squares: built.stoned, tall: built.tall, phone: globalThis.matchMedia?.('(pointer: coarse)').matches }); if (walled) group.add(walled.group);
+  const walled = stones && new FieldStones({ env: ctx.env, looks: stones.looks, ask: built.ask, squares: built.stoned, tall: built.tall, phone: globalThis.matchMedia?.('(pointer: coarse)').matches }); if (walled) { group.add(walled.group); ctx.ahead?.also(walled.sample()); }
   // walls with stains too fine for a colour at each corner wear a painted coat; `grain`: how far its lights and darks stand out of it
   const coat = async (s, name, called, grain = 0) => {
     const g = new THREE.BufferGeometry(); for (const [k, v] of Object.entries(s)) g.setAttribute(k, new THREE.Float32BufferAttribute(v, k === 'uv' ? 2 : 3));

@@ -36,10 +36,10 @@ function harbourFace(m) {
 // The seaward end, and the flight that goes on down from it over the rocks.
 const TOP = 7.5, REST = 10.5, ON = 11.35, WIDE = 2.15;
 const flight = (v) => (v < TOP ? Y(0) : v < REST ? Y(0) - (1.736 * (v - TOP)) / (REST - TOP) : v < ON ? 0.3 : 0.3 - 0.661 * (v - ON));
-const UPPER = { head: [TOP, Y(0)], foot: [REST, 0.3], n: 8 }, LOWER = { head: [ON, 0.3], foot: [15.6, flight(15.6)], n: 13 }, beneath = (v) => (v < ON ? underSteps(UPPER) : underSteps(LOWER))(v);
+const UPPER = { head: [TOP, Y(0)], foot: [REST, 0.3], n: 8 }, LOWER = { head: [ON, 0.3], foot: [15.6, flight(15.6)], n: 13 }, BENDS = [underSteps(UPPER).bends[0], ON - 0.001, ON, underSteps(LOWER).bends[0]], beneath = Object.assign((v) => (v < ON ? underSteps(UPPER) : underSteps(LOWER))(v), { bends: BENDS });
 function seaEnd(m) {
   const E = new Frame(...ground(0, 0), F.n[0], F.n[1]), I = new Frame(...ground(WIDE, 0), -F.n[0], -F.n[1]), end = { row: 2, above: 2.1, tone: 0x8c8674, vary: [0.5, 0.7], first: () => 1.08, sea: { drips: 0.6, lime: 0.3, gold: 0.25 } };
-  blockQuay(m, E, { ...end, u0: -TOP, u1: 0, top: () => Y(0), joints: [-5.8, -3.45, -1.1], notches: [-4.6, -1.35], from: 8.1, seed: 11 }); blockQuay(m, E, { ...end, u0: -15.6, u1: -TOP, top: (o) => beneath(-o), first: () => 2.28, beam: 0, band: false, joints: [-12.7, -11.4, -10.5, -9.25, -8.1], from: 0, seed: 12 });
+  blockQuay(m, E, { ...end, u0: -TOP, u1: 0, top: () => Y(0), joints: [-5.8, -3.45, -1.1], notches: [-4.6, -1.35], from: 8.1, seed: 11 }); blockQuay(m, E, { ...end, u0: -15.6, u1: -TOP, top: Object.assign((o) => beneath(-o), { bends: BENDS.map((v) => -v) }), first: () => 2.28, beam: 0, band: false, joints: [-12.7, -11.4, -10.5, -9.25, -8.1], from: 0, seed: 12 });
   blockQuay(m, I, { ...end, u0: TOP - 0.1, u1: 15.6, top: beneath, first: () => 2.28, beam: 0, band: false, joints: [9.8, 12.1], from: 28, high: 1.2, seed: 13 });
   const wide = { o0: -WIDE, o1: 0, sides: [-WIDE, 0] }; quaySteps(m, I, { ...wide, ...UPPER, run: ON, seed: 3 }); quaySteps(m, I, { ...wide, ...LOWER, seed: 4 });
   for (const o of [-4.6, -1.35]) mooringNotch(m, E, o, 0, () => Y(0));

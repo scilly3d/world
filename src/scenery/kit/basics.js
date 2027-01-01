@@ -53,3 +53,10 @@ export const raised = (by, ...draw) => (m) => { const p = m.mesh.position, from 
 
 // Heights between measured ones: grid[i][j] stands at u0 + i * step, o0 + j * step. Gives (u, o) => y, for paths and gardens that are the model's own over the game's ground.
 export const surveyed = (grid, u0, o0, step = 2) => (u, o) => { const n = grid.length - 1, k = grid[0].length - 1, a = Math.max(0, Math.min(n - 1e-3, (u - u0) / step)), b = Math.max(0, Math.min(k - 1e-3, (o - o0) / step)), i = Math.floor(a), j = Math.floor(b), s = a - i, t = b - j; return (grid[i][j] * (1 - t) + grid[i][j + 1] * t) * (1 - s) + (grid[i + 1][j] * (1 - t) + grid[i + 1][j + 1] * t) * s; };
+
+// A frame that goes along a line of [x, z, heights...] with its corners, `o` out from it, for a wall that bends; top(k, d): the line's k-th number along it as [u, height], d added; height(u, k): the same at one place; starts, ways: where each stretch begins, and its own frame.
+export function lineAlong(line, o = 0) {
+  const ways = line.slice(1).map((b, i) => between(line[i], b)), starts = [0]; for (const w of ways) starts.push(starts.at(-1) + w.long);
+  const part = (u) => { const i = starts.findIndex((s, k) => k && u <= s + 1e-6); return i < 0 ? ways.length - 1 : i - 1; }, mean = between(line[0], line.at(-1)).f;
+  return { long: starts.at(-1), starts, ways, f: { t: mean.t, n: mean.n, at: (u, d, y) => { const i = part(u); return ways[i].f.at(u - starts[i], d + o, y); } }, top: (k, d = 0) => line.map((p, i) => [starts[i], p[k] + d]), height: (u, k) => { const i = part(u), e = (u - starts[i]) / ways[i].long; return line[i][k] + (line[i + 1][k] - line[i][k]) * e; } };
+}

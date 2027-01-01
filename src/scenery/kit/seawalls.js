@@ -1,6 +1,6 @@
 // Great walls along the sea that have a cross-section rather than one face: stepped concrete, skirts, broad parapets topped with slabs on edge; and what stands along a quay's edge: gate piers, crash barriers, rails of chain.
 import { LAYER } from '../textures.js';
-import { chance } from '../kit.js';
+import { chance, timber } from '../kit.js';
 import { hewn } from '../hewn.js';
 import { Frame, lin } from '../parts.js';
 import { castStain } from './concrete.js';
@@ -96,3 +96,26 @@ export function chainRail(m, line, { high = 1.1, gap = 1.9, sag = 0.14, look = g
 
 // Where a place on the line from a to b lies, [x, z]: s metres along from a, o metres to its right-hand side.
 export const beside = ([a, b], [c, d], s, o = 0) => { const f = new Frame(a, b, c - a, d - b), p = f.at(s, o, 0); return [p[0], p[2]]; };
+
+const SEAWOOD = [0x7d7263, 0x887d6d, 0x72685a, 0x918674], DARKWOOD = [0x66594a, 0x716352, 0x5c5043];
+// A flight of heavy timber steps from the head of a sea wall down to the sand: a landing level with the wall, open treads of thick baulks on two bearers, and rails of two bars on square posts (Porthcressa, P446, P22). o: 0 at the wall's face; u0, u1: its width;
+// top: the wall's head; foot: the sand; landing: how far the level part stands out; run: how far the flight goes beyond it; rails: [-1] on the u0 side, [1] on the other, or both; planks: broad boards on edge for rails, running on past their posts, as on the narrow flight; tones: of the timber.
+export function beachSteps(m, f, { u0, u1, top, foot, landing = 1, run = 2.4, rails = [-1], planks = false, tones = planks ? DARKWOOD : SEAWOOD, seed = 1 }) {
+  const w = (k, way = 'u') => timber(f, tones[Math.floor(chance(seed * 3.1 + k * 1.7) * tones.length)], way, k + seed), y = top - 0.01, n = Math.max(3, Math.round((y - foot) / 0.2)), fall = (y - foot) / n, go = run / n, fine = m.level > 1, both = { back: true, under: true };
+  const sloped = (a, b, [p, q], [r, t], h, look) => { // a bar on edge between u = a and b, from o = p, height q, to o = r, height t (of its upper edge), h deep
+    m.flat(f, [[a, p, q], [b, p, q], [b, r, t], [a, r, t]], [0, 0.4, 1], look); for (const [u, s] of [[a, -1], [b, 1]]) m.flat(f, [[u, p, q - h], [u, r, t - h], [u, r, t], [u, p, q]], [s, 0, 0], look); if (!fine) return;
+    m.flat(f, [[a, p, q - h], [b, p, q - h], [b, r, t - h], [a, r, t - h]], [0, -0.4, -1], look); for (const [o, e, s] of [[p, q, -1], [r, t, 1]]) m.flat(f, [[a, o, e - h], [b, o, e - h], [b, o, e], [a, o, e]], [0, s, 0], look); };
+  if (m.level < 1) { m.box(f, u0, u1, 0, landing, y - 0.3, y, w(1), both); sloped(u0, u1, [landing, y], [landing + run, foot + 0.1], 0.15, w(2)); return; }
+  const across = Math.max(1, Math.round(landing / 0.2)); for (let i = 0; i < across; i++) m.box(f, u0 - 0.02 * chance(seed + i), u1 + 0.02 * chance(seed + i + 9), 0.01 + (landing * i) / across, (landing * (i + 1)) / across - 0.008, y - 0.07, y, w(i), both); // the landing's planks
+  for (const [a, b] of [[u0 + 0.08, u0 + 0.16], [u1 - 0.16, u1 - 0.08]]) { m.box(f, a, b, 0.01, landing + 0.02, y - 0.27, y - 0.07, w(20, 'o'), both); sloped(a, b, [landing, y - 0.1], [landing + run + 0.1, foot - 0.02], 0.24, w(21, 'o')); }
+  for (let i = 1; i < n; i++) { const o = landing + go * (i - 0.5), h = y - fall * i; m.box(f, u0 - 0.03 * chance(seed + i * 5), u1 + 0.03 * chance(seed + i * 7), o - 0.16, o + 0.16, h - 0.1, h, w(30 + i), both); }
+  for (const u of [u0 + 0.12, u1 - 0.12]) m.box(f, u - 0.06, u + 0.06, landing - 0.13, landing - 0.01, foot - 0.4, y - 0.07, w(u, 'y'), { back: true });
+  for (const s of rails) {
+    const u = s < 0 ? u0 - 0.05 : u1 + 0.05, h = planks ? 0.06 : 0.075, ends = planks ? [0.12, landing + run * 0.52, landing + run] : [0.1, landing, landing + run + 0.12], level = (o) => (o <= landing ? y : y - ((o - landing) * (y - foot)) / run);
+    ends.forEach((o, i) => { const g = level(Math.min(o, landing + run)); m.box(f, u - h, u + h, o - h, o + h, i ? Math.min(g, y) - (i < 2 && !planks ? y - foot + 0.3 : 0.5) : y - 0.3, g + (planks ? 0.98 : i < 2 ? 1.16 : 1.28), w(40 + i + s, 'y'), { back: true }); });
+    for (const [up, deep] of planks ? [[1.06, 0.2], [0.56, 0.16]] : [[1.02, 0.07], [0.54, 0.07]]) {
+      const a = u - (planks ? s * (h + 0.045) : 0) - 0.0225, b = a + 0.045, v = w(50 + up * 7 + s, 'o'); if (planks) { const k = (y - foot) / run; sloped(a, b, [-0.35 * (up > 1 ? 1 : 0), y + up + 0.35 * k * (up > 1 ? 1 : 0) + landing * k], [landing + run + 0.35, foot + up - 0.35 * k], deep, v); continue; }
+      sloped(a, b, [ends[0], y + up], [ends[1], y + up], deep, v); sloped(a, b, [ends[1], y + up], [ends[2], foot + up + 0.02], deep, v);
+    }
+  }
+}

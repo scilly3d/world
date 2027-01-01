@@ -355,15 +355,21 @@ export function openTopGate(m, f, u0, u1, o, y, high = 1.15, hex = SILVERED) {
   const n = 6, W = (q - p) / n; for (let i = 0; i < n; i++) b(p + W * i + 0.003, p + W * (i + 1) - 0.003, y + 0.06, t - 0.32, o - 0.012, o + 0.012, i * 3); for (const [c, d] of [[t - 0.36, t - 0.27], [t - 0.08, t], [y + 0.1, y + 0.19]]) b(p, q, c, d, o - 0.022, o + 0.026, c); for (let i = 0; i <= 3; i++) { const u = p + ((q - p - 0.06) * i) / 3; b(u, u + 0.06, t - 0.27, t - 0.08, o - 0.02, o + 0.022, i); }
 }
 
-const LIMED = of('render', 0xcfc9ba), LID = of('concrete', 0xb5ad9c), SEATS = of('boards', 0x8f8676);
-// A wind shelter on a promenade: a rendered wall bent round in a horseshoe, falling at its two ends, with a slatted seat inside (P22, P92). It opens along +o; u, o: the middle of its curve, r: half its width, `long` its depth as a share of that.
-export function windShelter(m, f, u, o, y, { r = 2.05, high = 1.75, thick = 0.24, seat = 0.5, long = 1.2 } = {}) {
-  const n = m.level > 2 ? 22 : m.level > 1 ? 14 : 8, A = (i) => (i / n) * Math.PI, at = (i, q) => [u - q * Math.cos(A(i)), o - q * Math.sin(A(i)) * long], top = (i) => y + high * (0.62 + 0.38 * Math.min(1, Math.sin(A(i)) * 1.5)), q = (pts, out, look) => m.flat(f, pts, out, { ...look, whole: true }), IN = r - thick;
-  for (let i = 0; i < n; i++) { const j = i + 1, [a, b] = at(i, r), [c, d] = at(j, r), [e, g] = at(i, IN), [h, k] = at(j, IN), N = [-Math.cos(A(i + 0.5)), -Math.sin(A(i + 0.5))];
-    q([[a, b, y - 0.3], [c, d, y - 0.3], [c, d, top(j)], [a, b, top(i)]], [...N, 0], LIMED); q([[e, g, y - 0.3], [h, k, y - 0.3], [h, k, top(j)], [e, g, top(i)]], [-N[0], -N[1], 0], LIMED); q([[a, b, top(i)], [c, d, top(j)], [h, k, top(j)], [e, g, top(i)]], [0, 0, 1], LID);
-    if (m.level > 1 && i > 0 && i < n - 1) { const [s, t] = at(i, IN - seat), [v, w] = at(j, IN - seat); q([[e, g, y + 0.45], [h, k, y + 0.45], [v, w, y + 0.45], [s, t, y + 0.45]], [0, 0, 1], SEATS); q([[s, t, y], [v, w, y], [v, w, y + 0.45], [s, t, y + 0.45]], [-N[0], -N[1], 0], LIMED); } }
-  for (const i of [0, n]) { const [a, b] = at(i, r), [e, g] = at(i, IN); q([[a, b, y - 0.3], [e, g, y - 0.3], [e, g, top(i)], [a, b, top(i)]], [0, 1, 0], LIMED); }
+const HOARD = [0x8d8474, 0x978e7e, 0x827968, 0xa09787, 0x8a7f6d], LID = of('concrete', 0xb0a896), SEATS = of('boards', 0x8f8676), BENCHED = of('concrete', 0xa59d8c);
+// A wind shelter on a promenade: a thick wall bent round in a horseshoe, cased in upright boards gone grey, smooth along its head and stepping down at its two ends, with a seat round the inside (P446; from the air P22, P92). It opens along +o; u, o: the middle of its curve, r: half its width, `long` its depth as a share of that.
+// high: of the back; drop: how far each step goes down; steps: how many, each `tread` long.
+export function windShelter(m, f, u, o, y, { r = 2.05, high = 1.72, thick = 0.27, seat = 0.45, long = 1.2, drop = 0.19, steps = 4, tread = 0.46 } = {}) {
+  const fine = 60, P = (a, q) => [u - q * Math.cos(a), o - (q * long - (r - q) * (1 - long)) * Math.sin(a)], arc = [0]; for (let i = 1; i <= fine; i++) { const [a, b] = P(((i - 1) / fine) * Math.PI, r), [c, d] = P((i / fine) * Math.PI, r); arc.push(arc.at(-1) + Math.hypot(c - a, d - b)); }
+  const L = arc.at(-1), angle = (s) => { const i = Math.min(fine, Math.max(1, arc.findIndex((v) => v >= s - 1e-9))); return ((i - 1 + (s - arc[i - 1]) / (arc[i] - arc[i - 1])) / fine) * Math.PI; }, n = 2 * Math.max(4, Math.round(L / 2 / (m.level > 2 ? 0.153 : m.level > 1 ? 0.23 : 0.46))), A = (i) => angle((L * i) / n), IN = r - thick;
+  const top = (i) => { const s = Math.min(i + 0.5, n - i - 0.5) * (L / n); return y + high - drop * Math.max(0, steps - Math.floor(s / tread)); }, q = (pts, out, look) => m.flat(f, pts, out, { ...look, whole: true }), low = y - 0.3;
+  for (let i = 0; i < n; i++) { const [a, b] = P(A(i), r), [c, d] = P(A(i + 1), r), [e, g] = P(A(i), IN), [h, k] = P(A(i + 1), IN), mid = (A(i) + A(i + 1)) / 2, N = [-Math.cos(mid), -Math.sin(mid)], t = top(i), board = timber(f, HOARD[Math.floor(chance(i * 3.7 + u) * 5)], 'y', i), inner = timber(f, HOARD[Math.floor(chance(i * 5.3 + 9) * 5)], 'y', i + 40);
+    q([[a, b, low], [c, d, low], [c, d, t], [a, b, t]], [...N, 0], board); q([[e, g, low], [h, k, low], [h, k, t], [e, g, t]], [-N[0], -N[1], 0], inner); q([[a, b, t], [c, d, t], [h, k, t], [e, g, t]], [0, 0, 1], LID);
+    if (m.level > 2) for (const [x, z, s] of [[a + N[0] * 0.004, b + N[1] * 0.004, 1], [e - N[0] * 0.004, g - N[1] * 0.004, -1]]) q([[x - 0.007 * N[1], z + 0.007 * N[0], low], [x + 0.007 * N[1], z - 0.007 * N[0], low], [x + 0.007 * N[1], z - 0.007 * N[0], t - 0.01], [x - 0.007 * N[1], z + 0.007 * N[0], t - 0.01]], [s * N[0], s * N[1], 0], SEAM); // the seams between the boards
+    if (i && Math.abs(top(i - 1) - t) > 0.01) { const up = Math.max(t, top(i - 1)), dn = Math.min(t, top(i - 1)), way = t > top(i - 1) ? -1 : 1; q([[a, b, dn], [e, g, dn], [e, g, up], [a, b, up]], [way * -N[1], way * N[0], 0], board); } // a step's upright
+    if (m.level > 1 && i * L / n > 0.5 && (n - i - 1) * L / n > 0.5) { const [s, v] = P(A(i), IN - seat), [w, x] = P(A(i + 1), IN - seat); q([[e, g, y + 0.45], [h, k, y + 0.45], [w, x, y + 0.45], [s, v, y + 0.45]], [0, 0, 1], SEATS); q([[s, v, y - 0.1], [w, x, y - 0.1], [w, x, y + 0.45], [s, v, y + 0.45]], [-N[0], -N[1], 0], BENCHED); } }
+  for (const [i, t] of [[0, top(0)], [n, top(n - 1)]]) { const [a, b] = P(A(i), r), [e, g] = P(A(i), IN); q([[a, b, low], [e, g, low], [e, g, t], [a, b, t]], [0, 1, 0], timber(f, HOARD[1], 'y', i)); }
 }
+const SEAM = of('boards', 0x554c40);
 
 // A mortared wall with a thick bed of cement trowelled over its top, pale and lumpy, here and there cracked back to the stone (Moonrock, P564). line: [u, o] places, both faces built; top: the height of the cement, or one for each place.
 export function cementTopped(m, f, line, { foot, top, wide = 0.42, seed = 1, how = OLD_RUBBLE, cement = CEMENT }) {

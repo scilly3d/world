@@ -6,6 +6,7 @@
 // Grains are far too small to see from any way off, yet sand never looks like paint: it is uneven at every size. So the grain is laid at the size that shows, twice as large for
 // each doubling of the distance, one size melting into the next. It lies still on the ground all the while.
 import * as THREE from 'three';
+import { tiled } from './granite.js';
 import { SIZE, STEEP, sandPictures } from './sand-pictures.js';
 
 // Resolves to the three pictures' bytes, n texels a side.
@@ -14,8 +15,11 @@ export const sandBytes = (n) => new Promise((ok, no) => {
   const w = new Worker(new URL('./sand-worker.js', import.meta.url), { type: 'module' });
   w.onmessage = ({ data }) => { w.terminate(); ok(data); }; w.onerror = (e) => { w.terminate(); no(new Error(e.message || 'the sand was not made')); }; w.postMessage(n);
 });
+export const PICTURES = 3;
+// The same with granite's grain behind them (granite.js), for the rock among the sand.
+export const rocky = async (n) => { const sand = await sandBytes(n), rock = tiled(n), all = new Uint8Array(sand.length + rock.length); all.set(sand); all.set(rock, sand.length); return all; };
 let shared = null; // the light ground's. The scanned one has them behind its scans' shapes (scans.js)
-export const sandTexture = (n = 512) => shared ??= sandBytes(n).then((data) => Object.assign(new THREE.DataArrayTexture(data, n, n, 3), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true }));
+export const sandTexture = (n = 512) => shared ??= rocky(n).then((data) => Object.assign(new THREE.DataArrayTexture(data, n, n, PICTURES + 1), { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 4, needsUpdate: true }));
 
 // sandAt(rel, gx, gy, xz, much, dry, wet, far, patch_, c, lean, glint): sand's grain laid over the colour c. rel: from the eye, m, in the world's directions (the world's own metres are
 // too coarse for grains in 32 bits); gx, gy: how it changes across the screen; much: how much of this is sand; dry: how loose and trodden; wet: as the tide leaves it.

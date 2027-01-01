@@ -26,7 +26,7 @@ import { createTents } from './tents.js';
 import { createWashing } from './washing.js';
 import { createGrass } from './grass.js';
 import { GROUND_SCANS, groundMaterial } from './ground.js';
-import { sandBytes } from './sand.js';
+import { rocky } from './sand.js';
 import { createHarbour } from './harbour.js';
 import { createKayakers } from './kayakers.js';
 import { createBirds } from './birds.js';
@@ -38,6 +38,7 @@ import { higherTownCoat } from './made/highertownquay.js';
 import { stAgnesCoat } from './made/stagnesquay.js';
 import { newGrimsbyCoat } from './made/newgrimsbyquay.js';
 import { churchQuayCoat } from './made/churchquay.js';
+import { oldGrimsbyCoat } from './made/oldgrimsbyquay.js';
 import { seaWallCoat } from './made/quayseawall.js';
 import { quaysOf, skin } from './quays.js';
 import { carver } from '../scilly/carve.js';
@@ -87,8 +88,8 @@ export async function createScenery(ctx, geography) {
     const wall = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, ...(grain ? { bumpMap: map, bumpScale: grain } : {}), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); wall.receiveShadow = true; wall.name = called; group.add(wall); return wall;
   };
   for (const q of quaysOf(quayFile, ctx.year ?? 9999)) { const s = skin(q); if (s) await coat(s, 'quay-wall.webp', 'quay wall'); }
-  const seaWalls = await Promise.all([...[false, true].map((since) => coat(seaWallCoat(since), 'quay-sea-wall.webp', "St Mary's Quay, sea wall", 1.5)), coat(higherTownCoat(), 'higher-town-quay.webp', 'Higher Town Quay, walls', 1.5), coat(stAgnesCoat(), 'st-agnes-quay.webp', 'St Agnes Quay, walls', 1.5), coat(newGrimsbyCoat(), 'new-grimsby-quay.webp', 'New Grimsby Quay, walls', 1.5), coat(churchQuayCoat(), 'church-quay.webp', 'Church Quay, walls', 1.5)]);
-  const shown = () => { const year = ctx.year ?? 9999; seaWalls.forEach((w, i) => { w.visible = [year < 2015, year >= 2015, year >= 2008, year >= 2008, year >= 2006, year >= 2007][i]; }); }; shown();
+  const seaWalls = await Promise.all([...[false, true].map((since) => coat(seaWallCoat(since), 'quay-sea-wall.webp', "St Mary's Quay, sea wall", 1.5)), coat(higherTownCoat(), 'higher-town-quay.webp', 'Higher Town Quay, walls', 1.5), coat(stAgnesCoat(), 'st-agnes-quay.webp', 'St Agnes Quay, walls', 1.5), coat(newGrimsbyCoat(), 'new-grimsby-quay.webp', 'New Grimsby Quay, walls', 1.5), coat(churchQuayCoat(), 'church-quay.webp', 'Church Quay, walls', 1.5), coat(oldGrimsbyCoat(), 'old-grimsby-quay.webp', 'Old Grimsby Quay, walls', 1.5)]);
+  const shown = () => { const year = ctx.year ?? 9999; seaWalls.forEach((w, i) => { w.visible = [year < 2015, year >= 2015, year >= 2008, year >= 2008, year >= 2006, year >= 2007, true][i]; }); }; shown();
   geography.setMaterial?.(ground); ctx.ahead?.also(...blanks(ground));
   geography.setCarve?.(carver([...quayFile.quays, ...FEET], geography.heightAt));
   if (ahead) geography.settle?.(ahead.position, ahead.fov);
@@ -116,7 +117,7 @@ export async function createScenery(ctx, geography) {
       const m = sceneryMaterial(ctx.env, marks, scans), probe = new THREE.Mesh(geometry(new Mesh().arrays()), m); probe.receiveShadow = probe.castShadow = true; probe.add(blank(m));
       await ctx.ahead?.ready(probe); rich = m;
     }).then(async () => {
-      const m = await groundMaterial(ctx.env, false, await loadScans(GROUND_SCANS, await sandBytes(SIDE))), probe = new THREE.Mesh(new THREE.PlaneGeometry(), m); probe.receiveShadow = true; probe.add(...blanks(m));
+      const m = await groundMaterial(ctx.env, false, await loadScans(GROUND_SCANS, await rocky(SIDE))), probe = new THREE.Mesh(new THREE.PlaneGeometry(), m); probe.receiveShadow = true; probe.add(...blanks(m));
       await ctx.ahead?.ready(probe); richGround = m;
     }).catch((e) => { console.warn('scenery: no scanned surfaces, so the light ones stay', e); });
     const now = rich && (want || (built.material === rich && finer >= 1)) ? rich : stuff;

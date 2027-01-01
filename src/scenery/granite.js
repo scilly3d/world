@@ -48,9 +48,17 @@ export function makeGrain(size = 512) {
   return Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
 }
 let made = null; export const grain = () => (made ??= makeGrain()); // one for everybody
+// Its bytes over again until they are n texels a side, to lie behind the pictures of an array of that size (ground.js, which has no room for one more).
+export function tiled(n) { const { data, width } = grain().image, out = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i += width) out.set(data.subarray((j % width) * width * 4, ((j % width) + 1) * width * 4), (j * n + i) * 4); return out; }
 
 // What the grain does to a stone's colour: crystals, and hollows that see less of the sky and hold the dirt.
-export const GRAINED = `
-uniform mediump sampler2D uGrain;
+export const LAID = `
 vec3 grained(vec4 g, float high, float much) { return vec3(mix(1.0, (0.36 + 1.28 * g.g) * (0.52 + 0.63 * smoothstep(0.14, 0.58, g.r)) * (0.76 + 0.52 * high), much)); }`;
+export const GRAINED = `uniform mediump sampler2D uGrain;${LAID}`;
+// The same for a stone in the round, with the grain laid on from three sides: p in tiles, w how much of each side, turned the way it leans the face.
+export const GRITTY = `${GRAINED}
+vec4 gritty(vec3 p, vec3 w, out vec3 turned) {
+  vec4 x = texture(uGrain, p.zy), y = texture(uGrain, p.xz), z = texture(uGrain, p.xy);
+  turned = (vec3(0.0, x.ab - 0.5) * w.x + vec3(y.b - 0.5, 0.0, y.a - 0.5) * w.y + vec3(z.ba - 0.5, 0.0) * w.z) * 2.0; return x * w.x + y * w.y + z * w.z;
+}`;
 export const SINK = DEEP / TILE;

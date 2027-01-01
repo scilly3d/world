@@ -43,11 +43,15 @@ not bend over the bed; the tide's height and stream do not change during a race 
 simulation of a breaker.
 
 **From high up** (`high.js`) the near plane goes out and the haze thins with the eye's height, or sea and seabed show as streaks. The bent ray below is only
-followed from under 16 m, and fades to the straight look between 55 and 90 m: a hard change there drew a line across the sea on one machine.
+followed step by step from under 16 m, and fades to the straight look between 55 and 90 m: a hard change there drew a line across the sea on one machine.
 A pixel's one depth is taken to one side of its middle, which from high up makes metres of height: `sample.js` measures where, and the surface is compared there. Above 500 m the land's patches have no skirts (`src/scilly/mesh.js`), which showed as rows of dots on the sea.
 
-**Looking into the water** within 90 m, the bent ray is followed through the picture's depth (`surface.js`). It never runs
+**Looking into the water** within 90 m, the bent ray is followed step by step through the picture's depth (`surface.js`). It never runs
 flatter than 41 degrees, so from a boat only a narrow strip of a hull shows below her waterline.
+Further off, and from higher up, the straight look does for the seabed. What stands clear of the surveyed bed (a hull, a quay's wall, a
+mooring rope) is looked for again where the bent ray would have got to, in one step, or it would show about forty times too tall
+from a beach 200 m away. Six photographs of boats moored off St Martin's, in Green Porth, New Grimsby and St Mary's Pool, seen from the
+shore, show no hull under the water in any, though sand and weed show clearly in the same shallows: so the water's clearness was left as it was.
 
 **White water on the shore** is drawn, not solved, but it keeps time with the waves you see. `shoreField` in `field.js` says how
 white each stretch of edge is, from the waves arriving within 45 m, which way the open water lies, and finds rocks smaller

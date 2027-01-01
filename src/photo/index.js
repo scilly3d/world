@@ -35,13 +35,13 @@ export async function photograph(game, { scale = 1, samples, name = 'scilly' } =
     const [{ capture }, { trace }] = await Promise.all([import('./capture.js'), import('./trace.js')]); if (over) return;
     const px = Math.min(1, 3840 / (innerWidth * devicePixelRatio)) * devicePixelRatio * scale, width = Math.round(innerWidth * px), height = Math.round(innerHeight * px), fine = Math.min(2, Math.max(1, 5120 / width));
     const began = performance.now(), took = {}, lap = (k, t0) => { took[k] = +((performance.now() - t0) / 1000).toFixed(1); };
-    const { behind, ...view } = await capture(game, { width: Math.round(width * fine), height: Math.round(height * fine), say }); lap('capture', began); if (over) return;
+    const { behind, glow, ...view } = await capture(game, { width: Math.round(width * fine), height: Math.round(height * fine), say }); lap('capture', began); if (over) return;
     let t = performance.now(); say('Sorting the shapes…');
     const { soups, albedo, normal, sky, ...light } = view, built = await inWorker(view, [...Object.values(soups).map((s) => s.buffer), albedo.buffer, normal.buffer, sky.buffer]); lap('sort', t); if (over) return;
     const count = Object.values(built.meshes).reduce((n, m) => n + m.index.length / 3, 0);
     t = performance.now(); say(`Building ${(count / 1e6).toFixed(1)} million triangles for the light to meet…`); await new Promise((r) => setTimeout(r, 50));
     let tracing = false;
-    const at = await trace({ view: light, built, behind, width, height, samples, onStage: (s) => {
+    const at = await trace({ view: light, built, behind, glow, width, height, samples, onStage: (s) => {
       if (over) return;
       if (s.error) { wait.hidden = true; say(`Stopped: ${s.error.message}`); return; }
       if (s.shown) wait.hidden = true; // until then all is black

@@ -160,10 +160,32 @@ void main() {
   vec3 B = cameraPosition - toEye * (z1 / here); float down = max(vP.y - B.y, 0.0), film = down;
   bool deep = z1 > 30000.0; if (deep) down = 200.0;
   float cw = sqrt(1.0 - (1.0 - nv * nv) / 1.777), path = down / cw;
-  // Near by, follow the bent ray itself. Light turns steeply down as it enters, never flatter than 41 degrees, so from
-  // a boat's height a hull's underside is squeezed into a narrow strip: looking straight on would show five times too much.
-  // From high up the straight look is as good, and it takes over smoothly: a hard change at 90 m drew a line across the sea.
-  float bent = (1.0 - smoothstep(55.0, 90.0, here)) * (1.0 - smoothstep(8.0, 16.0, cameraPosition.y - uTide)); vec4 straight = vec4(uv2, down, path); vec3 B0 = B;
+  // Light turns steeply down as it enters, never flatter than 41 degrees, so from a boat's height a hull's underside is squeezed into a narrow
+  // strip: looking straight on shows five times too much of it from a few boat's lengths off, and forty times too much from a beach 200 m away.
+  // So near by the bent ray itself is followed, step by step. Further off, and from high up, the straight look does for the bed, but what stands clear
+  // of the bed is looked for again in one step: where the bent ray has got to when it has gone as far across as the straight one did. The two agree, so nothing
+  // shows where one takes over from the other (a hard change at 90 m once drew a line across the sea).
+  float bent = (1.0 - smoothstep(55.0, 90.0, here)) * (1.0 - smoothstep(8.0, 16.0, cameraPosition.y - uTide));
+  if (bent < 1.0 && !deep) {
+    float stands = win(uShape, B.xz, max(lv, reach(B.xz))).w, clear = 0.35 + stands * 0.1;
+    if (stands - down > clear) {
+      vec3 L = refract(-V, normalize(vec3(-s.x, 1.0, -s.y)), 0.75), a = (uView * vec4(vP, 1.0)).xyz; float t = length(B.xz - vP.xz) / max(length(L.xz), 0.02);
+      vec3 p = a + (uView * vec4(L, 0.0)).xyz * t;
+      vec2 u = vec2(uProj[0][0] * p.x + uProj[2][0] * p.z, uProj[1][1] * p.y + uProj[2][1] * p.z) / -p.z * 0.5 + 0.5; float off = -p.z - viewZ(u);
+      if (L.y * t > -stands && off < 0.5 && off > -1.5) { uv2 = clamp(u, vec2(0.001), vec2(0.999)); B = vP + L * t; down = max(vP.y - B.y, 0.0); path = t; }
+      else {
+        // It passes under the keel. What it meets then is taken from the first place below the keel in the picture where the bed shows, so that it goes with the water beside it.
+        down = stands; float drop = max(0.5 * uProj[1][1] * 0.5 / here, 2.0 / uRes.y);
+        for (int i = 0; i < 4; i++) {
+          u = vec2(uv2.x, max(uv2.y - drop, 0.001)); drop *= 1.9; float z = viewZ(u); if (z > 30000.0) { deep = true; down = 200.0; break; }
+          vec3 q = (vec3((u * 2.0 - 1.0 + vec2(uProj[2][0], uProj[2][1])) / vec2(uProj[0][0], uProj[1][1]), -1.0) * z) * mat3(uView); float y = vP.y - cameraPosition.y - q.y;
+          if (z > z1 + 2.0 || stands - y < clear) { uv2 = u; B = cameraPosition + q; down = max(y, 0.0); break; }
+        }
+        path = down / cw;
+      }
+    }
+  }
+  vec4 straight = vec4(uv2, down, path); vec3 B0 = B;
   if (bent > 0.0 && !deep) {
     vec3 L = refract(-V, normalize(vec3(-s.x - rs.x * 0.4, 1.0, -s.y - rs.y * 0.4)), 0.75);
     vec3 a = (uView * vec4(vP, 1.0)).xyz, d = (uView * vec4(L, 0.0)).xyz; float t = 0.15, last = 0.0, got = 0.0; vec2 h = uv, seen = uv; bool lost = false;

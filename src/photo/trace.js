@@ -10,7 +10,7 @@ import { LIFT } from '../app/air.js';
 // read by a node material is then taken for a new one every frame, and the atlas grows until the graphics card is full. So a clone changes nothing here.
 const steady = (t) => { t.clone = function () { const { version } = this.source, c = Object.getPrototypeOf(this).clone.call(this); this.source.version = version; return c; }; return t; };
 
-export async function trace({ view, built, behind, width, height, samples = 1500, onStage = () => {} }) {
+export async function trace({ view, built, behind, glow, width, height, samples = 1500, onStage = () => {} }) {
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
   if (!adapter) throw new Error('this browser offers no WebGPU');
   const most = {}; for (const k of ['maxStorageBufferBindingSize', 'maxBufferSize', 'maxStorageBuffersPerShaderStage', 'maxTextureDimension2D']) most[k] = adapter.limits[k];
@@ -59,6 +59,12 @@ export async function trace({ view, built, behind, width, height, samples = 1500
     g.setIndex(new THREE.BufferAttribute(m.index, 1)); scene.add(new THREE.Mesh(g, looks[k]));
   }
 
+  for (const [x, y, z, wx, wz, ...rgb] of view.lights) { // lamps and lit windows, a window throwing its light out from the wall
+    const most = Math.max(...rgb), l = own(wx || wz ? new THREE.SpotLight(0, most, 0, Math.PI / 2, 1, 2) : new THREE.PointLight(0, most, 0, 2)); l.color.setRGB(...rgb.map((v) => v / most)); l.position.set(x, y, z); scene.add(l);
+    if (l.target) { l.target.position.set(x + wx, y, z + wz); scene.add(l.target); }
+  }
+  scene.updateMatrixWorld(true);
+
   const pt = new WebGPUPathTracer(renderer);
   Object.assign(pt, { maxBounces: 5, maxTransparentBounces: 12, commonAttributes: ['normal'], targetFrameTime: 60, frameBudget: 60000, renderDelay: 0, fadeDuration: 0, dynamicLowRes: false, filterGlossyFactor: 0.5, clampIndirect: 6, renderToCanvas: false, maxSamples: samples });
   await pt.setScene(scene, cam);
@@ -69,10 +75,10 @@ export async function trace({ view, built, behind, width, height, samples = 1500
   const far0 = texture(rest, up).r, clear = select(far0.greaterThan(0), exp(metres(far0).mul(-1.978 * view.fog)), float(1)), tan = Math.tan(view.camera.fov * Math.PI / 360);
   const way = uniform(new THREE.Matrix4().makeRotationFromQuaternion(cam.quaternion)).mul(vec4(up.x.mul(2).sub(1).mul(tan * width / height), up.y.mul(2).sub(1).mul(tan), -1, 0)).xyz.normalize();
   const air = vec4(...view.fogColor, 1).rgb.add(vec4(...view.fogGlow, 1).rgb.mul(float(0.0576).div(float(1.5776).sub(way.dot(vec4(...view.sunDir, 0).xyz).mul(1.52))).pow(1.5))); // app/air.js
-  const sky = own(new THREE.DataTexture(behind, view.W, view.H, THREE.RGBAFormat, THREE.HalfFloatType)); Object.assign(sky, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true }); // up to twice as fine as the picture
+  const game = (d) => texture(Object.assign(own(new THREE.DataTexture(d, view.W, view.H, THREE.RGBAFormat, THREE.HalfFloatType)), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true }), up).rgb; // up to twice as fine as the picture
   // Against a low sun the picture is set for the sky. The land is then opened as far as an eye turned to it would be, and the water, which has the sky in it, half as far: as the photographs of such evenings have them.
   const dull = texture(rest, up).g, gain = mix(float(Math.sqrt(view.lift)), float(view.lift), select(texture(rest, up).b.mul(255 / KIND).greaterThan(SEA - 0.5), smoothstep(0.62, 0.9, dull), smoothstep(0.25, 0.5, dull)));
-  const met = texture(light.texture, here), held = met.rgb.mul(gain).mul(clear).add(air.mul(clear.oneMinus())).mul(met.a).add(texture(sky, up).rgb.mul(met.a.oneMinus())).mul(bright), opened = held.mul(exp(held.dot(vec3(0.2126, 0.7152, 0.0722)).div(-LIFT.over)).mul(LIFT.most).add(1)); // shade opened as in the game
+  const met = texture(light.texture, here), held = met.rgb.mul(gain).mul(clear).add(air.mul(clear.oneMinus())).mul(met.a).add(game(behind).mul(met.a.oneMinus())).add(glow ? game(glow) : vec3(0)).mul(bright), opened = held.mul(exp(held.dot(vec3(0.2126, 0.7152, 0.0722)).div(-LIFT.over)).mul(LIFT.most).add(1)); // shade opened as in the game
   look.fragmentNode = renderOutput(vec4(opened, 1), THREE.ACESFilmicToneMapping, THREE.SRGBColorSpace);
   // Shown and saved from the same bytes, read back a few times a second: the tracer's own canvas is never put on the page.
   const shown = Object.assign(document.createElement('canvas'), { width, height }), paper = shown.getContext('2d'); let reading = false, stale = true, last = 0;

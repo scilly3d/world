@@ -25,7 +25,7 @@ export const BEACONS = [
   { id: 'bartholomew', name: 'Bartholomew Ledges', e: 89106, n: 9655, kind: 'column', colour: 'red', top: 5.6, light: ['Q', 'red', 5.9], from: 2002, about: true },
   { id: 'hulman', name: 'Hulman', e: 88836, n: 13233, kind: 'pile', colour: 'green', topmark: 'cone', light: ['Fl 4s', 'green'], litFrom: 2002 },
   { id: 'little-rag-ledge', name: 'Little Rag Ledge', e: 88705, n: 13541, kind: 'pile', colour: 'red', topmark: 'can', light: ['Fl(2) 5s', 'red'], litFrom: 2002 },
-  { id: 'higher-town', name: 'Higher Town beacon', e: 93077, n: 15143, ground: 2.6, kind: 'pile', colour: 'red', topmark: 'can', light: ['Fl 5s', 'red'], litFrom: 2002 },
+  { id: 'higher-town', name: 'Higher Town beacon', e: 93077, n: 15143, ground: 2.6, kind: 'pile', colour: 'red', topmark: 'can', light: ['Fl 5s', 'red'], litFrom: 2002, to: 2007 }, // until the quay was rebuilt; since then in LAMPS
   { id: 'bryher-east', name: 'Bryher beacon', e: 88301, n: 15264, kind: 'pile', colour: 'east', topmark: 'east', light: ['Q(3) 10s', 'white'], from: 2002, about: true },
   // Unlit poles, most of them ashore. Yellow diamonds commonly mark where a cable comes in; not checked here.
   // ground: the land's height at its foot, m. turn: which way its diamond faces, radians round from north and south.
@@ -49,4 +49,5 @@ export const LAMPS = [
   { id: 'round-island', name: 'Round Island', x: 183.4, z: -7718.6, r: 2.1, light: ['Fl 10s', 'white', 57.5, 0.4], power: 3 },
   { id: 'peninnis', name: 'Peninnis Head', x: 1106, z: 628.6, r: 1.3, light: ['Fl 20s', 'white', 38.5], from: 1911, power: 2 },
   { id: 'quay-head', name: "St Mary's Quay", x: 279, z: -970, r: 0.3, light: ['Fl 2s', 'white', 7.3] },
+  { id: 'higher-town-quay', name: 'Higher Town beacon', x: 3085.5, z: -5151.7, r: 0.1, light: ['Fl 5s', 'red', 7.98], from: 2008 }, // its pole and open red frame are made with the quay (scenery/made/highertownquay.js)
 ];

@@ -32,7 +32,8 @@ export function blockQuay(m, f, { u0, u1, o = 0, top, joints = [], first, high =
     if (hole && m.level > 2) { const u = (a + b) / 2, y = (ya + yb + za + zb) / 4; m.flat(f, Array.from({ length: 8 }, (_, j) => [u + 0.035 * Math.cos(j * 0.785), o + 0.016, y + 0.05 * Math.sin(j * 0.785)]), [0, 1, 0], { ...GAP, whole: true }); } };
   if (!near && !m.coat) { const us = [u0, ...joints.filter((u, i) => i % 3 === 0 && u > u0 + 0.5 && u < u1 - 0.5 && m.level >= 1), u1]; for (let i = 1; i < us.length; i++) { const [a, b] = [us[i - 1], us[i]]; for (const [lo, hi] of [[SEABED, -0.9], [-0.9, 0.9], [0.9, 99]]) for (const q of bent(a, b, (u) => Math.max(lo, base(u)), (u) => Math.min(hi, top(u)), bends)) face(...q); } return; }
   const us = [u0, ...joints.filter((u) => u > u0 + 0.15 && u < u1 - 0.15), u1], g = gap / 2, under = (u) => top(u) - (beam ? beam + gap : 0);
-  if (!m.coat) for (const q of bent(u0, u1, base, under, bends)) m.flat(f, [[q[0], o - proud, q[2]], [q[1], o - proud, q[3]], [q[1], o - proud, q[5]], [q[0], o - proud, q[4]]], [0, 1, 0], { ...GAP, whole: true });
+  if (!m.coat) { const back = (a, b, low, high) => { for (const q of bent(a, b, low, high, bends)) m.flat(f, [[q[0], o - proud, q[2]], [q[1], o - proud, q[3]], [q[1], o - proud, q[5]], [q[0], o - proud, q[4]]], [0, 1, 0], { ...GAP, whole: true }); }; back(u0, u1, base, under);
+    if (beam) { const cut = [u0, ...notches.filter((n) => n > u0 && n < u1).sort((p, q) => p - q).flatMap((n) => [n - wide / 2, n + wide / 2]), u1]; for (let k = 0; k < cut.length; k += 2) back(cut[k], cut[k + 1], under, (u) => top(u) - 0.004); } } // dark behind the beam's own joints too, but not behind a notch
   for (let i = 1; i < us.length; i++) {
     const a = us[i - 1] + (i > 1 ? g : 0), b = us[i] - (i < us.length - 1 ? g : 0), mid = (a + b) / 2, head = first(mid), luck = (n) => 1 - vary[0] * 0.55 + vary[0] * chance(seed + i * 7.7 + n * 3.1);
     if (beam) { const cuts = notches.filter((n) => n > a && n < b).flatMap((n) => [n - wide / 2, n + wide / 2]), list = [a, ...cuts, b]; for (let k = 0; k < list.length; k += 2) { const [p, q] = [list[k], list[k + 1]]; if (q - p > 0.02) block(p, q, top(p) - beam, top(q) - beam, top(p), top(q), 1.04 * luck(40)); } }
@@ -159,4 +160,22 @@ export function tubeFender(m, f, [a, p], [b, q], o, { r = 0.15, every = 0.42, lo
   const at = (u, d = 0, up = 0) => f.at(u, o + r + d, p + ((q - p) * (u - a)) / (b - a) + up), near = m.level > 2; m.mesh.bar(at(a), at(b), r, { ...look, whole: true }, near ? 20 : m.level > 1 ? 8 : 4);
   if (m.level < 2) return; for (const [u, s] of [[a, -1], [b, 1]]) m.mesh.bar(at(u), at(u + s * 0.006), r * 0.74, bolt, near ? 18 : 8);
   if (near) for (let u = a + every * (0.5 + 0.2 * Math.sin(seed)); u < b - 0.1; u += every) m.mesh.bar(at(u, r * 0.97), at(u, r * 1.03), 0.02, bolt, 8);
+}
+
+// The east mark of a quay's end: a grey pole with two open black triangles on it, foot to foot, each made of flat bars and crossed by a second, and a white lamp on top (Church Quay on Bryher, P144, P274). y: the deck; foot: how high the lower point is over it; wide: of each triangle; tall: of each; gap: between the two.
+export function eastMark(m, f, u, o, y, { foot = 2.44, wide = 0.84, tall = 0.68, gap = 0.24, r = 0.03, turn = 0.6, pole = gloss(0xa3a8a8, 'grey', 150), paint = gloss(0x1b1d1f, 'black', 90) } = {}) {
+  const near = m.level > 1, [x, , z] = f.at(u, o, 0), top = y + foot + 2 * tall + gap, R = near ? r : 0.06; m.mesh.bar([x, y - 0.1, z], [x, top + 0.06, z], R, pole, m.level > 2 ? 10 : 4); if (near) m.mesh.lathe({ x, z, sides: 10, rings: [[0.13, y], [0.13, y + 0.018], [0.05, y + 0.024], [0.045, y + 0.12]], ...pole });
+  m.mesh.lathe({ x, z, sides: m.level > 2 ? 12 : 5, rings: [[0.055, top + 0.03], [0.065, top + 0.05], [0.07, top + 0.17], [0.045, top + 0.22], [0.002, top + 0.235]], ...gloss(0xe9ebe6) });
+  for (const a of [turn, turn + Math.PI / 2]) { const c = Math.cos(a) * wide * 0.5, s = Math.sin(a) * wide * 0.5, P = (k, h) => [x + c * k, h, z + s * k], b = near ? 0.028 : 0.05, n = m.level > 2 ? 6 : 3; for (const [tip, base] of [[y + foot, y + foot + tall], [top, top - tall]]) for (const [p, q] of [[P(0, tip), P(1, base)], [P(0, tip), P(-1, base)], [P(-1, base), P(1, base)]]) m.mesh.bar(p, q, b, paint, n); }
+}
+
+// A light chain hanging across a gap between two posts, from [u, o, y] to [u, o, y] (Church Quay on Bryher, P633). sag: how far its middle hangs under the line between them.
+export function sagChain(m, f, a, b, { sag = 0.15, look = gloss(0x8f9596, 'grey'), r = 0.006 } = {}) {
+  if (m.level < 2) return; const near = m.level > 2, n = near ? Math.max(6, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) / 0.045)) : 6, P = (t) => f.at(...a.map((v, i) => v + (b[i] - v) * t - (i === 2 ? 4 * sag * t * (1 - t) : 0))); for (let i = 0; i < n; i++) { const [p, q] = [P(i / n), P((i + 1) / n)], w = near ? 0.011 * (i % 2) : 0, v = near ? 0.011 * ((i + 1) % 2) : 0; for (const s of near ? [1, -1] : [0]) m.mesh.bar([p[0] + w * s * f.n[0], p[1] + v * s, p[2] + w * s * f.n[1]], [q[0] + w * s * f.n[0], q[1] + v * s, q[2] + w * s * f.n[1]], r, look, near ? 5 : 3); }
+}
+
+// A narrow slot in a wall's face where water comes out from under the deck, black with weed from its pointed head down (Church Quay on Bryher, P139). u: its middle; y0, y1: foot and head.
+export function weepSlot(m, f, u, o, { y0, y1, wide = 0.17 }) {
+  if (m.level < 2) return; const e = o + 0.012, h = wide / 2, edge = (y, i) => h * (1 + 0.5 * Math.min(1, (y1 - y) * 0.16) + 0.16 * Math.sin(y * 7 + i * 2.1)), ys = Array.from({ length: 9 }, (_, i) => y1 - 0.2 - ((y1 - 0.2 - y0) * i) / 8), look = { ...of('concrete', 0x17180f), whole: true };
+  m.flat(f, [[u - edge(ys[0], 0), e, ys[0]], [u + edge(ys[0], 1), e, ys[0]], [u + 0.01, e, y1]], [0, 1, 0], look); for (let i = 1; i < 9; i++) { const [p, q] = [ys[i - 1], ys[i]]; m.flat(f, [[u - edge(q, 0), e, q], [u + edge(q, 1), e, q], [u + edge(p, 1), e, p], [u - edge(p, 0), e, p]], [0, 1, 0], look); }
 }

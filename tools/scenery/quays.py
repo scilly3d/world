@@ -90,7 +90,8 @@ QUAYS = [
          deck=[3.71, 1.83, 1.74, 2.88, 3.45, 3.54, 3.66, 3.73, 3.84, 4, 4.16, 4.3, 4.25, 4.06, 3.96, 3.8, 3.73, 3.66, 3.55]),
     # The same pale ribbed concrete as Lower Town Quay, as Andy knows it; P152 shows the pale head of it. The ribs' slant and spacing are that quay's.
     dict(name="Anneka's Quay, Bryher", since=1990, walls="concrete", colour=0xc9c1b2, clear=2.0, ribs=dict(along=[-1759.0, -5237.0, -1696.2, -5266.0], apart=0.17, turn=31, slant=[18, -12.7]), line=[(-1759, -5237), (-1728.4, -5251.2), (-1696, -5265.4)]),
-    dict(name="St Agnes Quay", walls="concrete", line=[(-1626, 1441), (-1588.3, 1432.1), (-1564, 1426)]),
+    dict(name="St Agnes Quay", walls="concrete", made=True, since=2008, ring=[(-1627.7, 1444.6), (-1619.9, 1442.6), (-1612.2, 1440.6), (-1600.6, 1437.6), (-1586.0, 1433.9), (-1568.4, 1429.3), (-1564.2, 1428.2), (-1565.6, 1422.8), (-1569.8, 1423.8), (-1582.6, 1427.1), (-1594.2, 1430.1), (-1597.9, 1430.2), (-1607.0, 1432.5), (-1617.7, 1435.3), (-1623.0, 1435.5), (-1629.7, 1436.5)]), # src/scenery/made/stagnesquay.js
+    dict(name="St Agnes Quay", walls="concrete", to=2008, line=[(-1626, 1441), (-1588.3, 1432.1), (-1564, 1426)]),
     # The slip of the lifeboat station at Carn Thomas: its broad granite head and the solid concrete below (P458, P459, P128); the slab further down stands on piers (lifeboatSlip in quays.js)
     dict(name="Lifeboat slip's head, St Mary's", since=1899, walls="granite", ring=[(589.9, -767.8), (585.2, -772.5), (590.3, -777.5), (594.9, -772.8)],
          deck=[5.93, 5.2, 5.2, 5.93]),

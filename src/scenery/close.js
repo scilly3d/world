@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { SKY_GLSL } from '../sea/sky.js';
 import RESTS from './made/rests.gen.js';
 import EARTHCLIFFS from './made/earthcliffs.gen.js';
+import { DATA } from '../app/data.js';
 
 // name, where its origin stands (the stern of a boat, a gable of the hut), where it points from +x towards +z. y: its ground, when that is levelled or known from the 1 m survey,
 // with rise and lean, how much it climbs forward and to its right (m a metre); else it is laid on the land as known when the game starts, 8 m cells, which only suits level places. since: the first year it could be there. lit: 'always' for one whose lamp is on all night: whatever of it is made of the material named glass glows (app/lamps.js has the light that falls round it, by `lights`). pale: the share of light the ground round it sends back, where that is sand or concrete.
@@ -235,7 +236,7 @@ export function spotOn(what, n, date) { if (!date) return 0; const k = Math.roun
 export const PLACES = STOOD.flatMap((p) => { const [, x, more, whose] = MOVES.find(([name, at]) => name === p.name && at === p.x) ?? []; return more ? [p, ...more].map((s, i) => ({ ...p, ...s, spot: [whose ?? (p.name === 'trailer' ? `trailer ${x}` : p.name), more.length + 1, i] })) : p; });
 const SEEN = 2500, SMALL = 350, REACH = 90, FINE = 1.3; // m: how far the light one is drawn, and of small gear; and the full one, at detail 1; the least detail that gets full ones at all
 const MIDDLE = 60, BY = 28, LEAST = 0.7; // m: how far the middle one is drawn, and of small gear, at detail 1; the least detail that gets it
-const base = import.meta.env?.BASE_URL ?? './';
+const base = DATA;
 
 // How it lies: ends and sides on the ground beneath.
 export function lay({ x, z, turn, y, long, flat, end = 0, up: lift = 0, size = 1, rise = 0, lean = 0, over = 0 }, heightAt) { // over: how high it is, when it lies upside down

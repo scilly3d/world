@@ -6,9 +6,10 @@ import { DYE, mirror } from '../../scenery/close.js';
 import { loadBoat } from '../load.js';
 import { POTS } from './plan.js';
 import { Sails } from './sails.js';
+import { DATA } from '../../app/data.js';
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const base = import.meta.env?.BASE_URL ?? './', files = new Map(), { smoothstep } = THREE.MathUtils;
+const base = DATA, files = new Map(), { smoothstep } = THREE.MathUtils;
 // Where the fishing boat, Gallos, works her pots, m to port, up, and ahead of amidships. hauler: the block on her davit that the rope runs over, as in her photographs; rail and stow: where a pot rests on her side and then on her deck; over: where it goes back, over her quarter, as a gantry stands at her stern.
 export const FISHING = {
   hauler: [-1.475, 2.0, 1.42], rail: [-1.38, 1.12, 0.85], over: [-1.75, 1.25, -2.3],

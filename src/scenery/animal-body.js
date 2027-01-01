@@ -4,9 +4,10 @@
 import * as THREE from 'three';
 import { mirror } from './close.js';
 import { STAND_IN } from '../app/shade.js';
+import { DATA } from '../app/data.js';
 
 const EXTRA = 3; // dots at the end of a row: colour and pattern; second colour and a number of its own; wet, dark muzzle, udder drawn up, dark points
-const base = import.meta.env?.BASE_URL ?? './';
+const base = DATA;
 
 const SKIN = /* glsl */`
 uniform highp sampler2D uPose; uniform vec3 uLo; uniform float uSize;

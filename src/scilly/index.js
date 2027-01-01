@@ -18,12 +18,13 @@ import { Heights } from './heights.js';
 import { LandMesh } from './mesh.js';
 import { plainGround } from './ground.js';
 import { createMarks } from './marks.js';
+import { DATA } from '../app/data.js';
 
 const FINE_REACH = 1500; // m
 
 export async function createGeography(ctx) {
   const { camera } = ctx;
-  const dir = `${import.meta.env.BASE_URL}scilly/`;
+  const dir = `${DATA}scilly/`;
   const [heights, list] = await Promise.all([Heights.load((name) => fetch(dir + name)), fetch(`${dir}close.json`).then((r) => r.json())]);
   const land = new LandMesh(heights, plainGround()), canvas = ctx.renderer?.domElement, finer = () => ctx.detail?.finer ?? 1; // app/detail.js
   land.setClose(new CloseLand({ list, dir: new URL(dir, document.baseURI).href, tall: () => (ctx.still?.height ?? (canvas?.height || 1080)) * finer(), finer, group: land.group, ...(ctx.query?.has('shot') && { maker: workers(Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1))) }) }));

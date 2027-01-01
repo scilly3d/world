@@ -2,9 +2,10 @@
 //   loop(name)               a sound that goes on: { set(gain, { pan, rate, bright }) }
 //   shot(name, place, ...)   one of the sounds in a file, once, from a place
 import { LOOPS, SHOTS } from './made.gen.js';
+import { DATA } from '../app/data.js';
 
 export const AIR = 340; // m/s, how fast sound goes
-const base = import.meta.env?.BASE_URL ?? './', MOST = 26; // shots at once; the faintest gives way
+const base = DATA, MOST = 26; // shots at once; the faintest gives way
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // What an ear makes of a sound `reach` m strong (how far off it is half as loud as close to) at a distance: how loud, and above what pitch the air has taken it, Hz.

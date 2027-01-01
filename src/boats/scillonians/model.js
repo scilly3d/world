@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { rig } from '../ensign.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { DATA } from '../../app/data.js';
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -14,7 +15,7 @@ const LAID_ON = /^(glass|band|trim|grille|lettering|logo_|light_|black|crest_|ye
 
 const fetchOne = (file) => {
   if (!cache.has(file)) {
-    cache.set(file, loader.loadAsync(`${import.meta.env?.BASE_URL ?? './'}models/scillonians/${file}.glb`).then((g) => {
+    cache.set(file, loader.loadAsync(`${DATA}models/scillonians/${file}.glb`).then((g) => {
       g.scene.traverse((o) => {
         if (!o.isMesh) return;
         const m = o.material;
@@ -32,7 +33,7 @@ const worn = new Map();
 function wearPicture(name) {
   const small = globalThis.matchMedia?.('(pointer: coarse)').matches ? '-small' : '';
   if (!worn.has(name)) {
-    worn.set(name, new THREE.TextureLoader().loadAsync(`${import.meta.env?.BASE_URL ?? './'}models/scillonians/${name}${small}.webp`).then((t) => {
+    worn.set(name, new THREE.TextureLoader().loadAsync(`${DATA}models/scillonians/${name}${small}.webp`).then((t) => {
       t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       return t;
     }, (e) => { console.error(`${name} did not load; she stays clean`, e); return null; }));

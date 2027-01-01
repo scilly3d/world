@@ -1,4 +1,4 @@
-// The race courses. docs/races.md says where each came from and what is estimated.
+// The race courses. row's docs/races.md says where each came from and what is estimated.
 //
 // A course is a line of points on the British National Grid with the half width of clear water a fleet may spread
 // over at each. The first point is the middle of the start line and the last the middle of the finish line. Gigs race

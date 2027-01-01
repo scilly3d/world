@@ -10,6 +10,7 @@ import { mirror } from './close.js';
 import { dress } from './people-look.js';
 import { Paddler, paddleMesh } from './paddler.js';
 import FIT from './kayaks-fit.js';
+import { DATA } from '../app/data.js';
 
 const FROM = 2003; // the newest of the four boats came out in 2002
 const SEEN = 1500, REACH = 45, MID = 0.9, FINE = 1.3; // m: drawn to, and the fuller models at detail 1; the least detail that gets each of those
@@ -98,7 +99,7 @@ const [ACROSS_X, ACROSS_Z] = [0.42, 0.9], TEAN = Math.atan2(PLACES.tean.dz, PLAC
 export function hauled(heightAt, level, to = PLACES.tean) { const o = swung(to); let d = 52; while (d > 0 && [0, 1.5, 3].some((k) => heightAt(to.x + to.dx * d + o.x * k, to.z + to.dz * d + o.z * k) < level + 0.35)) d--; return [to.x + to.dx * d, to.z + to.dz * d]; }
 const ROW = { freedom: [0, 3.3], tekno: [1.15, 3.28], charleston: [2.05, 3.08], dancer: [3.0, 2.95] }; // m further down the beach, and which way
 
-const base = import.meta.env?.BASE_URL ?? './', hash = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+const base = DATA, hash = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
 
 export async function createKayakers(ctx, heightAt = () => -20, luck = Math.random) {
   const group = new THREE.Group(), loader = new GLTFLoader(); group.name = 'kayakers'; loader.setMeshoptDecoder(MeshoptDecoder); const { query } = ctx;

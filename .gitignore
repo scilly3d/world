@@ -3,3 +3,10 @@ dist/
 *.log
 
 __pycache__/
+
+# Links to the data repository beside this one (tools/setup.mjs)
+/public/models
+/public/scilly
+/public/sound
+/public/sky
+/public/scenery/scans

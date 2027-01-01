@@ -11,7 +11,7 @@ const HTML = `<summary>Maps and credits</summary>
   <p>Live weather and waves: British Crown copyright 2023-2025, the <a href="https://registry.opendata.aws/met-office-nws-wave/">Met Office</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, adapted.</p>
   <p>Sounds: <a href="https://freesound.org">Freesound</a> recordings by plantmonkey (waves on St Agnes, gulls on Gugh), klankbeeld, straget, LG, wjoojoo, juskiddink, newlocknew and others, and <a href="https://xeno-canto.org">xeno-canto</a> recordings by Tanguy Loïs, Doug Hynes and Jochem Verweij, cut and filtered. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> and CC0. Each is listed under the last link here.</p>
   <p>Ground colour: contains modified Copernicus Sentinel data. Listed buildings: © Historic England, Open Government Licence v3.0.</p>
-  <p><a href="https://github.com/andymantell/exercise-machine-games/blob/main/docs/assets.md">Everything else, and where it came from</a></p>
+  <p><a href="https://github.com/scilly3d/world/blob/main/docs/assets.md">Everything else, and where it came from</a></p>
 `;
 
 // el: a <details>.

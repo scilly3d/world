@@ -22,7 +22,7 @@ float hash1(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 // 1 inside a box of half size h about 0, softened by a pixel.
 float inBox(vec2 p, vec2 h, vec2 px) { vec2 d = smoothstep(-px, px, h - abs(p)); return d.x * d.y; }
 // How age shows on a roof: lichen in patches, golden, and on some roofs more than others; on a flat one the marks of ponds that
-// dried. at is metres across and up, seed the building's own, up how far it faces the sky. Judged against P24 (docs/photo-map.md).
+// dried. at is metres across and up, seed the building's own, up how far it faces the sky. Judged against P24 (the editor's docs/photo-map.md).
 vec3 weathered(vec3 c, vec2 at, float seed, float up) {
   vec2 q = at + vec2(seed * 0.37, seed * 0.91);
   float broad = texture(uStone, vec3(q * 0.043, 8.0)).r, mid = texture(uStone, vec3(q.yx * 0.21, 8.0)).r, fine = texture(uStone, vec3(q * 0.9, 8.0)).r;

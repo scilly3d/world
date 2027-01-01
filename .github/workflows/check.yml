@@ -1,0 +1,48 @@
+# Tests the world, and the apps with it. When main passes it is given a version (v1, v2 ...), which row and explore take up by themselves.
+name: Check
+
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+
+permissions: { contents: write }
+
+jobs:
+  world:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: world }
+      - run: git clone -q --depth 1 https://github.com/scilly3d/data
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: world
+      - run: npm test
+        working-directory: world
+
+  apps:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { app: [row, explore, editor] } }
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: world }
+      - run: git clone -q --depth 1 "https://github.com/scilly3d/${{ matrix.app }}"
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: ${{ matrix.app }}
+      - run: npm test
+        working-directory: ${{ matrix.app }}
+      - run: npm run build
+        working-directory: ${{ matrix.app }}
+
+  version:
+    needs: [world, apps]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Give it a version
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$GITHUB_RUN_NUMBER" -f sha="$GITHUB_SHA"
+        env: { GH_TOKEN: "${{ github.token }}" }

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { SCILLONIANS } from '../src/boats/scillonians/index.js';
 import { passage } from '../src/boats/scillonians/passage.js';
-import { COURSES, Course } from '../src/race/courses.js';
+import { COURSES, Course } from '../src/scilly/courses.js';
 import { Heights } from '../src/scilly/heights.js';
 import { aroundLifeboat, CLEAR, floated, heading, LEAD, LONG, MOORING, present, sternAt, visiting, VISITORS } from '../src/scenery/lifeboat.js';
 

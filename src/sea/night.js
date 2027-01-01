@@ -5,8 +5,9 @@
 import * as THREE from 'three';
 import { heavens } from './heavens.js';
 import { SKY_GLSL } from './sky-map.js';
+import { DATA } from '../app/data.js';
 
-const FAINTEST = 6.5, base = import.meta.env?.BASE_URL ?? './';
+const FAINTEST = 6.5, base = DATA;
 
 // What the sky's dome needs to draw the moon and the Milky Way. a: what is behind the clouds is seen through this much; ext: the air's dimming.
 export const NIGHT_GLSL = /* glsl */ `

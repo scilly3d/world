@@ -2,6 +2,7 @@
 // (FINE in squares.js), so whatever a photograph gave a building, by hand (made/) or by numbers (fronts.json), gets these near by at no cost in files.
 // No two need be alike: sizes, lights, bars and colours come from the building, and small things (which light stands ajar, how old the paint is) from its seed.
 // docs/building-kit.md lists every part. All sizes are metres, in a Frame: u along the wall, o out of it, y up. No three.js.
+import { GRIT } from './granite.js';
 import { lin } from './looks.js';
 import { LAYER } from './textures.js';
 
@@ -393,9 +394,9 @@ export function porch(m, f, o, { over = 0.12, surround, frame, wide = 0.92, u0, 
 // Squared granite laid in courses, every block its own shade and a finger's breadth proud of the mortar: a wall of the kit with stones over it.
 // tones are the blocks' colours, high and long their least and greatest size; `low` the height the darker foot reaches; rag: how far a corner may stray, for stones only roughly squared;
 // vary: how unlike each other in shade; skin: the texture of their faces; swell: how far the middle of a stone bellies out before its edges, close to, as rough faces do under paint (P1378).
-// skip: { u0, u1, y0, y1 } where something stands out of the wall and no stone may, as a lintel. fill: thin stones in what a course leaves over and under an opening, which is bare mortar otherwise.
+// door: GRIT for rough granite (granite.js), 0 for blocks of concrete. skip: { u0, u1, y0, y1 } where something stands out of the wall and no stone may, as a lintel. fill: thin stones in what a course leaves over and under an opening, which is bare mortar otherwise.
 const odd = (a, b) => { const t = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return t - Math.floor(t); };
-export function ashlar(m, f, wall, { tones, look: far, mortar, high = [0.24, 0.4], long = [0.35, 0.95], seed = 1, low = 0, joint = 0.011, rag = 0, vary = 0.24, skin = LAYER.concrete, swell = 0, split = 0, rough = 0, skip = [], fill = false } = {}) {
+export function ashlar(m, f, wall, { tones, look: far, mortar, high = [0.24, 0.4], long = [0.35, 0.95], seed = 1, low = 0, joint = 0.011, rag = 0, vary = 0.24, skin = LAYER.concrete, swell = 0, split = 0, rough = 0, skip = [], fill = false, door = skin === LAYER.concrete && tones.length > 1 ? GRIT : 0 } = {}) {
   if (m.level < 2) { m.wall(f, { ...wall, look: far }); return; }
   m.wall(f, { ...wall, look: mortar });
   const { u0, u1, o = 0, y0, top } = wall, holes = [...(wall.holes ?? []), ...skip], roof = (u) => { for (let i = 1; i < top.length; i++) if (u <= top[i][0] + 1e-6) { const [a, p] = top[i - 1], [b, q] = top[i]; return p + ((q - p) * (u - a)) / (b - a || 1); } return top.at(-1)[1]; };
@@ -403,13 +404,13 @@ export function ashlar(m, f, wall, { tones, look: far, mortar, high = [0.24, 0.4
   for (let y = y0, i = 0; y < most - 0.05; i++) {
     const h = Math.min(high[0] + (high[1] - high[0]) * odd(i, seed), most - y);
     for (let u = u0 - long[1] * odd(i, seed + 9), k = 0; u < u1 - 0.02; k++) {
-      const w = long[0] + (long[1] - long[0]) * odd(i * 31 + k, seed + 3), t = tones[Math.floor(odd(i * 17 + k, seed + 5) * tones.length)], shade = (0.98 - vary / 2 + vary * odd(i + k * 13, seed + 7)) * (y < low ? 0.62 : 1), look = { layer: skin, color: t.map((v) => v * shade) };
+      const w = long[0] + (long[1] - long[0]) * odd(i * 31 + k, seed + 3), t = tones[Math.floor(odd(i * 17 + k, seed + 5) * tones.length)], shade = (0.98 - vary / 2 + vary * odd(i + k * 13, seed + 7)) * (y < low ? 0.62 : 1), look = { layer: skin, door, color: t.map((v) => v * shade) };
       // what of the block is left beside the openings, and under a sloping head
       let parts = [[Math.max(u0, u) + J, Math.min(u1, u + w) - J]]; u += w; const [pa, pb] = parts[0];
       if (fill) for (const q of holes) if (q.y0 < y + h - 0.03 && q.y1 > y + 0.03) { const a = Math.max(pa, q.u0), b = Math.min(pb, q.u1); if (b - a < 0.05) continue; if (y + h - q.y1 > 0.05) stone(a, b, q.y1, y + h - q.y1, look, i, k + 50, true); if (q.y0 - y > 0.05) stone(a, b, y, q.y0 - y, look, i, k + 60, true); }
       for (const q of holes) if (q.y0 < y + h - 0.03 && q.y1 > y + 0.03) parts = parts.flatMap(([a, b]) => (q.u1 <= a || q.u0 >= b ? [[a, b]] : [[a, q.u0], [q.u1, b]]));
       // in rough walls one place in the course may hold two stones, one on the other, and the smaller of them two side by side (P1496)
-      const cutAt = h > 0.22 && odd(k * 11 + 3, i + seed) < split ? 0.36 + 0.3 * odd(k, i * 9 + seed) : 0, stones = !cutAt ? parts.map(([a, b]) => [a, b, y, h, look, 0]) : parts.flatMap(([a, b]) => { const c = a + (b - a) * (0.35 + 0.3 * odd(k + 5, i + seed)), t2 = tones[Math.floor(odd(i * 7 + k, seed + 11) * tones.length)], other = { layer: skin, color: t2.map((v) => v * shade) }, low2 = cutAt < 0.5 && b - a > 0.3, up2 = !low2 && b - a > 0.3, row = (two, y2, h2, l, n) => (two ? [[a, c - J, y2, h2, l, n], [c + J, b, y2, h2, look, n + 1]] : [[a, b, y2, h2, l, n]]); return [...row(low2, y, h * cutAt, look, 20), ...row(up2, y + h * cutAt, h * (1 - cutAt), other, 30)]; });
+      const cutAt = h > 0.22 && odd(k * 11 + 3, i + seed) < split ? 0.36 + 0.3 * odd(k, i * 9 + seed) : 0, stones = !cutAt ? parts.map(([a, b]) => [a, b, y, h, look, 0]) : parts.flatMap(([a, b]) => { const c = a + (b - a) * (0.35 + 0.3 * odd(k + 5, i + seed)), t2 = tones[Math.floor(odd(i * 7 + k, seed + 11) * tones.length)], other = { layer: skin, door, color: t2.map((v) => v * shade) }, low2 = cutAt < 0.5 && b - a > 0.3, up2 = !low2 && b - a > 0.3, row = (two, y2, h2, l, n) => (two ? [[a, c - J, y2, h2, l, n], [c + J, b, y2, h2, look, n + 1]] : [[a, b, y2, h2, l, n]]); return [...row(low2, y, h * cutAt, look, 20), ...row(up2, y + h * cutAt, h * (1 - cutAt), other, 30)]; });
       for (const [a, b, y1, h1, look1, own] of stones) stone(a, b, y1, h1, look1, i, k + own, own > 0);
     }
     y += h;
@@ -471,7 +472,7 @@ export function packed(m, f, wall, { tones, look, mortar, size = [0.42, 0.26], b
       if (stain) over(stain.color, Math.max(0, Math.min(0.75, (lump(p[0] * 0.23, p[2] * 0.21, 3) * 0.5 + 0.5 + 0.35 * (R(id, 14) - 0.5) + stain.much - 1) * 2.2)));
       if (lichen && r > 0 && R(id * 5 + i, 15) < lichen.much) over(lichen.color, 0.35 + 0.45 * R(id * 5 + i, 16)); K.push(c); UV.push([p[0] * 2 + id * 0.37, p[2] * 2 + id * 0.19]);
     });
-    m.mesh.patch(P.map(([a, b, c]) => f.at(a, b, c)), N, K, UV, tri, LAYER.concrete);
+    m.mesh.patch(P.map(([a, b, c]) => f.at(a, b, c)), N, K, UV, tri, LAYER.concrete, GRIT);
   }
 }
 
@@ -486,7 +487,7 @@ export function boulder(m, f, u, o, y, [l, w, h], turn, seed, { tones, lichen = 
   }
   for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * (U + 1) + i, b = a + U + 1; if (j) tri.push(a + 1, a, b); if (j < V - 1) tri.push(a + 1, b, b + 1); }
   const sum = new Map(), key = (i) => { const j = Math.floor(i / (U + 1)); return j === 0 || j === V ? -1 - j : j * (U + 1) + (i % (U + 1)) % U; }; for (let i = 0; i < tri.length; i += 3) { const [a, b, d] = [P[tri[i]], P[tri[i + 1]], P[tri[i + 2]]], v = b.map((x, n) => x - a[n]), z = d.map((x, n) => x - a[n]), g = [v[1] * z[2] - v[2] * z[1], v[2] * z[0] - v[0] * z[2], v[0] * z[1] - v[1] * z[0]]; for (const n of [0, 1, 2]) { const q = key(tri[i + n]), t = sum.get(q) ?? [0, 0, 0]; sum.set(q, t.map((x, d2) => x + g[d2])); } }
-  P.forEach((_, i) => { const g = sum.get(key(i)) ?? [0, 1, 0], z = Math.hypot(...g) || 1; N.push(g.map((x) => x / z)); }); m.mesh.patch(P, N, K, UV, tri, LAYER.concrete);
+  P.forEach((_, i) => { const g = sum.get(key(i)) ?? [0, 1, 0], z = Math.hypot(...g) || 1; N.push(g.map((x) => x / z)); }); m.mesh.patch(P, N, K, UV, tri, LAYER.concrete, GRIT);
 }
 
 // The curved head of an opening `w` in a wall (P1478): what the wall fills in above a flat arch that springs `rise` below the hole's top, its underside `depth` deep, and the
@@ -629,14 +630,17 @@ export function tub(m, f, u, o, y, size = 0.42, look = CLAY[0]) {
 
 // One stone of a wall as seen from in front: a pillow with its own uneven outline, so that a boulder wall need not have backs to its stones. At o, its face standing `out`; about 60 triangles close to, 18 from further off (P1507).
 export function faced(m, f, u0, u1, o, y0, y1, out, seed, look) {
+  look = gritted(look);
   const n = m.level > 2 ? 11 : 6, rings = m.level > 2 ? [[1, -0.6], [0.93, 0.35], [0.7, 0.85]] : [[1, -0.4], [0.72, 0.8]], cu = (u0 + u1) / 2, cy = (y0 + y1) / 2, w = (u1 - u0) / 2, h = (y1 - y0) / 2;
   const P = (i, [k, d]) => { const a = ((i % n) / n) * 6.2832 + 0.35, c = Math.cos(a), s = Math.sin(a), r = 1 / (Math.abs(c) ** 5 + Math.abs(s) ** 5) ** 0.2, q = k * r * (0.97 + 0.07 * Math.sin(a * 2 + seed * 1.7) + 0.05 * Math.sin(a * 5 + seed)); return f.at(cu + c * q * w, o + out * (d + 0.25 * Math.sin(a * 3 + seed * 2.3 + k * 4) * (1 - k * 0.6)), cy + s * q * h); };
   for (let j = 1; j < rings.length; j++) for (let i = 0; i < n; i++) m.mesh.poly([P(i, rings[j - 1]), P(i + 1, rings[j - 1]), P(i + 1, rings[j]), P(i, rings[j])], look);
   const tip = f.at(cu + 0.2 * w * Math.sin(seed), o + out, cy + 0.2 * h * Math.cos(seed * 1.3)); for (let i = 0; i < n; i++) m.mesh.poly([P(i, rings.at(-1)), P(i + 1, rings.at(-1)), tip], look);
 }
 
+const gritted = (look) => (look.layer === LAYER.concrete && !look.door ? { ...look, door: GRIT } : look); // stone, whatever plain colour it is given in
+
 // One of the boulders a wall is laid of: rounded underneath as well as above, its middle at u, o, y in a frame. [long, wide, high]
 export function cobble(m, f, u, o, y, [l, w, h], turn, seed, skin) {
-  const [x, , z] = f.at(u, o, 0), U = m.level > 2 ? 10 : 7, V = m.level > 2 ? 6 : 4, c = Math.cos(turn), k = Math.sin(turn), P = (i, j) => { const a = ((i % U) / U) * 6.2832, b = -1.25 + (j / V) * 2.65, q = 1 + 0.1 * Math.sin(a * 2 + seed * 1.7) + 0.08 * Math.sin(a * 3 + b * 3 + seed), r = Math.cos(b) ** 0.55 * q, p = Math.cos(a) * r * l / 2, v = Math.sin(a) * r * w / 2; return [x + c * p - k * v, y + (h / 2) * Math.sin(b) * (j === V ? 1 : q), z + k * p + c * v]; };
+  skin = gritted(skin); const [x, , z] = f.at(u, o, 0), U = m.level > 2 ? 10 : 7, V = m.level > 2 ? 6 : 4, c = Math.cos(turn), k = Math.sin(turn), P = (i, j) => { const a = ((i % U) / U) * 6.2832, b = -1.25 + (j / V) * 2.65, q = 1 + 0.1 * Math.sin(a * 2 + seed * 1.7) + 0.08 * Math.sin(a * 3 + b * 3 + seed), r = Math.cos(b) ** 0.55 * q, p = Math.cos(a) * r * l / 2, v = Math.sin(a) * r * w / 2; return [x + c * p - k * v, y + (h / 2) * Math.sin(b) * (j === V ? 1 : q), z + k * p + c * v]; };
   for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const q = [P(i + 1, j), P(i, j), P(i, j + 1), P(i + 1, j + 1)]; m.mesh.poly(q, skin); } m.mesh.poly(Array.from({ length: U }, (_, i) => P(U - 1 - i, V)), skin);
 }

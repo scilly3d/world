@@ -45,8 +45,8 @@ export function gather(squares, { kind, key, side, year, season = '' }) {
 }
 export const reader = (read) => new Squares({ buildings: read('buildings'), quays: read('quays'), walls: read('walls') });
 
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], half = (a, b) => a.map((v, i) => (v + b[i]) / 2);
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = ([x, y, z]) => { const l = Math.sqrt(x * x + y * y + z * z) || 1; return [x / l, y / l, z / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], half = (a, b) => (a.length === 2 ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
 
 const LONGEST = 0.6, LEAST = 0.03, SMALL = 0.3; // m: an edge longer than the first is halved where stone ages, so that its stains have corners to hang on; none shorter than the second ever is; and a face no further across than the third is one stone, and not cut so finely
 const STEP = 0.035, HUE = 0.06, APART = 0.07; // how far apart two colours of one surface may be in brightness, and in red or blue against green, before they are two materials, and two ends of one piece: as shares
@@ -72,7 +72,8 @@ export function sortOut(m, { at, white, sizes, longest = LONGEST }) {
   const parts = new Map(), P = m.position, N = m.normal, C = Array.from(Uint8Array.from(m.color)), U = m.uv, K = Uint8Array.from(m.kind), F = m.face; // bytes, as the browser has them
   let made = 0, halves = new Map(), corner = new Map();
   const part = (id, make) => { let p = parts.get(id); if (!p) parts.set(id, p = new Part(make(), id.startsWith('scan'))); return p; };
-  const vec = (a, i, n) => a.slice(i * n, i * n + n), place = (i) => [P[i * 3] - at[0], P[i * 3 + 1] - at[1], P[i * 3 + 2] - at[2]];
+  const tinted = new Map(), sorts = new Map(), keep = (quick, id, make) => { const p = part(id, make); tinted.set(quick, p); return p; }; // by number, as this is asked of every triangle
+  const vec = (a, i, n) => (n === 2 ? [a[i * 2], a[i * 2 + 1]] : [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]]), place = (i) => [P[i * 3] - at[0], P[i * 3 + 1] - at[1], P[i * 3 + 2] - at[2]];
   const plain = (name, rough, corners, keys) => { // corners: [place, normal, colour]
     const p = part(`plain ${name} ${rough}`, () => ({ name: `${name}.r${String(Math.round(rough * 100)).padStart(2, '0')}`, surface: name, picture: 'plain', rough })), mean = [0, 1, 2].map((k) => (corners[0][2][k] + corners[1][2][k] + corners[2][2][k]) / 3), hue = hueOf(mean);
     corners.forEach(([q, n, c], i) => p.index.push(p.point(keys ? keys[i] * 4096 + hue[0] * 64 + hue[1] : null, q, n, plainUv(c, hue))));
@@ -85,7 +86,7 @@ export function sortOut(m, { at, white, sizes, longest = LONGEST }) {
 
   // One triangle of a surface with a picture; its colour is worked out at every corner, and it is cut until each piece has nearly one.
   const surface = (layer, kind, stuff, corners, n0, small) => {
-    const name = stuff ?? NAMES[LAYERS[layer]], size = sizes[LAYERS[layer]] ?? [4, 4], ages = agesOn(kind), [a, b, c] = corners, e1 = sub(b.p, a.p), e2 = sub(c.p, a.p), du1 = b.t[0] - a.t[0], dv1 = b.t[1] - a.t[1], du2 = c.t[0] - a.t[0], dv2 = c.t[1] - a.t[1], det = du1 * dv2 - du2 * dv1;
+    const name = stuff ?? NAMES[LAYERS[layer]], sort = `${layer} ${name}`, kindOf = sorts.get(sort) ?? (sorts.set(sort, sorts.size), sorts.size - 1), size = sizes[LAYERS[layer]] ?? [4, 4], ages = agesOn(kind), [a, b, c] = corners, e1 = sub(b.p, a.p), e2 = sub(c.p, a.p), du1 = b.t[0] - a.t[0], dv1 = b.t[1] - a.t[1], du2 = c.t[0] - a.t[0], dv2 = c.t[1] - a.t[1], det = du1 * dv2 - du2 * dv1;
     const T = Math.abs(det) > 1e-12 ? e1.map((v, i) => (v * dv2 - e2[i] * dv1) / det) : Math.abs(n0[1]) > 0.9 ? [1, 0, 0] : cross([0, 1, 0], n0), B = Math.abs(det) > 1e-12 ? e1.map((v, i) => (e2[i] * du1 - v * du2) / det) : cross(n0, T);
     const tangent = (n) => { const d = dot(T, n), t = unit(T.map((v, i) => v - n[i] * d)); return [...t, dot(cross(n, t), B) > 0 ? -1 : 1]; }; // a glTF picture runs down as v grows, and its normals up
     const own = (q) => { q.own ??= shade(q.c, kind, q.t[0], q.t[1], q.n[1]); return q.own; };
@@ -95,9 +96,9 @@ export function sortOut(m, { at, white, sizes, longest = LONGEST }) {
     const lay = (x, y, z) => {
       const k = white[LAYERS[layer]], mean = [0, 1, 2].map((i) => Math.min(1, Math.max(0.0015, ((own(x)[i] + own(y)[i] + own(z)[i]) / 3) * k)));
       const tiny = small ? [3, 2] : [1, 1]; // one stone's own shade need not be so exact
-      const L = tiny[0] * Math.round(Math.log(mean[1]) / STEP / tiny[0]), r = tiny[1] * Math.round(Math.log(mean[0] / mean[1]) / HUE / tiny[1]), v = tiny[1] * Math.round(Math.log(mean[2] / mean[1]) / HUE / tiny[1]), id = `scan ${layer} ${name} ${L} ${r} ${v}`;
-      const p = part(id, () => { const g = Math.exp(L * STEP); return { name: `${name}.${stuff ? `${LAYERS[layer]}.` : ''}${[L, r, v].map((w) => (w < 0 ? `m${-w}` : w)).join('_')}`, surface: name, picture: LAYERS[layer], tint: [g * Math.exp(r * HUE), g, g * Math.exp(v * HUE)].map((w) => +Math.min(1, w).toFixed(4)) }; });
-      [x, y, z].forEach((q, i) => p.index.push(p.point(q.id, q.p, q.n, [q.t[0] / size[0], q.t[1] / size[1]], tangent(q.n))));
+      const L = tiny[0] * Math.round(Math.log(mean[1]) / STEP / tiny[0]), r = tiny[1] * Math.round(Math.log(mean[0] / mean[1]) / HUE / tiny[1]), v = tiny[1] * Math.round(Math.log(mean[2] / mean[1]) / HUE / tiny[1]), quick = (((kindOf * 1024 + L + 512) * 256 + r + 128) * 256) + v + 128;
+      const p = tinted.get(quick) ?? keep(quick, `scan ${layer} ${name} ${L} ${r} ${v}`, () => { const g = Math.exp(L * STEP); return { name: `${name}.${stuff ? `${LAYERS[layer]}.` : ''}${[L, r, v].map((w) => (w < 0 ? `m${-w}` : w)).join('_')}`, surface: name, picture: LAYERS[layer], tint: [g * Math.exp(r * HUE), g, g * Math.exp(v * HUE)].map((w) => +Math.min(1, w).toFixed(4)) }; });
+      for (const q of [x, y, z]) { const old = p.seen.get(q.id); p.index.push(old ?? p.point(q.id, q.p, q.n, [q.t[0] / size[0], q.t[1] / size[1]], tangent(q.n))); }
     };
     const go = (x, y, z, deep) => {
       const s = deep > 9 ? 0 : (long(x, y) ? 1 : 0) | (long(y, z) ? 2 : 0) | (long(z, x) ? 4 : 0); if (!s) { lay(x, y, z); return; }

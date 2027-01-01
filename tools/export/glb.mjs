@@ -1,8 +1,9 @@
 // Writes a plain GLB: float positions, normals, tangents and uvs, 32-bit indices, no compression, for programs that read only the basics.
 import fs from 'node:fs';
 
+// apart: every part is a thing of its own, by its `name`.
 // parts: [{ material, position, normal, tangent?, uv, index }] of typed arrays; materials: glTF materials; textures: file names beside the GLB (materials count into them); at: where its origin stands.
-export function writeGlb(file, { name, at, parts, materials, textures }) {
+export function writeGlb(file, { name, at, parts, materials, textures, apart = false }) {
   const views = [], accessors = [], chunks = []; let size = 0;
   const put = (a, type, componentType, target, more = {}) => {
     const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength); chunks.push(b); views.push({ buffer: 0, byteOffset: size, byteLength: b.length, target }); size += b.length;
@@ -15,8 +16,9 @@ export function writeGlb(file, { name, at, parts, materials, textures }) {
     attributes.TEXCOORD_0 = put(p.uv, 'VEC2', 5126, 34962);
     return { attributes, indices: put(p.index, 'SCALAR', 5125, 34963), material: p.material, mode: 4 };
   });
+  const meshes = apart ? parts.map((p, i) => ({ name: p.name, primitives: [primitives[i]] })) : [{ name, primitives }];
   const json = {
-    asset: { version: '2.0', generator: 'scilly3d world tools/export' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name, mesh: 0, translation: at }], meshes: [{ name, primitives }], materials,
+    asset: { version: '2.0', generator: 'scilly3d world tools/export' }, scene: 0, scenes: [{ nodes: meshes.map((_, i) => i) }], nodes: meshes.map((m, mesh) => ({ name: m.name, mesh, translation: at })), meshes, materials,
     ...(textures.length && { textures: textures.map((_, source) => ({ source, sampler: 0 })), images: textures.map((uri) => ({ uri, name: uri.replace(/^.*\/|\.\w+$/g, '') })), samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }] }),
     accessors, bufferViews: views, buffers: [{ byteLength: size }],
   };

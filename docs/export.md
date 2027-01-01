@@ -14,7 +14,8 @@ node tools/export/export.mjs --out DIR --all --measure            # writes no mo
 | File | What is in it |
 |---|---|
 | `built_A_B.glb` | everything built in a square of 250 m: x from A × 250, z from B × 250 |
-| `walls_A_B.glb` | the field walls in a square of 1 km |
+| `walls_A_B.glb` | the dark inside of the field walls in a square of 1 km, and their foundations |
+| `stones.glb`, `stones_A_B.bin` | the stones of those walls: see below |
 | `coat_*.glb` | the stained coats some quays wear, 8 to 12 mm off the walls they cover (`coats.mjs`: a new one goes in there) |
 | `models/*.glb` | the things modelled in Blender, in full, one file for each paint a thing is given |
 | `textures/` | pictures the built files share, which they name by a path beside them |
@@ -23,6 +24,14 @@ node tools/export/export.mjs --out DIR --all --measure            # writes no mo
 Metres, y up, +x east, -z north; x = E - 90000, z = 10000 - N. Each file has one node, moved to the middle of its square, so numbers stay small. `placed` has a matrix of 4 x 4 by columns for each model. One with `spot` stands in one of several places on a given day (`spotOn` in src/scenery/close.js).
 
 Positions, normals, tangents and uvs are floats and indices 32 bits. There are no vertex colours, no compression and no WebP. A surface has one tint over its picture, so walls with stains are cut into pieces of nearly one colour. The uvs count repeats of the picture, and `surfaces` in the manifest says how many metres one repeat is.
+
+## The stones of field walls
+
+There are 2.9 million, too many to write out. `stones.glb` has 324 stones, a mesh each (`stone_000` on), all standing at the origin: they are shapes to draw copies of, not things in the scene. `stones_A_B.bin` says where the copies go in a square of 250 m. It is nothing but 32-bit floats, little-endian: a 4 x 4 matrix by columns for each stone, in metres from the islands' origin, those of `stone_000` first. `many` for that file in the manifest is how many there are of each, in the same order.
+
+Each stone in a wall gets the one of the 324 nearest to it in wear and proportions, stretched to its size, so a wall matches the browser's stone for stone in place and size, but not in every bump. The matrices stretch, so normals need the inverse transpose.
+
+Their skin, granite with lichen and moss, is drawn by `stones.mjs` from the browser's own shader (`COLOUR` in src/scenery/fieldstones.js: change the two together). The dark between stones is left out, as that is the light's to make. Its uvs lie on a picture of 32 skins, so a richer material for it must be one laid by position, or keep the picture's layout.
 
 ## Names of materials
 
@@ -36,7 +45,7 @@ Run it again with the same `--out`. It builds every square in memory, compares i
 
 ## How big it is
 
-Measured on 2027-01-01: Par Beach, 2700,-5600 to 3350,-5000, is 20 M triangles, 2.2 GB with its pictures and models, and takes about 70 s with four workers; run again with nothing changed, 16 s. All the islands are about 300 M triangles and 28 GB without the models; the heaviest square, over 1 GB. So the files are made where they are used, and are not kept in a repository.
+Measured on 2027-01-01: Par Beach, 2700,-5600 to 3350,-5000, is 20 M triangles and 297,000 wall stones, 2.4 GB with its pictures and models, and takes about 85 s with four workers; run again with nothing changed, about 30 s with two. All the islands are about 300 M triangles and 28 GB without the models, and 0.2 GB for the stones; the heaviest square, over 1 GB. So the files are made where they are used, and are not kept in a repository.
 
 ## What is not in it
 

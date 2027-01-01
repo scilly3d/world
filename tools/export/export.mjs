@@ -13,14 +13,15 @@ import { METALS } from './stuff.mjs';
 import { writeGlb } from './glb.mjs';
 
 // after stuff.mjs, which listens to what they load
+const { MADE_OF, SHAPES, SKIN, drawSkins, laid, saveSkins, shapes } = await import('./stones.mjs');
 const { CLOSE, NEAR, WIDE } = await import('../../src/scenery/squares.js'), { gather, reader, sortOut, fewer, joined } = await import('./build.mjs'), { NAMES } = await import('./look.mjs'), { makePictures, slug } = await import('./pictures.mjs');
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const PLACES = { 'par-beach': [2700, -5600, 3350, -5000] };
 const read = (n) => JSON.parse(fs.readFileSync(`${ROOT}public/scenery/${n}.json`)), hashOf = (...parts) => { const h = createHash('sha256'); for (const p of parts) h.update(p); return h.digest('hex').slice(0, 20); };
 
-const TOOL = hashOf(...['stuff.mjs', 'build.mjs', 'glb.mjs', 'look.mjs', 'export.mjs'].map((f) => fs.readFileSync(new URL(f, import.meta.url)))); // another tool, other files
-const PICTURES = { plain: ['plain.colour.png'], window: ['window.colour.png'], glasshouse: ['glasshouse-glass.colour.png'] };
+const TOOL = hashOf(...['stuff.mjs', 'build.mjs', 'glb.mjs', 'look.mjs', 'export.mjs', 'stones.mjs', '../../src/scenery/stoneshape.js'].map((f) => fs.readFileSync(new URL(f, import.meta.url)))); // another tool, other files
+const PICTURES = { plain: ['plain.colour.png'], window: ['window.colour.png'], glasshouse: ['glasshouse-glass.colour.png'], [MADE_OF.picture]: SKIN };
 const picturesOf = (p) => PICTURES[p] ?? (p.startsWith('coat ') ? [`${p.slice(5)}.colour.jpg`] : null) ?? [`${slug(p)}.colour.jpg`, `${slug(p)}.orm.png`, `${slug(p)}.normal.png`];
 
 // The glTF materials of a file, and the pictures they use between them.
@@ -51,9 +52,17 @@ function one(squares, { file, kind, keys, side, x, z, wide, year, season }, { ou
   return { file, kind, origin: at, ...(!measure && { min: lo.map((v) => +v.toFixed(2)), max: hi.map((v) => +v.toFixed(2)) }), triangles: parts.reduce((s, p) => s + p.index.length / 3, 0), materials: parts.length, bytes, surfaces, same };
 }
 
-if (!isMainThread) {
+// The field walls' stones in a 250 m square: a file of 4 x 4 matrices, by columns, one a stone, those of the first shape in stones.glb first. `many`: how many there are of each.
+function stonesOf(squares, { file, keys, x, z, wide }, { out, was, measure }) {
+  const { many, matrices } = laid(squares.stones, keys, CLOSE), data = Buffer.from(matrices.buffer), same = hashOf(TOOL, data); if (!matrices.length) return null; if (was?.same === same && (measure || fs.existsSync(`${out}/${file}`))) return { ...was, kept: true };
+  if (!measure) { fs.writeFileSync(`${out}/${file}.part`, data); fs.renameSync(`${out}/${file}.part`, `${out}/${file}`); }
+  return { file, kind: 'stones', model: 'stones.glb', square: [x, z, x + wide, z + wide], stones: matrices.length / 16, many, triangles: 0, materials: 0, bytes: data.length, surfaces: { [MADE_OF.surface]: 0 }, same };
+}
+
+if (!isMainThread && workerData.skins) { const { of, part } = workerData.skins, from = (n) => Math.round((SHAPES * n) / of); parentPort.postMessage({ tiles: drawSkins(part, of), made: shapes(from(part), from(part + 1)) }); }
+else if (!isMainThread) {
   const squares = reader(read);
-  parentPort.on('message', ({ job, was }) => { try { parentPort.postMessage({ done: one(squares, job, { ...workerData, was }) }); } catch (e) { parentPort.postMessage({ error: `${job.file}: ${e.stack}` }); } });
+  parentPort.on('message', ({ job, was }) => { try { parentPort.postMessage({ done: (job.kind === 'stones' ? stonesOf : one)(squares, job, { ...workerData, was }) }); } catch (e) { parentPort.postMessage({ error: `${job.file}: ${e.stack}` }); } });
 } else await main();
 
 async function main() {
@@ -68,10 +77,12 @@ async function main() {
   const own = ['pictures.mjs', 'look.mjs', '../../src/scenery/textures.js'].map((f) => fs.readFileSync(new URL(f, import.meta.url))), pictured = hashOf(...own, ...fs.readdirSync(`${ROOT}public/scenery/scans`).sort().map((f) => `${f} ${fs.statSync(`${ROOT}public/scenery/scans/${f}`).size}`));
   const white = old?.pictured === pictured && fs.existsSync(`${out}/textures/plain.colour.png`) ? old.white : await makePictures(ROOT, `${out}/textures`);
 
-  const { built, field } = reader(read).keys(year, season), touches = (x, z, s) => x + s > box[0] && x < box[2] && z + s > box[1] && z < box[3], jobs = [], by = new Map();
+  const { built, field, stones } = reader(read).keys(year, season), touches = (x, z, s) => x + s > box[0] && x < box[2] && z + s > box[1] && z < box[3], jobs = [], by = new Map();
   for (const key of built[CLOSE]) { const [i, j] = key.split(',').map(Number), a = Math.floor((i * CLOSE) / NEAR), b = Math.floor((j * CLOSE) / NEAR), k = `${a},${b}`; if (!by.has(k)) by.set(k, { file: `built_${a}_${b}.glb`, kind: 'built', keys: [], side: CLOSE, x: a * NEAR, z: b * NEAR, wide: NEAR, year, season }); by.get(k).keys.push(key); }
   for (const key of field) { const [a, b] = key.split(',').map(Number); by.set(`field ${key}`, { file: `walls_${a}_${b}.glb`, kind: 'field', keys: [key], side: WIDE, x: a * WIDE, z: b * WIDE, wide: WIDE, year, season }); }
-  const standing = new Set([...by.values()].map((j) => j.file)); for (const f of [...files.keys()]) if (!standing.has(f) && !f.startsWith('coat_')) { files.delete(f); fs.rmSync(`${out}/${f}`, { force: true }); } // what has gone from the islands
+  for (const key of stones) { const [a, b] = key.split(',').map((v) => Math.floor((v * CLOSE) / NEAR)), k = `stones ${a},${b}`; if (!by.has(k)) by.set(k, { file: `stones_${a}_${b}.bin`, kind: 'stones', keys: [], x: a * NEAR, z: b * NEAR, wide: NEAR }); by.get(k).keys.push(key); }
+  const standing = new Set([...by.values()].map((j) => j.file)); for (const f of [...files.keys()]) if (!standing.has(f) && !f.startsWith('coat_') && f !== 'stones.glb') { files.delete(f); fs.rmSync(`${out}/${f}`, { force: true }); } // what has gone from the islands
+  if (!measure && !(files.get('stones.glb')?.same === TOOL && fs.existsSync(`${out}/stones.glb`) && SKIN.every((f) => fs.existsSync(`${out}/textures/${f}`)))) files.set('stones.glb', await makeStones(out));
   if (!measure) for (const f of await coats(out, box, year)) files.set(f.file, f);
   for (const j of by.values()) if (touches(j.x, j.z, j.wide)) jobs.push(j);
   jobs.sort((p, q) => q.keys.length - p.keys.length);
@@ -82,13 +93,22 @@ async function main() {
   await Promise.all(Array.from({ length: Math.min(todo.length, +value('workers', Math.max(1, Math.min(8, os.cpus().length, Math.floor(os.totalmem() / 4e9))))) }, () => new Promise((ok, no) => {
     const w = new Worker(fileURLToPath(import.meta.url), { workerData: { out, sizes, white, measure }, resourceLimits: { maxOldGenerationSizeMb: 12000 } });
     let job; const next = () => { job = todo.shift(); if (!job) { w.terminate(); ok(); return; } w.postMessage({ job, was: files.get(job.file) }); };
-    w.on('message', ({ done, error }) => { if (error) { failed.push(error); console.error(error); } else if (done) { const { kept: still, ...f } = done; files.set(f.file, f); if (still) kept++; else { wrote++; save(); console.log(`${f.file}  ${(f.triangles / 1e6).toFixed(2)} M triangles, ${f.materials} materials, ${(f.bytes / 1e6).toFixed(0)} MB`); } } next(); });
+    w.on('message', ({ done, error }) => { if (error) { failed.push(error); console.error(error); } else if (done) { const { kept: still, ...f } = done; files.set(f.file, f); if (still) kept++; else { wrote++; save(); console.log(`${f.file}  ${f.stones ? `${f.stones} stones` : `${(f.triangles / 1e6).toFixed(2)} M triangles, ${f.materials} materials`}, ${(f.bytes / 1e6).toFixed(0)} MB`); } } next(); });
     w.on('error', no); next();
   })));
   save(); const list = jobs.map((j) => files.get(j.file)).filter(Boolean), sum = (k) => list.reduce((s, f) => s + f[k], 0);
   console.log(`${list.length} files, ${(sum('triangles') / 1e6).toFixed(1)} M triangles, ${(sum('bytes') / 1e9).toFixed(2)} GB and ${(fs.readdirSync(`${out}/textures`).reduce((s, f) => s + fs.statSync(`${out}/textures/${f}`).size, 0) / 1e6).toFixed(0)} MB of pictures. ${wrote} ${measure ? 'measured' : 'written'}, ${kept} as they were${failed.length ? `, ${failed.length} FAILED` : ''}.`);
+  const walls = list.filter((f) => f.stones); if (walls.length) console.log(`${walls.reduce((s, f) => s + f.stones, 0)} stones in field walls, of ${SHAPES} shapes.`);
   if (things) console.log(`${things.placed.length} modelled things of ${Object.keys(things.models).length} kinds, ${(Object.values(things.models).reduce((s, m) => s + m.bytes, 0) / 1e6).toFixed(0)} MB, ${things.wrote} written.`);
   if (failed.length) process.exitCode = 1;
+}
+
+// The stones that every wall is laid of, and their skins: once for all the islands.
+async function makeStones(out) {
+  const of = Math.max(1, Math.min(8, os.cpus().length)), done = await Promise.all(Array.from({ length: of }, (_, part) => new Promise((ok, no) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: { skins: { part, of } } }); w.on('message', ok); w.on('error', no); })));
+  await saveSkins(done.flatMap((d) => d.tiles), `${out}/textures`); const parts = done.flatMap((d) => d.made).map((p) => ({ ...p, material: 0 }));
+  const bytes = writeGlb(`${out}/stones.glb`, { name: 'stones', at: [0, 0, 0], apart: true, parts, ...dress([{ material: MADE_OF }]) });
+  return { file: 'stones.glb', kind: 'shapes', shapes: parts.length, each: parts[0].index.length / 3, triangles: parts.reduce((s, p) => s + p.index.length / 3, 0), materials: 1, bytes, surfaces: { [MADE_OF.surface]: parts.reduce((s, p) => s + p.index.length / 3, 0) }, same: TOOL };
 }
 
 // The stained coats quays wear, each a skin of a picture a few millimetres off the wall it is on (tools/export/coats.mjs).

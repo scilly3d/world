@@ -50,3 +50,16 @@ test('no quay is left without its stains', async () => {
   const worn = [...page.matchAll(/coat\([^;]*?'([\w-]+)\.webp'/g)].map((m) => m[1]); assert.ok(worn.length > 2); for (const w of worn) assert.ok(COATS[w], `${w}: add it to tools/export/coats.mjs`);
   for (const [name, make] of Object.entries(COATS)) for (const c of make(2027, read('quays'))) { assert.ok(c.position.length > 9, name); assert.equal(c.position.length / 3, c.uv.length / 2); }
 });
+
+test('every stone of a field wall is one of those made, put where the browser has it and of its size', async () => {
+  const { SHAPES, SKIN, drawSkins, laid, matrixOf, shapeOf, shapes } = await import('../tools/export/stones.mjs'), { stoneMesh } = await import('../src/scenery/stoneshape.js');
+  const all = squares.stones.stones(0), key = `${Math.floor(all[0].x / CLOSE)},${Math.floor(all[0].z / CLOSE)}`, { many, matrices } = laid(squares.stones, [key], CLOSE); assert.equal(matrices.length / 16, squares.stones.build(key).at.length / 4); assert.equal(many.length, SHAPES); assert.equal(many.reduce((a, b) => a + b), matrices.length / 16);
+  for (const s of all.slice(0, 12)) {
+    const n = shapeOf(s), [p] = shapes(n, n + 1), m = matrixOf(s), real = stoneMesh(s, [4, 3]).position, span = (a) => [0, 1, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < a.length; i += 3) { lo = Math.min(lo, a[i]); hi = Math.max(hi, a[i]); } return [lo, hi]; }), put = [];
+    for (let i = 0; i < p.position.length; i += 3) for (const k of [0, 1, 2]) put.push(m[k] * p.position[i] + m[4 + k] * p.position[i + 1] + m[8 + k] * p.position[i + 2] + m[12 + k]);
+    const a = span(put), b = span(real), most = Math.max(s.a, s.b, s.h); for (const k of [0, 1, 2]) for (const e of [0, 1]) assert.ok(Math.abs(a[k][e] - b[k][e]) < most * 0.6, `${a[k]} for ${b[k]}`);
+    assert.ok(p.uv.every((v) => v > 0 && v < 1) && p.tangent.every(Number.isFinite));
+    let out = 0; for (let i = 0; i < p.index.length; i += 3) { const [x, y, z] = [0, 1, 2].map((k) => p.position.subarray(p.index[i + k] * 3, p.index[i + k] * 3 + 3)), u = y.map((v, k) => v - x[k]), v = z.map((w, k) => w - x[k]), g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (g[0] * x[0] + g[1] * x[1] + g[2] * x[2] > 0) out++; } assert.ok(out > p.index.length / 3 * 0.97, 'its faces look outward');
+  }
+  assert.equal(SKIN.length, 3); assert.ok(drawSkins(5, 192)[0].pictures[0].some((v) => v > 60));
+});

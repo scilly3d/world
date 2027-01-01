@@ -6,7 +6,7 @@
 //
 // h is a square widened (widen in close-build.js).
 // fitBlocks(h, x0, z0) -> { big, small, weed, beds }, or null where no rock shows. Each has { at: Int16Array, look: Uint8Array, tiles }:
-//   at    x, z (cm from the square's corner), top y (cm), how far below the top its foot is hidden (cm; less than nothing: lichen has it, however low; PLACED more: a stone of a shape read off photographs, drawn truer to its box)        for each block
+//   at    x, z (cm from the square's corner), top y (cm), how far below the top its foot is hidden (cm; less than nothing: lichen has it, however low; LOOSE more: a cobble moved about too much for weed; PLACED more: a stone of a shape read off photographs, drawn truer to its box)        for each block
 //   look  half length, half width, half height (3 cm), roundness | turn, lean ahead, lean across, its own number
 //   tiles [first, count, x, z, side, low, high], runs of them in one part of the square, biggest first
 // For weed and beds: x, z, y, reach (cm) | lean ahead, lean across (as above, along x and z), kind, its own number. Kinds from CAST are thrown up on sand; from LINE, only
@@ -21,7 +21,7 @@ const N = SIDE + 2 * SPARE, TAU = Math.PI * 2;
 const MID = SPARE - 0.5, ROUND_CARN = SPARE - 4; // cells: a carn any wider might not be seen whole by both the squares it lies in
 export const WEED = 0.55; // m above mean sea level: about where the wracks give out on a sheltered shore here
 export const CAST = 200, MAT = 220, LINE = 230, BED = 250;
-export const PLACED = 20000;
+export const PLACED = 20000, LOOSE = 10000;
 const LEAN = 1.2; // the steepest lean, as a rise over run, that 127 stands for
 
 const chance = (seed) => { let a = seed | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -64,7 +64,7 @@ function heaps(loose) {
 }
 
 export function fitBlocks(h, x0, z0, beds = null, loose = null) {
-  let stony = h.stony; const kindAt = (x, z) => (beds && x >= 0 && z >= 0 && x < SIDE && z < SIDE ? beds[(z >> 2) * (SIDE >> 2) + (x >> 2)] : 0), inBed = (x, z) => (kindAt(x, z) & 1) === 1; // where the survey has no rock to go by in rock that is dark from space, it is weedy stones too if (!stony.some((v) => v) && !beds?.some((v) => v === 1 || v === 2) && !loose?.length) return null;
+  const { cobbles, rough } = h; let stony = h.stony; const wide = beds && Math.sqrt(beds.length), edge = beds && (wide - SIDE / 4) / 2, kindAt = (x, z) => (beds && x >= 0 && z >= 0 && x < SIDE && z < SIDE ? beds[((z >> 2) + edge) * wide + (x >> 2) + edge] : 0), inBed = (x, z) => (kindAt(x, z) & 1) === 1; // where the survey has no rock to go by in rock that is dark from space, it is weedy stones too if (!stony.some((v) => v) && !beds?.some((v) => v === 1 || v === 2) && !loose?.length) return null;
   const heaped = heaps(loose); if (heaped) h = Object.assign(new Float32Array(h), { stony: stony.map((v, k) => (heaped[k] ? 0 : v)) }), stony = h.stony;
   const { here, zone } = known(x0, z0), carns = here.filter((s) => s.carn);
   if (carns.length) { const was = stony; h = Object.assign(new Float32Array(h), { stony: was.map((v, k) => (v && carns.some((s) => within(s.carn.ring, (k % N) - MID + x0, ((k / N) | 0) - MID + z0)) ? 0 : v)) }); stony = h.stony; } // its stones are known one by one
@@ -237,12 +237,14 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
     const lie = tip ? 1.1 : 0.4; // tipped: broken stones, any way up, and not worn round
     out.push({ x, z, y: at(x, z) + r * flatter * (tip ? 1.35 * rnd() + 0.5 : 1.2), a: r * (1 + (tip ? 0.55 : 0.35) * rnd()), b: r * (0.8 + 0.2 * rnd()), h: r * flatter, turn: rnd() * TAU, gx: (rnd() - 0.5) * lie, gz: (rnd() - 0.5) * lie, round: tip ? 0.05 + 0.27 * rnd() : 0.55 + 0.4 * rnd(), foot: r, id: (rnd() * 256) | 0 });
   }
-  // Shingle: cobbles side by side, a hand to a couple of feet long, bigger in some places than in others.
-  if (beds?.some((v) => v === 2)) for (let v = 0; v < SIDE; v += 0.5) for (let u = 0; u < SIDE; u += 0.5) {
-    const x = Math.min(SIDE - 0.01, u + rnd() * 0.5), z = Math.min(SIDE - 0.01, v + rnd() * 0.5), q = rnd(), t = rnd(), edge = 3 * (Math.sin(x * 0.7 + 2 * Math.sin(z * 0.31)) + Math.sin(z * 0.9 + 2 * Math.sin(x * 0.23)));
-    if (kindAt(clamp(x + edge * 0.5, 0, SIDE - 0.1), clamp(z - edge * 0.5, 0, SIDE - 0.1)) !== 2 || rock(x, z) || isTaken(x, z) || zone(x, z)) continue; const y = at(x, z); if (y < -1.9 || y > 6 || (flat(x, z) > 0.7 && !heaped?.[cell(x, z)])) continue;
-    const coarse = 0.5 + 0.5 * Math.sin(x * 0.11 + 1.9 * Math.sin(z * 0.07 + x0)) * Math.sin(z * 0.09 + 1.6 * Math.sin(x * 0.05 + z0)), r = (0.1 + 0.07 * t + 0.2 * q ** 4) * (0.75 + 0.9 * coarse), flatter = 0.45 + 0.35 * rnd();
-    out.push({ x, z, y: y + r * flatter * 1.15, a: r * (1.1 + 0.6 * rnd()), b: r, h: r * flatter, turn: rnd() * TAU, gx: (rnd() - 0.5) * 0.6, gz: (rnd() - 0.5) * 0.6, round: 0.7 + 0.29 * rnd(), foot: r, id: (rnd() * 256) | 0 });
+  // Shingle and cobbles, side by side: on photographs of White Island and St Martin's (P2163, P2137) nearly all are 0.1 to 0.5 m long, with a few slabs of a metre
+  // among them, and half as big again on a shore open to the west (P2052), worn round at the top of the beach and less so below. What lies between is drawn on the ground (ground.js). Coarser in some places than in others.
+  if (cobbles || beds?.some((v) => v === 2)) for (let v = 0; v < SIDE; v += 0.3) for (let u = 0; u < SIDE; u += 0.3) {
+    const x = Math.min(SIDE - 0.01, u + rnd() * 0.3), z = Math.min(SIDE - 0.01, v + rnd() * 0.3), q = rnd(), t = rnd(), edge = 3 * (Math.sin(x * 0.7 + 2 * Math.sin(z * 0.31)) + Math.sin(z * 0.9 + 2 * Math.sin(x * 0.23)));
+    const sort = cobbles?.[cell(x, z)], pale = kindAt(clamp(x + edge * 0.5, 0, SIDE - 0.1), clamp(z - edge * 0.5, 0, SIDE - 0.1)) === 2;
+    if (!(sort || pale) || rock(x, z) || isTaken(x, z) || zone(x, z)) continue; const y = at(x, z); if (y < -1.9 || y > 6 || rnd() < 0.35 * clamp(1.8 - y, 0, 1) || (flat(x, z) > 0.7 && !heaped?.[cell(x, z)])) continue;
+    const coarse = 0.5 + 0.5 * Math.sin(x * 0.11 + 1.9 * Math.sin(z * 0.07 + x0)) * Math.sin(z * 0.09 + 1.6 * Math.sin(x * 0.05 + z0)), r = (0.06 + 0.07 * t + 0.16 * q ** 7 + (q > 0.996 ? 0.25 * t : 0)) * (0.75 + 0.5 * coarse) * (0.35 + 9 * (rough?.[cell(x, z)] ?? 0.05)), flatter = 0.4 + 0.35 * rnd(), high = clamp((y - 0.8) / 1.4, 0, 1);
+    out.push({ x, z, y: y + r * flatter * 1.15, a: r * (1.15 + 0.75 * rnd()), b: r, h: r * flatter, turn: rnd() * TAU, gx: (rnd() - 0.5) * 0.6, gz: (rnd() - 0.5) * 0.6, round: 0.3 + 0.35 * high + 0.34 * rnd(), foot: r, id: (rnd() * 256) | 0, moved: sort === 2 ? y > -0.9 + 0.8 * rnd() : sort === 1 || pale });
   }
   // What photographs have there.
   const lay = (x, z, y, r, kind) => weed.push({ x, z, y, r, gx: clamp(at(x + 0.5, z) - at(x - 0.5, z), -0.4, 0.4), gz: clamp(at(x, z + 0.5) - at(x, z - 0.5), -0.4, 0.4), kind, id: (rnd() * 256) | 0 });
@@ -276,7 +278,7 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
   // Wrack over whatever stands below the tide's upper reach: on the tops, hanging over the edges, less of it higher up.
   for (const b of out) {
     if (b.green) { for (let i = 0, n = Math.ceil(110 * b.a * b.b + 3); i < n; i++) { const w = rnd() * TAU, d = Math.sqrt(rnd()) * 0.95, p = Math.cos(w) * d * b.a, q = Math.sin(w) * d * b.b, c = Math.cos(b.turn), s = Math.sin(b.turn); lay(b.x + c * p - s * q, b.z + s * p + c * q, b.y - b.h * d ** 4 * 0.9, 0.14 + 0.14 * rnd(), MAT + ((rnd() * 10) | 0)); } continue; }
-    const much = clamp((WEED + 0.45 * (rnd() - 0.5) - b.y) / 0.5, 0, 1); if (!much || b.y < -1.9) continue;
+    const much = b.moved ? 0 : clamp((WEED + 0.45 * (rnd() - 0.5) - b.y) / 0.5, 0, 1); if (!much || b.y < -1.9) continue;
     const area = Math.max(0.25, 4 * b.a * b.b), n = Math.min(60, Math.ceil(area * 4 * much * (0.4 + rnd()))), c = Math.cos(b.turn), s = Math.sin(b.turn), kind = b.y > WEED - 0.35 ? 155 + ((rnd() * 40) | 0) : (rnd() * 90) | 0;
     for (let i = 0; i < n; i++) {
       const p = (rnd() * 2 - 1) * b.a * 0.95, q = (rnd() * 2 - 1) * b.b * 0.95, ex = Math.max(Math.abs(p) / b.a, Math.abs(q) / b.b), px = c * p - s * q, pz = s * p + c * q;
@@ -287,7 +289,7 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
   // The beds of weed: stones.js leaves out what stands where ground.js draws bare sand.
   if (beds) for (let v = 0; v < SIDE; v += 0.65) for (let u = 0; u < SIDE; u += 0.65) {
     const x = Math.min(SIDE - 0.01, u + rnd() * 0.65), z = Math.min(SIDE - 0.01, v + rnd() * 0.65), r = rnd(); let near = false; for (const d of [-5, 0, 5]) near ||= inBed(clamp(x + d, 0, SIDE - 0.1), z) || inBed(x, clamp(z + d, 0, SIDE - 0.1));
-    const y = at(x, z); if (!near || rock(x, z) || zone(x, z) || y < -1.9 || y > WEED + 0.25 * (r - 0.5)) continue;
+    const y = at(x, z); if (!near || rock(x, z) || zone(x, z) || y < -1.9 || y > WEED + 0.25 * (r - 0.5) || (cobbles?.[cell(x, z)] && y > -0.9 + 0.8 * r)) continue;
     fronds.push({ x, z, y: y + 0.01, r: 0.28 + 0.3 * rnd(), gx: clamp(at(x + 0.5, z) - at(x - 0.5, z), -0.4, 0.4), gz: clamp(at(x, z + 0.5) - at(x, z - 0.5), -0.4, 0.4), kind: BED + ((rnd() * 5) | 0), id: (rnd() * 256) | 0 });
   }
   // Wrack the sea has thrown up: along the strand lines, and in heaps and scraps over the wet sand below them.
@@ -316,7 +318,7 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
   };
   const cm = (v) => clamp(Math.round(v * 100), -32767, 32767);
   const block = (b, A, i, L, j) => {
-    A[i] = cm(b.x) ; A[i + 1] = cm(b.z); A[i + 2] = cm(b.y); A[i + 3] = cm(b.foot) + (b.placed ? PLACED : 0);
+    A[i] = cm(b.x) ; A[i + 1] = cm(b.z); A[i + 2] = cm(b.y); A[i + 3] = cm(b.foot) + (b.placed ? PLACED : b.moved ? LOOSE : 0);
     L[j] = clamp(Math.round(b.a / 0.03), 2, 255); L[j + 1] = clamp(Math.round(b.b / 0.03), 2, 255); L[j + 2] = clamp(Math.round(b.h / 0.03), 2, 255); L[j + 3] = Math.round(b.round * 255);
     const c = Math.cos(b.turn), s = Math.sin(b.turn); L[j + 4] = Math.round(((((b.turn / TAU) % 1) + 1) % 1) * 255); L[j + 5] = lean(c * b.gx + s * b.gz); L[j + 6] = lean(c * b.gz - s * b.gx); L[j + 7] = b.id;
   };

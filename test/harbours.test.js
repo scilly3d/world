@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BOATS } from '../src/boats/catalogue.js';
 import MADE from '../src/scenery/made/harbours.gen.js';
@@ -40,4 +40,9 @@ test('a mooring rope reaches the seabed at any tide, and has slack at high water
     const k = lead(100, 200, 0.6, 0.8, level, () => bed), out = Math.hypot(k.foot.x - 100, k.foot.z - 200), straight = Math.hypot(out, Math.max(0, level - bed));
     assert.ok(Math.abs(k.foot.y - bed) < 0.1, `sinker ${k.foot.y} on a bed at ${bed}`); assert.ok(straight < k.rope, `${straight} m to go on ${k.rope} m of rope`); assert.ok(k.mid.y >= bed);
   }
+});
+
+test('every launch with a home has a shape for far off, which also casts her shadow', () => { // tools/harbours/afar.mjs
+  const file = readFileSync(new URL('../public/models/close/afar.glb', import.meta.url)), names = new Set(JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12))).nodes.map((n) => n.name));
+  for (const b of BOATS) if (HOMES[b.id] && b.model) for (const url of [b.model.url, ...(b.model.liveries ?? []).map((l) => l.url)].filter(Boolean)) assert.ok(names.has(url.replace(/^.*\/|\.glb$/g, '')), `${b.id}: ${url}`);
 });

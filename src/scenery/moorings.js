@@ -30,6 +30,7 @@ export const HOMES = {
   calypso: [mary(375.2, -937.6, 'guess')], seaquest: [mary(403, -936, 'guess')], 'swordfish-ii': [mary(421, -940, 'guess')], 'lily-of-laguna': [mary(430.2, -913.2, 'guess')], 'southern-queen': [mary(509, -977, 'guess')],
   'kingsley-ii': [mary(403, -936, 'guess')], buccaneer: [mary(375.2, -937.6, 'guess')], 'black-swan': [mary(444.7, -932, 'guess')], nemo: [mary(444.7, -932, 'guess')], gondolier: [mary(479, -990, 'guess')],
   pegasus: [mary(352, -925, 'told')], gallos: [mary(387.2, -919.9, 'guess')], angelus: [mary(322, -930, 'seen')], 'green-ketch': [mary(440, -850, 'guess')], 'red-boat': [{ at: 'mary', x: 208.1, z: -701.5, bow: 264.5, sure: 'seen', dries: true }],
+  hunter: [{ at: 'mary', x: 177.8, z: -715.2, bow: 276, sure: 'seen', dries: true }],
   hustler: [{ at: 'martins', x: 3062.55, z: -5147.55, bow: 252.8, sure: 'seen', dries: true, quay: true,
     warps: [[[0.63, 1.6, 3.5], [3056.08, 3.47, -5142.77]], [[1.22, 0.9, -4.2], [3070.4, 2.81, -5147.21]], [[0.63, 1.6, 3.5], [3064.48, 3.08, -5145.37]]] }],
   karenza: [{ at: 'grimsby', x: -1322, z: -5290, bow: 200, sure: 'guess' }], sc169: [{ at: 'grimsby', x: -1352, z: -5300, bow: 200, sure: 'guess' }],

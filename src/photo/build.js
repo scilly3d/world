@@ -114,8 +114,9 @@ export function surround({ sky, w, h, sunDir: s, sunColor }, toHalf) {
 export function build(c, toHalf) {
   const look = looker(c), s = (k) => c.soups[k] ?? new Float32Array(0), leaf = (k) => k === 1;
   // Leaves and grass let light through as well as throwing it back, which a plain surface cannot, so theirs is made up for in the colour (1.6). The leaf picture is 3.2 times too dark to fit 8 bits, and knows nothing of the 0.6 the game keeps of a leaf's colour (leafy in app/air.js).
+  // And the game's colour is that of a whole bush, with the shade among its leaves in it. Here the leaves shade one another, so each needs a leaf's own colour, 2.5 times lighter: fitted to the moving view by day.
   const meshes = {
-    leaf: mesh([{ soup: s('plants'), want: leaf, flat: true, gain: 3.2 * 1.6 * 0.6 }]),
+    leaf: mesh([{ soup: s('plants'), want: leaf, flat: true, gain: 3.2 * 1.6 * 0.6 * 2.5 }]),
     grass: mesh([{ soup: s('grass'), flat: true, gain: 1.6 }]),
     water: mesh([{ soup: s('water'), look }]),
     solid: mesh([{ soup: s('land'), look, hidden: 'middle' }, { soup: s('rocks'), look, hidden: 'middle' }, { soup: s('built'), look }, { soup: s('plants'), want: (k) => !leaf(k), look }]),

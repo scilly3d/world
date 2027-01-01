@@ -96,10 +96,11 @@ export function shownSeascape(m, f, u0, u1, y0, y1, o, bands, { stand = null, wa
   let from = 0; bands.forEach(([hex, to], k) => { const edge = (t, i, j) => y0 + h * (t <= 0 || t >= 1 ? t : t + wavy * Math.sin(i * 1.9 + j * 2.3)); for (let i = 0; i < n; i++) m.flat(f, [[u0 + (w * i) / n, o + 0.001, edge(from, i, k)], [u0 + (w * (i + 1)) / n, o + 0.001, edge(from, i + 1, k)], [u0 + (w * (i + 1)) / n, o + 0.001, edge(to, i + 1, k + 1)], [u0 + (w * i) / n, o + 0.001, edge(to, i, k + 1)]], [0, 1, 0], of('render', hex)); from = to; });
 }
 
-// A mug, a picture on its side; and a tall stemmed glass with things standing in it: each [lean, colour], lean in shares of its width.
+// A mug on a shop window's shelf, a picture on its side (Chirgwin's, P1123): its foot at u, y.
 export function shownMug(m, f, u, y, o, { hex = 0xeceae4, mark = 0x4c6f9c, size = 0.09 } = {}) {
   if (m.level < 3) return; const B = (a, b, p, q, d, c) => m.flat(f, [[u + a * size, o + d, y + p * size], [u + b * size, o + d, y + p * size], [u + b * size, o + d, y + q * size], [u + a * size, o + d, y + q * size]], [0, 1, 0], of('render', c)); B(-0.42, 0.42, 0, 1, 0.002, hex); B(0.42, 0.68, 0.72, 0.84, 0.002, hex); B(0.42, 0.68, 0.2, 0.32, 0.002, hex); B(0.58, 0.68, 0.32, 0.72, 0.002, hex); B(-0.22, 0.22, 0.28, 0.66, 0.003, mark);
 }
+// A tall stemmed glass in a shop window with things standing in it (Chirgwin's, P1123): its middle at u, its foot at y0, the things' tops at y1. wide: how far it opens; bowl: how deep; full: each thing as [lean, colour], lean in shares of its width.
 export function shownGlass(m, f, u, y0, y1, o, { wide = 0.3, bowl = 0.3, full = [[-0.34, 0xc8434f], [0.0, 0xd8d09a], [0.34, 0xd66f8c]] } = {}) {
   if (m.level < 3) return; const p = (pts, look, d) => m.flat(f, pts.map(([a, y]) => [u + a, o + d, y]), [0, 1, 0], look), lip = y1 - 0.1, foot = lip - bowl, glass = of('render', 0x9fb0b2);
   full.forEach(([a, c], i) => { const x = a * wide, w = 0.045; p(Array.from({ length: 8 }, (_, j) => [x + w * Math.cos((j / 4) * Math.PI), lip + 0.02 + 0.085 * Math.sin((j / 4) * Math.PI)]), of('render', c), 0.002 + i * 0.0006); p([[x * 0.2 - 0.012, foot + 0.05], [x * 0.2 + 0.012, foot + 0.05], [x + w, lip], [x - w, lip]], of('render', c), 0.002 + i * 0.0006); });

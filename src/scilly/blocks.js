@@ -6,9 +6,9 @@
 //
 // h is a square widened (widen in close-build.js).
 // fitBlocks(h, x0, z0) -> { big, small, weed, beds }, or null where no rock shows. Each has { at: Int16Array, look: Uint8Array, tiles }:
-//   at    x, z (cm from the square's corner), top y (cm), how far below the top its foot is hidden (cm; less than nothing: lichen has it, however low; LOOSE more: a cobble moved about too much for weed; PLACED more: a stone of a shape read off photographs, drawn truer to its box)        for each block
+//   at    x, z (cm from the square's corner), top y (cm), how far below the top its foot is hidden (cm; less than nothing: lichen has it, however low; LOOSE more: a cobble moved about too much for weed; PLACED more: a stone of a shape read off photographs, drawn truer to its box; WARM more: the same, of bare fawn and orange granite)        for each block
 //   look  half length, half width, half height (3 cm), roundness | turn, lean ahead, lean across, its own number
-//   tiles [first, count, x, z, side, low, high], runs of them in one part of the square, biggest first
+//   tiles [first, count, x, z, side, low, high], runs of them in one part of the square, biggest first. Stones of each size (BANDS) have tiles of their own, so that small ones are drawn simply sooner
 // For weed and beds: x, z, y, reach (cm) | lean ahead, lean across (as above, along x and z), kind, its own number. Kinds from CAST are thrown up on sand; from LINE, only
 // where ground.js draws a strand line, and then the first two are strand()'s: stones.js works out where. BED is for the beds of weed in the shallows: long
 // fronds that lie along the top of the water once it is shallow enough. MAT is green weed, thick over stones and sand.
@@ -22,7 +22,7 @@ const N = SIDE + 2 * SPARE, TAU = Math.PI * 2;
 const MID = SPARE - 0.5, ROUND_CARN = SPARE - 4; // cells: a carn any wider might not be seen whole by both the squares it lies in
 export const WEED = 0.55; // m above mean sea level: about where the wracks give out on a sheltered shore here
 export const CAST = 200, MAT = 220, LINE = 230, BED = 250;
-export const PLACED = 20000, LOOSE = 10000;
+export const PLACED = 20000, LOOSE = 10000, WARM = 26000;
 const LEAN = 1.2; // the steepest lean, as a rise over run, that 127 stands for
 
 const chance = (seed) => { let a = seed | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -64,6 +64,8 @@ function heaps(loose) {
   return some && on;
 }
 
+// Each one more has the script draw more things, so they are few.
+const BANDS = [2, 0.9, 0.45]; // m across
 export function fitBlocks(h, x0, z0, beds = null, loose = null) {
   const { cobbles, rough } = h; let stony = h.stony; const wide = beds && Math.sqrt(beds.length), edge = beds && (wide - SIDE / 4) / 2, kindAt = (x, z) => (beds && x >= 0 && z >= 0 && x < SIDE && z < SIDE ? beds[((z >> 2) + edge) * wide + (x >> 2) + edge] : 0), inBed = (x, z) => (kindAt(x, z) & 1) === 1; // where the survey has no rock to go by in rock that is dark from space, it is weedy stones too if (!stony.some((v) => v) && !beds?.some((v) => v === 1 || v === 2) && !loose?.length) return null;
   const heaped = heaps(loose); if (heaped) h = Object.assign(new Float32Array(h), { stony: stony.map((v, k) => (heaped[k] ? 0 : v)) }), stony = h.stony;
@@ -283,7 +285,7 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
       y = Math.min(y, at(x - x0, z - z0)); y -= Math.min(half * 0.6, 0.4 * Math.max(0, y - low));
       const w = rnd(), v = rnd(); out.push({ x: x - x0, z: z - z0, y: y + half * 1.3, a, b, h: half, turn, gx: (w - 0.5) * 0.3, gz: (v - 0.5) * 0.3, round, foot: half * 1.3 * (grown ? -1 : 1), id: (rnd() * 256) | 0 });
     }
-    for (const [i, [x, z, a, b, half, turn, y, gx, gz, round]] of (s.carn?.stones ?? []).entries()) out.push({ x: x - x0, z: z - z0, y, a, b, h: half, turn, gx, gz, round, foot: 2 * half, placed: true, id: (11 + i * 29) & 255 });
+    for (const [i, [x, z, a, b, half, turn, y, gx, gz, round]] of (s.carn?.stones ?? []).entries()) out.push({ x: x - x0, z: z - z0, y, a, b, h: half, turn, gx, gz, round, foot: 2 * half, placed: true, warm: s.carn.warm, id: (11 + i * 29) & 255 });
     for (const [line, high, size] of s.walls ?? []) for (let k = 1; k < line.length; k++) { // courses of worn stones, each on the joints of the one below, drawing in towards the top
       const [x1, z1] = line[k - 1], [x2, z2] = line[k], l = Math.hypot(x2 - x1, z2 - z1), way = Math.atan2(z2 - z1, x2 - x1), c = (x2 - x1) / l, e = (z2 - z1) / l;
       for (let side = -1; side <= 1; side += 2) for (let up = 0; up + size < high; up += size * 1.55) for (let t = size * rnd(); t < l;) {
@@ -335,18 +337,20 @@ export function fitBlocks(h, x0, z0, beds = null, loose = null) {
   const inside = (b) => b.whole || b.x >= 0 && b.z >= 0 && b.x < SIDE && b.z < SIDE, lean = (v) => clamp(Math.round((v / LEAN) * 127), -127, 127) + 128;
   const pack = (list, side, put) => {
     list = list.filter(inside);
-    const w = SIDE / side, key = (b) => clamp((b.z / side) | 0, 0, w - 1) * w + clamp((b.x / side) | 0, 0, w - 1); for (const b of list) b.key = key(b);
+    // The tiles of the small ones are smaller too, as only those right beside the eye are drawn finely.
+    const band = (b) => (b.a ? BANDS.filter((m) => 2 * Math.sqrt(b.a * b.b) < m).length : 0), sideOf = (n) => (n ? side / 2 : side), MANY = 1024; // more than the tiles in a square
+    for (const b of list) { const n = band(b), s = sideOf(n), w = SIDE / s; b.key = n * MANY + clamp((b.z / s) | 0, 0, w - 1) * w + clamp((b.x / s) | 0, 0, w - 1); }
     list.sort((p, q) => p.key - q.key || (p.a ? q.a * q.b - p.a * p.b : 0));
     const at = new Int16Array(list.length * 4), look = new Uint8Array(list.length * 8), tiles = [];
     list.forEach((b, i) => {
       put(b, at, i * 4, look, i * 8); const last = tiles.at(-1), y = b.y;
-      if (last && last.key === b.key) { last[1]++; last[5] = Math.min(last[5], y - 3); last[6] = Math.max(last[6], y + 1); } else tiles.push(Object.assign([i, 1, (b.key % w) * side, ((b.key / w) | 0) * side, side, y - 3, y + 1], { key: b.key }));
+      if (last && last.key === b.key) { last[1]++; last[5] = Math.min(last[5], y - 3); last[6] = Math.max(last[6], y + 1); } else { const s = sideOf((b.key / MANY) | 0), w = SIDE / s, k = b.key % MANY; tiles.push(Object.assign([i, 1, (k % w) * s, ((k / w) | 0) * s, s, y - 3, y + 1], { key: b.key })); }
     });
     return { at, look, tiles: tiles.map((t) => [...t]) };
   };
   const cm = (v) => clamp(Math.round(v * 100), -32767, 32767);
   const block = (b, A, i, L, j) => {
-    A[i] = cm(b.x) ; A[i + 1] = cm(b.z); A[i + 2] = cm(b.y); A[i + 3] = cm(b.foot) + (b.placed ? PLACED : b.moved ? LOOSE : 0);
+    A[i] = cm(b.x) ; A[i + 1] = cm(b.z); A[i + 2] = cm(b.y); A[i + 3] = cm(b.foot) + (b.warm ? WARM : b.placed ? PLACED : b.moved ? LOOSE : 0);
     L[j] = clamp(Math.round(b.a / 0.03), 2, 255); L[j + 1] = clamp(Math.round(b.b / 0.03), 2, 255); L[j + 2] = clamp(Math.round(b.h / 0.03), 2, 255); L[j + 3] = Math.round(b.round * 255);
     const c = Math.cos(b.turn), s = Math.sin(b.turn); L[j + 4] = Math.round(((((b.turn / TAU) % 1) + 1) % 1) * 255); L[j + 5] = lean(c * b.gx + s * b.gz); L[j + 6] = lean(c * b.gz - s * b.gx); L[j + 7] = b.id;
   };

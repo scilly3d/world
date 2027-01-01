@@ -111,20 +111,25 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
   const clear = r.getClearColor(new THREE.Color()), clearA = r.getClearAlpha(), w = sea.surface.material;
   undo.push(() => { r.setRenderTarget(null); r.setClearColor(clear, clearA); });
   keep(r, 'autoClear', r.autoClear); keep(r.shadowMap, 'autoUpdate', false); keep(scene, 'background', null);
+  let under = null;
   try {
     say('Taking the sky…'); await pause();
     await sea.sky.still(c, target, { pause }); const behind = new Uint16Array(W * H * 4); r.readRenderTargetPixels(target, 0, 0, W, H, behind);
+    // What stands beneath the water and behind it, without the water, which reads its depth and its foam off it. The game's own picture of that will not do: where
+    // edges are smoothed the water has since been drawn into it, and every sea then looks a hand deep and white.
+    under = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
+    r.setRenderTarget(under); r.render(scene, c); keep(sea.surface.uniforms.uScene, 'value', under.texture); keep(sea.surface.uniforms.uDepth, 'value', under.depthTexture);
 
     scene.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) teach(m); });
     keep(w, 'vertexShader', swap(swap(w.vertexShader, 'out vec3 vP;', 'out vec3 vCapP; out vec3 vCapN; out vec4 vCapC; out vec2 vCapU;\nout vec3 vP;'), 'gl_Position =',
       'vCapP = vP - cameraPosition; vCapN = vec3(0.0, 1.0, 0.0); vCapC = vec4(0.02, 0.08, 0.09, 0.0); vCapU = vec2(0.0);\ngl_Position ='));
     // The sea's own colour: the light that comes back out of the water, over the light that falls on it, with its foam. Its mirror is left to the path tracer.
-    keep(w, 'fragmentShader', swap(swap(swap(w.fragmentShader, 'void main() {', 'uniform float uCap;\nvoid main() {'), 'col += refl * F;', 'vec3 own = (body + bed * T * 0.95); col += refl * F;'), '// Haze: toward',
+    const FOAM = 'col = mix(col, white, min(k, 1.0) * 0.94);';
+    keep(w, 'fragmentShader', swap(swap(swap(swap(w.fragmentShader, 'void main() {', 'uniform float uCap; vec4 capFoam = vec4(0.0);\nvoid main() {'), 'col += refl * F;', 'vec3 own = (body + bed * T * 0.95); col += refl * F;'),
+      FOAM, `capFoam = vec4(vec3(0.78, 0.80, 0.80) * (0.80 + 0.25 * mix(fine, pit, close_)) * mix(0.74 + 0.36 * torn, 0.60 + 0.62 * pit, close_), min(k, 1.0) * 0.94);\n    ${FOAM}`), '// Haze: toward',
       `if (uCap > 2.5) { o = vec4(uStreakOn > 0.0 ? streaks(V, slope, uv) * (1.0 - 0.9 * min(foam, 1.0)) * exp(-1.978 * dist * uFogDensity) : vec3(0.0), 1.0); return; }
-      if (uCap > 0.5) { vec3 Ein = sun * max(uSunDir.y, 0.0) + uSkyE; float kf = 0.0; vec3 a = own * 3.14159 / Ein;
-        if (foam > 0.01) { vec2 f = q0 + s.xy * 0.4; float lace = texture(uFoamTex, f / 7.3).r * 0.62 + texture(uFoamTex, M * f / 2.9).r * 0.38, fine = texture(uFoamTex, f / 1.1).g;
-          float broad = clamp(foam * (0.45 + 1.1 * textureLod(uFoamTex, f / 41.0, max(1.0, fl - 5.36)).r), 0.0, 1.0), edge = 0.90 - broad * 0.73; kf = smoothstep(edge - 0.10, edge + 0.22, lace + fine * 0.12) * smoothstep(0.02, 0.2, foam) * 0.94; }
-        a = mix(a, vec3(0.75), kf); o = uCap < 1.5 ? vec4(a, dist) : vec4(N, mix(clamp(pow(var, 0.25), 0.03, 0.6), 0.9, kf) + ${SEA}.0); return; }
+      if (uCap > 0.5) { vec3 Ein = sun * max(uSunDir.y, 0.0) + uSkyE; vec3 a = mix(own * 3.14159 / Ein, capFoam.rgb, capFoam.a);
+        o = uCap < 1.5 ? vec4(a, dist) : vec4(N, mix(clamp(pow(var, 0.25), 0.03, 0.6), 0.9, capFoam.a) + ${SEA}.0); return; }
       // Haze: toward`));
     w.uniforms.uCap = u; w.needsUpdate = true; undo.push(() => { delete w.uniforms.uCap; w.needsUpdate = true; });
 
@@ -141,6 +146,9 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
     // What shines of itself after dark: the lit panes, the lamps, and their streaks on the water.
     let glow = null;
     if (night) {
+      const all = env.lights?.marks; // most of them flash, and a photograph is held open long enough to have a flash in it: every one is lit. The next frame sets them again
+      if (all) { for (let i = 0; i < all.count; i++) all.attributes.lamp.array[i * 3] = 1; all.attributes.lamp.needsUpdate = true; for (const o of points) if (o.geometry.attributes.lamp) o.geometry.attributes.lamp.needsUpdate = true; }
+      sea.streaks.render(r, c, r.domElement.width, r.domElement.height);
       u.value = 3; r.autoClear = true; r.setRenderTarget(target); r.render(scene, c); r.autoClear = false; r.render(sea.surface.scene, c);
       const only = new THREE.Scene(), high = H / r.domElement.height; only.matrixWorldAutoUpdate = false; only.children = points;
       for (const o of points) { const { uTall, uPixel } = o.material.uniforms; if (uTall) keep(uTall, 'value', H); if (uPixel) keep(uPixel, 'value', uPixel.value * high); o.visible = true; }
@@ -201,6 +209,6 @@ export async function capture({ ctx, sea, scenery, geography }, { width: W, heig
       lift: 1 + (Math.max(1, sea.sky.open / r.toneMappingExposure) - 1) * sea.sky.low }; // how much more the land needs than the sky, when the eye has closed to a low sun (Sky.meter)
   } finally {
     ear.on = false; ear.end(); for (const f of undo.reverse()) f(); for (const g of copies) g.dispose();
-    target.depthTexture.dispose(); target.dispose();
+    target.depthTexture.dispose(); target.dispose(); under?.depthTexture.dispose(); under?.dispose();
   }
 }

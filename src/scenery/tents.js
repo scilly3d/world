@@ -4,7 +4,7 @@
 // createTents(ctx, close) gives { group, stands, update(camera, date), settle(camera) }. stands: the ground of every pitch, for the bracken to keep off. No date, as on the photo map: no tents.
 import * as THREE from 'three';
 import { KINDS, SITES, campOn, groundKey } from './camping.js';
-import { DYE, mirror } from './close.js';
+import { manyDyed, mirror } from './close.js';
 import GROUND from './made/camps.gen.js';
 
 const SEEN = 2500, SMALL = 350, NEAR = 260, REACH = 90, MIDDLE = 60, BY = 28, FINE = 1.3, LEAST = 0.7, PALE = 0.3; // m, as in close.js. NEAR: how far off the far shape takes over, at detail 1
@@ -17,18 +17,6 @@ export function pitchOn({ x, z, turn, size }, [y, gx, gz]) {
   return new THREE.Matrix4().makeBasis(u, up, v).setPosition(x, y, z).scale(new THREE.Vector3(size, size, size));
 }
 
-// Each in its own hull and trim, two colours that come with its place.
-function manyDyed(m, env) {
-  const d = mirror(m.clone(), env, PALE), old = d.onBeforeCompile, was = d.customProgramCacheKey();
-  d.customProgramCacheKey = () => `tents ${was}`;
-  d.onBeforeCompile = (s, r) => {
-    old.call(d, s, r);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aHull, aTrim; varying vec3 vHull, vTrim;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHull = aHull; vTrim = aTrim;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vHull, vTrim;\n${DYE}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = dyed( diffuseColor.rgb, vHull, vTrim );');
-  };
-  return d;
-}
-
 export function createTents(ctx, close) {
   const group = new THREE.Group(), many = new Map(), at = new THREE.Vector3(Infinity), hue = new THREE.Color(), lie = new THREE.Matrix4(); group.name = 'tents';
   let here = [], day = null, year = null, finer = 0;
@@ -38,7 +26,7 @@ export function createTents(ctx, close) {
     const k = { mesh: null, fit: null, list: [], asked: null }; many.set(key, k);
     k.asked = close.load(key).then(async (scene) => {
       let one; scene.traverse((o) => { if (o.isMesh) one = o; }); scene.updateMatrixWorld(true); k.fit = one.matrixWorld.clone();
-      const g = one.geometry.clone(), mesh = new THREE.InstancedMesh(g, DYED.has(name) ? manyDyed(one.material, ctx.env) : mirror(one.material.clone(), ctx.env, PALE), MOST); mesh.name = key;
+      const g = one.geometry.clone(), mesh = new THREE.InstancedMesh(g, DYED.has(name) ? manyDyed(mirror(one.material.clone(), ctx.env, PALE)) : mirror(one.material.clone(), ctx.env, PALE), MOST); mesh.name = key;
       if (DYED.has(name)) for (const a of ['aHull', 'aTrim']) g.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3));
       mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; mesh.visible = false; mesh.matrixAutoUpdate = false; group.add(mesh); await ctx.ahead?.ready(mesh); k.mesh = mesh; at.x = Infinity;
     }, (e) => console.warn(`${key}: no model, so these tents are left out`, e));

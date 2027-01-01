@@ -50,7 +50,9 @@ const BEACHED = [
 ];
 const BESIDE = [[0xe2391f, 2014.1, -5948.7, 1.7], [0x2f69ad, 2009.7, -5949.7, 1.52], [0x58b83a, 2008.4, -5950.9, 1.35], [0xf0a81c, 2002.0, -5950.7, 1.63], [0xf0a81c, 1996.2, -5952.4, 1.5], [0xf0bd1c, 2000.8, -5949.0, 1.68], [0xee7a28, 1994.6, -5953.0, 1.4], [0x8cc6ea, 1972.5, -5946.8, 1.58], [0xf4f4f0, 1970.8, -5945.0, 1.72], [0xf0bd1c, 1952.0, -5948.3, 1.5], [0xee5a28, 1950.8, -5949.9, 1.55]];
 // Low cliffs of orange earth, unbroken along the edges that tools/scilly/earth.py finds in the laser survey: lengths of 10 m, lapped, each bent along the edge and drawn up to its height there (bend).
-const LAP = 7.6, CLIFF = Object.entries(EARTHCLIFFS).flatMap(([where, line]) => { const [look, high] = where === 'burnthill' ? ['earthbank', 2.2] : ['earthcliff', 3.9]; /* the low one is dark (P2140) */ const n = Math.ceil((line.length - 9) / LAP); return Array.from({ length: n + 1 }, (_, i) => { const from = 4.5 + ((line.length - 10) * i) / n, [x, z, y] = line[Math.round(from)]; return { name: i % 2 ? `${look}2` : look, x, z, turn: 0, y, bend: { line, from, high } }; }); });
+// Which earth each has: dark peat (P2140), or brown under short turf and bracken (P2104, P2133); the others are orange with marram.
+const LOOKS = { burnthill: ['earthbank', 2.2], teanplat: ['earthscar', 3.2], jackys: ['earthscar', 3.2] };
+const LAP = 7.6, CLIFF = Object.entries(EARTHCLIFFS).flatMap(([where, line]) => { const [look, high] = LOOKS[where] ?? ['earthcliff', 3.9]; const n = Math.ceil((line.length - 9) / LAP); return Array.from({ length: n + 1 }, (_, i) => { const from = 4.5 + ((line.length - 10) * i) / n, [x, z, y] = line[Math.round(from)]; return { name: i % 2 ? `${look}2` : look, x, z, turn: 0, y, bend: { line, from, high } }; }); });
 // Boats laid up along the hedge at the end of the cricket field by Par Beach, in the order P807 (2012) has them, on the grass with their bows to the field, two under green netting at the near end left out; the yellow one by the north wall and the one beyond the pavilion are off the aerial photograph P54 (2016): name, the stern of each, which way it points, its length, its paint or its cover's, how far it is chocked up, its size.
 const PARKED = [['cloaked', 3034.68, -5308.30, -0.62, 6.2, 0x7ba4d8, -0.1, 1.5], ['cloaked', 3033.41, -5310.29, -0.68, 6.4, 0x1f5fd0, -0.1, 1.62], ['laidpilothouse', 3032.15, -5313.73, -0.5, 4.9, 0xf0efe9, 0.25, 0.8], ['trailer', 3030.61, -5316.80, -0.55, 4.2], ['laidcuddy', 3030.02, -5320.75, -0.5, 5.2, 0x1c2740, 0.35, 1.15],
   ['cloaked', 3024.00, -5328.32, -0.35, 3.4, 0x6f7f92, 0, 0.8], ['clinker', 3066.7, -5377.9, -0.44, 3.5, undefined, 0, 0.72], ['cloaked', 3003.3, -5357.6, -0.8, 5.5, 0x1f8ae0, 0, 1.28]];
@@ -331,6 +333,18 @@ function painted(m, hex, second = 0) {
   return m;
 }
 
+// The same for many at once, each in its own hull and trim, two colours that come with its place: aHull and aTrim.
+export function manyDyed(d) {
+  const old = d.onBeforeCompile, was = d.customProgramCacheKey();
+  d.customProgramCacheKey = () => `tents ${was}`;
+  d.onBeforeCompile = (s, r) => {
+    old.call(d, s, r);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aHull, aTrim; varying vec3 vHull, vTrim;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHull = aHull; vTrim = aTrim;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vHull, vTrim;\n${DYE}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = dyed( diffuseColor.rgb, vHull, vTrim );');
+  };
+  return d;
+}
+
 // One whose own colours are not wanted: their light and shade, on this paint instead.
 function drab(m, hex) {
   const old = m.onBeforeCompile, uDrab = { value: new THREE.Color(hex) }, was = m.customProgramCacheKey();
@@ -352,22 +366,55 @@ export async function createClose(ctx, heightAt) {
   const lit = new Map(), glowing = (m) => { if (!lit.has(m)) { const g = mirror(m.clone(), ctx.env); g.emissive.setRGB(1, 0.86, 0.62); g.emissiveIntensity = 0; lit.set(m, g); } return lit.get(m); };
   const tints = new Map(), dyed = (m, { tint, pale, dye, trim, drab: grey }) => { const k = `${m.uuid} ${tint} ${pale} ${dye} ${trim} ${grey}`; if (!tints.has(k)) { const d = mirror(m.clone(), ctx.env, pale); if (tint !== undefined) d.color.multiply(new THREE.Color(tint)); if (dye !== undefined) painted(d, dye, trim); if (grey !== undefined) drab(d, grey); tints.set(k, d); } return tints.get(k); }; // one white model in many colours
   const place = (scene, matrix, p) => { const o = p.bend ? bend(scene, p) : scene.clone(); if (p.tint !== undefined || p.pale || p.drab) o.traverse((k) => { if (k.isMesh) k.material = dyed(k.material, p); }); if (p.lit) o.traverse((k) => { if (k.isMesh && k.material.name === 'glass') k.material = glowing(k.material); }); o.matrix.copy(matrix); o.matrixAutoUpdate = false; o.updateMatrixWorld(true); o.traverse((k) => { k.matrixAutoUpdate = false; }); o.updateMatrixWorld = () => {}; group.add(o); return o; };
+  const brushes = new Map(), many = (m) => { if (!brushes.has(m)) { const d = m.clone(); d.onBeforeCompile = m.onBeforeCompile; d.customProgramCacheKey = m.customProgramCacheKey; brushes.set(m, manyDyed(d)); } return brushes.get(m); };
+  // Things of one model and one style are drawn many at once, as each thing by itself costs the script as much as a whole field of grass. What differs from one to the next, its tint and the two
+  // colours of its paint, goes with its place. lists: which of them each level shows.
+  const LIGHT = ['lite', 'mid', 'full'], batches = new Map(), fit = new THREE.Matrix4(), hue = new THREE.Color(), ball = new THREE.Sphere();
+  const batchOf = (file, scene, p) => {
+    const styled = p.tint !== undefined || p.pale || p.drab, dye = styled && p.dye !== undefined, tint = styled && p.tint !== undefined, key = `${file} ${p.pale} ${p.drab} ${dye} ${tint}`; if (batches.has(key)) return batches.get(key);
+    const b = { list: new Set(), stale: false, most: PLACES.filter((q) => q.name === p.name).length, parts: [] }; batches.set(key, b); scene.updateMatrixWorld(true);
+    scene.traverse((o) => {
+      if (!o.isMesh) return; let m = o.material; if (styled) { m = dyed(m, { pale: p.pale, drab: p.drab }); if (dye) m = many(m); }
+      const g = dye ? o.geometry.clone() : o.geometry, mesh = new THREE.InstancedMesh(g, m, b.most); if (dye) for (const a of ['aHull', 'aTrim']) g.setAttribute(a, new THREE.InstancedBufferAttribute(new Float32Array(b.most * 3), 3));
+      if (tint) mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(b.most * 3).fill(1), 3); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      Object.assign(mesh, { name: o.name || p.name, castShadow: o.castShadow, receiveShadow: o.receiveShadow, count: 0, visible: false, matrixAutoUpdate: false, boundingSphere: new THREE.Sphere(), renderOrder: o.renderOrder }); b.parts.push({ mesh, at: o.matrixWorld.clone(), round: o.geometry.boundingSphere });
+    });
+    b.ready = Promise.all(b.parts.map(({ mesh }) => ctx.ahead?.ready(mesh))).then(() => { group.add(...b.parts.map((q) => q.mesh)); });
+    return b;
+  };
+  const fill = (b) => {
+    b.stale = false; const list = [...b.list];
+    for (const { mesh, at, round } of b.parts) {
+      const { aHull, aTrim } = mesh.geometry.attributes; mesh.count = list.length; mesh.visible = list.length > 0; mesh.boundingBox = null; mesh.boundingSphere.makeEmpty(); if (!list.length) continue;
+      list.forEach((t, i) => {
+        mesh.setMatrixAt(i, fit.multiplyMatrices(t.matrix, at)); mesh.boundingSphere.union(ball.copy(round).applyMatrix4(fit));
+        if (aHull) { hue.set(t.dye).toArray(aHull.array, i * 3); hue.set(t.trim ?? 0).toArray(aTrim.array, i * 3); } if (mesh.instanceColor) mesh.setColorAt(i, hue.set(t.tint));
+      });
+      for (const a of [mesh.instanceMatrix, mesh.instanceColor, aHull, aTrim]) if (a) { a.clearUpdateRanges(); a.addUpdateRange(0, list.length * a.itemSize); a.needsUpdate = true; }
+    }
+  };
+  const put = (file, scene, t) => { if (!t.bend && !t.lit) { const b = batchOf(file, scene, t); return { b, ready: b.ready, show(on) { if (on === b.list.has(t)) return; if (on) b.list.add(t); else b.list.delete(t); b.stale = true; } }; } // bent along its own shore, or with a lamp of its own: by itself
+    const o = place(scene, t.matrix, t); o.visible = false; return { o, ready: ctx.ahead?.ready(o), show(on) { o.visible = on; } }; };
   const one = async (p) => {
     const rest = RESTS[restKey(p)], matrix = rest ? new THREE.Matrix4().fromArray(rest) : lay(p, heightAt);
-    try { const s = await load(`${p.name}-lite`), lite = place(s, matrix, p); return { ...p, matrix, box: p.bend ? lite.children.reduce((b, m) => b.union(m.geometry.boundingBox), new THREE.Box3()) : new THREE.Box3().setFromObject(s), lite, mid: null, full: null, asked: {} }; } catch (e) { console.warn(`${p.name}: no model, so it is left out`, e); return null; } // the game goes on without it
+    try {
+      const file = `${p.name}-lite`, s = await load(file), t = { ...p, matrix, mid: null, full: null, asked: {} }; t.lite = put(file, s, t); t.box = p.bend ? t.lite.o.children.reduce((b, m) => b.union(m.geometry.boundingBox), new THREE.Box3()) : new THREE.Box3().setFromObject(s);
+      t.wide = t.box.getSize(new THREE.Vector3()).length() * (p.size ?? 1); return t;
+    } catch (e) { console.warn(`${p.name}: no model, so it is left out`, e); return null; } // the game goes on without it
   };
-  const things = (await Promise.all(PLACES.map(one))).filter(Boolean);
-  let day; const update = (camera, date) => {
-    day = date;
-    const finer = ctx.detail?.finer ?? 1, waits = []; for (const m of lit.values()) m.emissiveIntensity = 0.5 * ctx.env.uniforms.uNight.value;
+  const things = (await Promise.all(PLACES.map(one))).filter(Boolean); await Promise.all(things.map((t) => t.lite.ready));
+  let day, frame = 0, moved = false; const update = (camera, date) => {
+    day = date; frame++;
+    const finer = ctx.detail?.finer ?? 1, waits = [], dot = (2 * Math.tan((camera.fov * Math.PI) / 360)) / (ctx.still?.height ?? (ctx.renderer?.domElement.height || 1080)); for (const m of lit.values()) m.emissiveIntensity = 0.5 * ctx.env.uniforms.uNight.value;
     for (const t of things) {
       const d = Math.hypot(camera.position.x - t.x, camera.position.y - t.matrix.elements[13], camera.position.z - t.z), here = (ctx.year ?? 9999) >= (t.since ?? 0) && (!t.spot || spotOn(t.spot[0], t.spot[1], date) === t.spot[2]);
       const want = !here || finer < LEAST ? null : finer >= FINE ? (d < REACH * finer ? 'full' : null) : d < ((t.size && t.dye === undefined) || t.tint !== undefined ? BY : MIDDLE) * finer ? 'mid' : null;
-      if (want && !t[want]) waits.push(t.asked[want] ??= load(want === 'full' ? t.name : `${t.name}-mid`).then(async (s) => { const o = place(s, t.matrix, t); o.visible = false; await ctx.ahead?.ready(o); t[want] = o; }, (e) => { console.warn(`${t.name}: the ${want} model did not load`, e); }));
-      const show = want && t[want] ? want : null;
-      for (const k of ['mid', 'full']) if (t[k]) t[k].visible = k === show;
-      t.lite.visible = here && d < (t.size && t.dye === undefined ? SMALL : SEEN) && !show;
+      if (want && !t[want]) waits.push(t.asked[want] ??= load(want === 'full' ? t.name : `${t.name}-mid`).then(async (s) => { const o = put(want === 'full' ? t.name : `${t.name}-mid`, s, t); await o.ready; t[want] = o; }, (e) => { console.warn(`${t.name}: the ${want} model did not load`, e); }));
+      const show = want && t[want] ? want : here && t.wide > d * dot && d < (t.size && t.dye === undefined ? SMALL : SEEN) ? 'lite' : null; // not where the whole of it is less than a dot
+      if (show === t.shown) continue; t.shown = show; for (const k of LIGHT) t[k]?.show(k === show); moved ||= d < 400;
     }
+    for (const b of batches.values()) if (b.stale) fill(b);
+    if (moved && frame % 60 === 0) { moved = false; ctx.env.shade?.stirred?.(); } // it finds out by itself about what comes and goes, but not about a list that changes
     return waits;
   };
   const stands = things.map((t) => ({ ...stand(t.matrix, t.box), grown: t.grown }));

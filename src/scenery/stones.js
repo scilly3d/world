@@ -6,15 +6,19 @@
 import * as THREE from 'three';
 import { KIND_GLSL } from './flowerland.js';
 import { COVER, WEEDY, groundTextures } from './ground.js';
-import { CAST, MAT, LINE, BED, LOOSE, PLACED } from '../scilly/blocks.js';
+import { CAST, MAT, LINE, BED, LOOSE, PLACED, WARM } from '../scilly/blocks.js';
 import { mirror } from './close.js';
+import { STAND_IN } from '../app/shade.js';
 import { loadScans } from './scans.js';
 import { WASH_GLSL } from '../sea/wash.js';
 import { WRACK_GLSL } from './wrack.js';
 import { GRITTY, TILE, grain } from './granite.js';
 
-const LEVELS = [[5, 3], [2, 2], [1, 1], [1, 0]]; // each drawing of a block: pieces across the middle of a side, and round each edge
-const BIG = [35, 110, 420], SMALL = [14, 45, 90]; // m, times the detail: how far each of the first three serves
+const LEVELS = [[5, 3], [3, 2], [2, 1], [1, 1], [1, 0]]; // each drawing of a block: pieces across the middle of a side, and round each edge
+const BIG = [35, 61, 137, 420], SMALL = [11.6, 20, 45, 90]; // m, times the detail: how far each of the first four serves. Where one gives way to the next, a piece is about 9 dots across at 4K
+const PEBBLE = 0.47; // m across: under this none is ever drawn at its very finest, as beside the eye there are thousands
+const LAST = LEVELS.length - 1;
+const FULL = { big: 3.6, small: 1.2 }; // m across: a smaller stone is drawn simply that much sooner, when it looks as small
 const LEAST = 0.0026; // of its distance: how big across a small stone must be to be worth drawing
 const FINE = 0.9; // the detail setting from which rock has its scanned surface
 const SPECKS = 420, TUFTS = 110; // m, times the detail: where the small stones and the wrack's own fronds stop
@@ -39,7 +43,7 @@ float noise3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f)
   return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
 export const SHAPE = /* glsl */ `
 attribute vec4 at; attribute vec4 look; attribute vec4 lie;${HASH}
-const float PLACED_ = ${PLACED - 1}.0, LOOSE_ = ${LOOSE - 1}.0;
+const float WARM_ = ${WARM - 1}.0, PLACED_ = ${PLACED - 1}.0, LOOSE_ = ${LOOSE - 1}.0;
 varying vec3 vWorld; varying vec3 vOwn; varying vec3 vOwnN; varying vec4 vBlock; flat varying vec3 vAlong; flat varying vec3 vUp;
 // Where a point of the box ends up. No two sides of the stone are left square to each other: it is swelled towards an egg, drawn in or out towards its top, made
 // thicker at one end, leant, cut across its corners by joints that run any way, and worn.
@@ -63,7 +67,7 @@ vec3 form(vec3 q, vec3 size, float round_, float id, float free) {
 void stone(out vec3 p, out vec3 n) {
   vec3 size = look.xzy * 0.0322, q = position; float id = lie.w, round_ = look.w / 255.0, free = at.w > PLACED_ ? 0.3 : round_ < 0.11 ? 0.22 : 1.0; p = form(q, size, round_, id, free);
   vec3 f = abs(q.x) > 0.999 ? vec3(0, 1, 0) : vec3(1, 0, 0), t = normalize(cross(q, f)), v = normalize(cross(q, t)); // how it lies: from two points close by
-  n = normalize(cross(form(q + 0.09 * t, size, round_, id, free) - form(q - 0.09 * t, size, round_, id, free), form(q + 0.09 * v, size, round_, id, free) - form(q - 0.09 * v, size, round_, id, free))); n *= sign(dot(n, p / size) + 1e-6);
+  n = normalize(cross(form(q + 0.09 * t, size, round_, id, free) - p, form(q + 0.09 * v, size, round_, id, free) - p)); n *= sign(dot(n, p / size) + 1e-6); // one side of it only: this is most of what a stone costs to draw
 }
 mat3 laid() { float a = lie.x / 255.0 * 6.2831853, c = cos(a), s = sin(a); vec2 lean = (lie.yz - 128.0) / 127.0 * 1.2; vec3 u = normalize(vec3(1.0, lean.x, 0.0)), v = vec3(0.0, lean.y, 1.0), up = normalize(cross(v, u)); v = cross(u, up);
   mat3 turn = mat3(c, 0, s, 0, 1, 0, -s, 0, c); return turn * mat3(u, up, v); }`;
@@ -87,7 +91,7 @@ const COLOUR = /* glsl */ `
   float far = length(vWorld - cameraPosition), id = floor(vBlock.x + 0.5), y = vWorld.y; vec3 own = vOwn + id * vec3(1.37, 2.11, 0.73), ownN = normalize(vOwnN); vec2 xz = vWorld.xz;
   vec4 broad = texture2D(uNoise, xz * 0.0071), mid = texture2D(uNoise, xz * 0.031 + 0.3), fine = texture2D(uNoise, own.xz * 0.37 + own.y * 0.21); gBump = vec3(0.0); gRough = 0.9;
   float up = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz).y, own1 = hash1(id), own2 = hash1(id + 9.0), wander = (mid.r - 0.5) * 1.1 + (fine.r - 0.5) * 0.5;
-  float grown = step(0.75, vBlock.w), placed = step(0.25, vBlock.w) - grown, moved = step(0.06, vBlock.w) - grown - placed, shore = (1.0 - smoothstep(4.5, 9.0, y + wander * 3.0)) * (1.0 - grown) * (1.0 - placed), weedy = (1.0 - smoothstep(0.15, 0.85, y + wander)) * (1.0 - moved), stain = (1.0 - smoothstep(1.5, 2.5, y + wander * 0.7)) * (1.0 - moved);
+  float grown = step(0.75, vBlock.w), placed = step(0.25, vBlock.w) - grown, moved = step(0.06, vBlock.w) - grown - placed, warm = placed * (1.0 - step(0.44, vBlock.w)), shore = (1.0 - smoothstep(4.5, 9.0, y + wander * 3.0)) * (1.0 - grown) * (1.0 - placed * (1.0 - warm)), weedy = (1.0 - smoothstep(0.15, 0.85, y + wander)) * (1.0 - moved), stain = (1.0 - smoothstep(1.5, 2.5, y + wander * 0.7)) * (1.0 - moved);
   vec3 t1 = vec3(0.0), t2 = vec3(0.0); float r1 = 0.9, r2 = 0.9; vec4 grey = vec4(1.0, 1.0, 1.0, 0.5), raw = grey; float close = 1.0 - smoothstep(120.0, 260.0, far);
   if (uScans > 0.5 && close > 0.0) { raw = scan(1.0, own, ownN, 1.7, t1, r1); if (shore < 1.0) grey = scan(0.0, own, ownN, 1.9, t2, r2); raw = mix(vec4(1.0, 1.0, 1.0, 0.5), raw, close); grey = mix(vec4(1.0, 1.0, 1.0, 0.5), grey, close); }
   vec3 side = ownN * ownN; side *= side; side /= side.x + side.y + side.z; vec3 small_, broad_; vec4 grit = gritty(own / ${TILE}, side, small_), lump = gritty(own.yzx * 0.23 / ${TILE} + 0.37, side.yzx, broad_); float tooth = ((grit.r - 0.5) * 0.5 + (grit.g - 0.5) * 0.16) * close; // the rough grain of granite (granite.js), and how it breaks the edge of whatever grows on it
@@ -97,10 +101,11 @@ const COLOUR = /* glsl */ `
   clean = mix(clean, mix(clean * vec3(0.84, 0.80, 0.67), mix(vec3(0.285, 0.248, 0.205), vec3(0.42, 0.36, 0.295), own1) * (0.7 + 0.45 * own2) * mix(vec3(1.0), raw.rgb, 0.6) * (0.8 + 0.4 * fine.b), smoothstep(1.4, 2.4, y + wander * 0.5)), moved); // cobbles: buff where the tide goes over them (P2163), pale grey and pink above (P2137)
   vec3 old = mix(vec3(0.165, 0.163, 0.140), vec3(0.255, 0.248, 0.220), own1 * 0.5 + 0.5 * fine.b) * grey.rgb * (0.85 + 0.3 * own2); // grown over with lichen
   float crust = smoothstep(0.5, 0.62, tooth + fine.r * 0.55 + grey.a * 0.3 + mid.b * 0.25); old = mix(old, vec3(0.36, 0.36, 0.31) * (0.75 + 0.3 * fine.b), crust * 0.62);
-  float moss = smoothstep(0.56, 0.7, mid.g * 0.4 + fine.b * 0.45 + 0.25 * up); old = mix(old, vec3(0.13, 0.13, 0.055), moss * 0.5); old = mix(old, old * vec3(0.80, 0.83, 0.68), placed); // olive with lichen all over, as the Loaded Camel is (P1971)
+  float moss = smoothstep(0.56, 0.7, mid.g * 0.4 + fine.b * 0.45 + 0.25 * up); old = mix(old, vec3(0.13, 0.13, 0.055), moss * 0.5); old = mix(old, old * vec3(0.80, 0.83, 0.68), placed * (1.0 - 0.6 * warm)); // olive with lichen all over, as the Loaded Camel is (P1971)
+  old = mix(old, mix(vec3(0.300, 0.236, 0.172), vec3(0.325, 0.180, 0.085), 0.65 * smoothstep(0.45, 0.62, broad.g * 0.4 + mid.b * 0.6)) * (0.72 + 0.4 * own2) * mix(vec3(1.0), raw.rgb, 0.7) * (0.8 + 0.4 * fine.b), warm * (1.0 - smoothstep(0.3, 0.75, up)) * (1.0 - 0.85 * smoothstep(12.5, 16.5, y + wander * 3.0))); // bare fawn and rust faces below the lichened top, as Pulpit Rock has them (P2166)
   float turf = smoothstep(11.0, 17.0, y + wander * 5.0) * smoothstep(0.75, 0.95, up) * smoothstep(0.52, 0.72, mid.b * 0.75 + fine.b * 0.25); old = mix(old, mix(vec3(0.055, 0.075, 0.018), vec3(0.12, 0.125, 0.04), fine.a), turf * 0.5); // cushions of thrift and grass
   old = mix(old, vec3(0.33, 0.33, 0.29) * (0.6 + 0.6 * raw.g) * (0.75 + 0.4 * fine.b), 0.9 * grown * smoothstep(0.44, 0.58, fine.r * 0.5 + grey.a * 0.3 + mid.b * 0.2)); // where a photograph shows it, more white crust than stone
-  vec3 c = mix(old, clean, shore);
+  vec3 c = mix(old, clean, shore); c *= 1.0 - 0.3 * warm * (1.0 - smoothstep(4.5, 8.5, y + wander * 2.0));
   float black = (1.0 - moved) * smoothstep(1.7, 2.3, y + wander * 0.6) * (1.0 - smoothstep(2.9, 4.4, y + wander)); c = mix(c, vec3(0.045, 0.043, 0.04) * (0.7 + raw.g * 0.4), black * smoothstep(0.42, 0.6, fine.b * 0.5 + mid.r * 0.5) * 0.75);
   c = mix(c, c * vec3(0.42, 0.36, 0.30), smoothstep(2.2, 3.5, y + wander) * (1.0 - smoothstep(6.0, 13.0, y + wander * 4.0)) * smoothstep(0.35, 0.6, broad.r * 0.5 + mid.g * 0.5) * 0.55 * (1.0 - moved)); // damp and dark over the lower cliffs, in broad patches
   float orange = (1.0 - moved) * smoothstep(3.0, 4.2, y + wander) * (1.0 - smoothstep(10.0, 24.0, y)) * smoothstep(0.68, 0.82, fine.b * 0.6 + mid.b * 0.4 + 0.07 * up); c = mix(c, vec3(0.36, 0.185, 0.035) * (0.6 + 0.5 * fine.g), orange * mix(0.55 * smoothstep(0.56, 0.64, tooth * 0.5 + texture2D(uNoise, vec2(own.x + own.z * 0.6, own.y * 0.8 - own.z * 0.8) * 1.3).b * 0.6 + grey.a * 0.2 + 0.1 * own2), 0.75 * smoothstep(0.52, 0.62, mid.g), grown) * (1.0 - 0.8 * placed));
@@ -133,7 +138,7 @@ export function stoneMaterial(env, noise, pictures, on) {
     before(s); Object.assign(s.uniforms, { uNoise: { value: noise }, uTime: env.uniforms.uTime, uSkyHorizon: env.uniforms.uSkyHorizon, uTide: env.uniforms.uTide, uSurge: env.uniforms.uSurge, uSurgeAt: env.uniforms.uSurgeAt, uScanColour: pictures.uScanColour, uScanShape: pictures.uScanShape, uScans: on, uGrain: { value: grain() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${SHAPE}`)
       .replace('#include <beginnormal_vertex>', `${PLACE} vec3 objectNormal = way * ownN;`)
-      .replace('#include <begin_vertex>', 'vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vOwn = own; vOwnN = ownN; vBlock = vec4(lie.w, transformed.y - (at.z - abs(at.w) + (at.w > PLACED_ ? PLACED_ + 1.0 : at.w > LOOSE_ ? LOOSE_ + 1.0 : 0.0)) * 0.01, look.w / 255.0, at.w > PLACED_ ? 0.5 : at.w > LOOSE_ ? 0.125 : step(at.w, -0.5)); vAlong = way[0]; vUp = way[1];');
+      .replace('#include <begin_vertex>', 'vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vOwn = own; vOwnN = ownN; vBlock = vec4(lie.w, transformed.y - (at.z - abs(at.w) + (at.w > WARM_ ? WARM_ + 1.0 : at.w > PLACED_ ? PLACED_ + 1.0 : at.w > LOOSE_ ? LOOSE_ + 1.0 : 0.0)) * 0.01, look.w / 255.0, at.w > WARM_ ? 0.375 : at.w > PLACED_ ? 0.5 : at.w > LOOSE_ ? 0.125 : step(at.w, -0.5)); vAlong = way[0]; vUp = way[1];');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${LOOKS}${GRITTY}`).replace('#include <color_fragment>', COLOUR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.2, 1.0);')
       .replace('#include <normal_fragment_maps>', `{ // the scan's own bumps, turned as the block is
@@ -220,14 +225,14 @@ function weedMaterial(env, noise, kinds, bed, reach) {
 // Which tiles are drawn together: runs of neighbours, [first, last], that lie one after another in the square's list and want the same drawing. want: [level, how
 // many of its stones] for each tile. Each separate thing costs the script about as much as 1,000 more stones cost the graphics card, so a tile that leaves out only a few of its smallest
 // is drawn whole to keep its run together. most: triangles of each level; a run stops at MOST_TRIANGLES, so that what is behind the eye can still be left out.
-const MOST_TRIANGLES = 60000, WHOLE = 0.7;
+const MOST_TRIANGLES = 60000, WHOLE = 0.7, FEW = 6000; // the last: triangles that are not worth another thing to draw
 export function runsOf(tiles, want, most) {
   const runs = []; let run = null, sum = 0;
   tiles.forEach(({ count }, i) => {
     const [l, n] = want[i]; if (l < 0 || !n) { run = null; return; }
-    const cost = count * most[l];
-    if (run && run.l === l && sum + cost <= MOST_TRIANGLES) { run.last = i; run.n += n >= count * WHOLE ? count : n; sum += cost; } else { run = { l, first: i, last: i, n: n >= count * WHOLE ? count : n }; runs.push(run); sum = cost; }
-    if (n < count * WHOLE) run = null; // what follows does not lie next to it
+    const cost = count * most[l], whole = n >= count * WHOLE || (count - n) * most[l] < FEW;
+    if (run && run.l === l && sum + cost <= MOST_TRIANGLES) { run.last = i; run.n += whole ? count : n; sum += cost; } else { run = { l, first: i, last: i, n: whole ? count : n }; runs.push(run); sum = cost; }
+    if (!whole) run = null; // what follows does not lie next to it
   });
   return runs;
 }
@@ -241,24 +246,27 @@ export async function createStones(ctx) {
   const exact = !!ctx.query?.has('shot'); // for stills
   ctx.ahead?.also(Object.assign(new THREE.Mesh(shapes[0], stuff), { castShadow: true, customDepthMaterial: stuff.shade }), new THREE.Mesh(tufts[0], wrack));
   let turn = 0, settled = null; // turn: counts changes to which squares there are and show; settled: where from, and how finely, update last chose
-  const drop = (name) => { const s = squares.get(name); if (!s) return; group.remove(s.group); for (const k of s.kinds) for (const list of k.drawn) for (const m of list) m.geometry.dispose(); squares.delete(name); turn++; };
+  const drop = (name) => { const s = squares.get(name); if (!s) return; group.remove(s.group); for (const k of s.kinds) for (const list of k.drawn) for (const m of list) { m.geometry.dispose(); m.userData.shade?.geometry.dispose(); } squares.delete(name); turn++; };
   function put(name, x, z, blocks) {
     drop(name); const s = { group: new THREE.Group(), kinds: [], bare: blocks.bare }; fresh.push([x, z]); s.group.position.set(x, 0, z); s.group.visible = false;
     for (const kind of ['big', 'small', 'weed', 'beds']) {
       const { at, look, tiles } = blocks[kind]; if (!at.length) continue;
       const A = new THREE.InstancedInterleavedBuffer(at, 4), B = new THREE.InstancedInterleavedBuffer(look, 8), soft = kind === 'weed' || kind === 'beds', live = kind === 'weed' ? tufts : soft ? fronds : shapes, mine = { kind, tiles: [], drawn: live.map(() => []), triangles: live.map((g) => g.index.count / 3) }; s.kinds.push(mine);
       for (const [first, count, tx, tz, side, low, high] of tiles) {
-        const size = kind === 'small' ? Array.from({ length: count }, (_, i) => Math.sqrt(look[(first + i) * 8] * look[(first + i) * 8 + 1]) * 0.06) : null;
-        mine.tiles.push({ first, count, size, at: new THREE.Vector3(x + tx + side / 2, (low + high) / 2, z + tz + side / 2), half: side / 2, box: [tx - 2, tx + side + 2, low, high, tz - 2, tz + side + 2] });
+        const size = !soft ? Array.from({ length: count }, (_, i) => Math.sqrt(look[(first + i) * 8] * look[(first + i) * 8 + 1]) * 0.06) : null;
+        mine.tiles.push({ first, count, size, near: size ? Math.min(1, size[0] / FULL[kind]) : 1, at: new THREE.Vector3(x + tx + side / 2, (low + high) / 2, z + tz + side / 2), half: side / 2, box: [tx - 2, tx + side + 2, low, high, tz - 2, tz + side + 2] });
       }
       // A thing to draw runs with, at level l. It is used again for another run, as letting go of it would let go of the whole square's list on the graphics card.
-      mine.make = (l) => { const g = new THREE.InstancedBufferGeometry(); g.setIndex(live[l].index); for (const k in live[l].attributes) g.setAttribute(k, live[l].attributes[k]); g.boundingSphere = new THREE.Sphere();
-        const m = new THREE.Mesh(g, soft ? wrack : stuff); m.name = kind; m.receiveShadow = true; m.castShadow = !soft; if (m.castShadow) m.customDepthMaterial = stuff.shade; m.visible = false; m.matrixAutoUpdate = false; m.userData.run = ''; s.group.add(m); m.matrixWorld.copy(s.group.matrixWorld); return m; };
+      // What throws the shadow of the three finest is a plainer one, which nobody sees: in the shadow maps a stone is a few dots.
+      mine.make = (l, unseen = false) => { const g = new THREE.InstancedBufferGeometry(); g.setIndex(live[l].index); for (const k in live[l].attributes) g.setAttribute(k, live[l].attributes[k]); g.boundingSphere = new THREE.Sphere();
+        const m = new THREE.Mesh(g, soft ? wrack : stuff); m.name = kind; m.receiveShadow = true; m.castShadow = !soft && (unseen || l > 2); if (!soft) m.customDepthMaterial = stuff.shade; if (unseen) { m.layers.set(STAND_IN); m.raycast = () => {}; } else if (!soft && l < 3) m.userData.shade = mine.make(Math.min(3, l + 2), true); m.visible = false; m.matrixAutoUpdate = false; m.userData.run = ''; s.group.add(m); m.matrixWorld.copy(s.group.matrixWorld); return m; };
       mine.aim = (m, r) => {
         const own = mine.tiles.slice(r.first, r.last + 1), from = own[0].first, g = m.geometry, b = [0, 1, 2, 3, 4, 5].map((i) => own.reduce((v, t) => (i % 2 ? Math.max(v, t.box[i]) : Math.min(v, t.box[i])), i % 2 ? -Infinity : Infinity));
+        m.userData.run = r.name; if (m.userData.shade) mine.aim(m.userData.shade, r);
         if (m.userData.from !== from) { m.userData.from = from; g.setAttribute('at', new THREE.InterleavedBufferAttribute(A, 4, from * 4)); g.setAttribute('look', new THREE.InterleavedBufferAttribute(B, 4, from * 8)); g.setAttribute('lie', new THREE.InterleavedBufferAttribute(B, 4, from * 8 + 4)); }
         g.boundingSphere.center.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2); g.boundingSphere.radius = Math.hypot(b[1] - b[0], b[3] - b[2], b[5] - b[4]) / 2;
       };
+      mine.show = (m, n) => { m.visible = n > 0; if (n) m.geometry.instanceCount = n; if (m.userData.shade) mine.show(m.userData.shade, n); };
     }
     s.group.updateMatrixWorld(true); s.group.matrixAutoUpdate = false; squares.set(name, s); group.add(s.group); turn++;
   }
@@ -281,14 +289,14 @@ export async function createStones(ctx) {
           const want = k.tiles.map((t) => {
             const d = Math.hypot(Math.max(0, Math.abs(p.x - t.at.x) - t.half), p.y - t.at.y, Math.max(0, Math.abs(p.z - t.at.z) - t.half)) / finer; let l;
             if (k.kind === 'weed' || k.kind === 'beds') l = d > TUFTS ? -1 : d < 9 ? 0 : d < 32 ? 1 : 2;
-            else { const R = k.kind === 'big' ? BIG : SMALL; l = k.kind === 'small' && d > SPECKS ? -1 : R.findIndex((r) => d < r); if (l < 0 && !(k.kind === 'small' && d > SPECKS)) l = 3; }
-            let n = t.count; if (l >= 0 && t.size) { if (t.size[n - 1] < d * LEAST) { let lo = 0; while (lo < n) { const m = (lo + n) >> 1; if (t.size[m] >= d * LEAST) lo = m + 1; else n = m; } } }
+            else { const R = k.kind === 'big' ? BIG : SMALL; l = k.kind === 'small' && d > SPECKS ? -1 : R.findIndex((r) => d < r * t.near); if (l < 0 && !(k.kind === 'small' && d > SPECKS)) l = LAST; if (!l && t.size[0] < PEBBLE) l = 1; }
+            let n = t.count; if (l >= 0 && k.kind === 'small') { if (t.size[n - 1] < d * LEAST) { let lo = 0; while (lo < n) { const m = (lo + n) >> 1; if (t.size[m] >= d * LEAST) lo = m + 1; else n = m; } } }
             return [l, n];
           });
           const runs = runsOf(k.tiles, want, k.triangles), free = k.drawn.map((list) => new Set(list)), still = [];
-          for (const r of runs) { r.name = `${r.first} ${r.last}`; const m = k.drawn[r.l].find((o) => o.userData.run === r.name); if (m && free[r.l].delete(m)) { m.visible = true; m.geometry.instanceCount = r.n; } else still.push(r); }
-          for (const r of still) { let [m] = free[r.l]; if (m) free[r.l].delete(m); else k.drawn[r.l].push((m = k.make(r.l))); k.aim(m, r); m.userData.run = r.name; m.visible = true; m.geometry.instanceCount = r.n; }
-          for (const list of free) for (const m of list) m.visible = false;
+          for (const r of runs) { r.name = `${r.first} ${r.last}`; const m = k.drawn[r.l].find((o) => o.userData.run === r.name); if (m && free[r.l].delete(m)) k.show(m, r.n); else still.push(r); }
+          for (const r of still) { let [m] = free[r.l]; if (m) free[r.l].delete(m); else k.drawn[r.l].push((m = k.make(r.l))); k.aim(m, r); k.show(m, r.n); }
+          for (const list of free) for (const m of list) k.show(m, 0);
         }
       }
     },

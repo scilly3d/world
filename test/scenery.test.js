@@ -79,7 +79,7 @@ test('a landmark made by hand stands where its far shape does, in few triangles 
 
 test('years leave out what was not there', () => {
   assert.ok(made('Bishop Rock Lighthouse', 1970).index.length < made('Bishop Rock Lighthouse', 1980).index.length);
-  const count = (year) => { const cells = meshCells(); addLandmarks(cells, year); let n = 0; for (const m of cells.all()) n += m.index.length; return n; };
+  const count = (year) => { const cells = meshCells(); addLandmarks(cells, year); let n = 0; for (const m of cells.all()) n += m.index.length; const near = new Mesh(LEAST[0.5]); addNearLandmarks(near, year, 0.5, () => true); return n + near.index.length; };
   assert.ok(count(1900) < count(1920) && count(1920) < count(1975));
 });
 

@@ -35,7 +35,7 @@ Row and explore keep every file of the islands on the device once it has been fe
 - There is none in `npm run dev`, in the photo map, or in a build with another address for the data.
 - **Slow and broken connections.** The page downloads its own files, 6 at a time on a slow line. One that breaks off goes on from where it stopped, each is kept as soon as it is whole, and after 3 minutes with nothing arriving the page says so, with a button to try again. The worker must never carry a long download: browsers stop a worker that is at work for some minutes (less in some), and its downloads end with it.
 - So fetch with `fetch()` or THREE's file loaders, and pictures with `src/app/picture.js`, not with `TextureLoader` or an `<img>`. Before a worker of our own asks for something big, `await globalThis.__kept?.warm(urls)`.
-- The bar under `#load-status` goes by what a first visit weighs, `weighs` in the app's `vite.config.js`. `tools/store/weigh.cjs` measures it. Scripts over 2 MB are counted and resumed too.
+- The bar under `#load-status` goes by what a first visit weighs, `weighs` in the app's `vite.config.js`. `tools/store/weigh.cjs` measures it. Where the islands are on the device already, the words under it count only what is downloaded, and say so if that is nothing. Scripts over 2 MB are counted and resumed too.
 - A page can have only one service worker, so anything else that needs one goes in this file. If what is kept changes its form, give `STORE` a new name and delete the old one.
 - Playwright's `page.route` does not see what the worker answers on a published page: make the context with `serviceWorkers: 'block'`. To look with nothing kept, use a private window.
 

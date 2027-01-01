@@ -48,13 +48,14 @@ Made one at a time. Positions, plans and heights are off the LiDAR and OpenStree
 | Star Castle | 1593 | plan off five photographs solved together and the LiDAR (`src/scenery/made/starcastle.js`); its west side and the ditch are judged |
 | Cromwell's Castle | 1651 to 1652 | platform and tower off the LiDAR |
 | Old Blockhouse, Tresco | 1548 to 1552; platform 2.1 m high, sides, doorway 1.4 by 1.8 m, seven steps and the later room of 3.5 by 2.6 m (Historic England, list entry 1013662) | walls, room, chimney, steps and boulders off four photographs solved together (P375, P1592 to P1594) and the LiDAR (`src/scenery/made/oldblockhouse.js`); the faces towards the sea and the paving are judged |
-| Telegraph Tower 1803, Smith Monument 1872 | listing texts | |
+| Telegraph Tower | 1803, listing text | |
+| Smith Monument | 1872; 8 ft at the foot, about 15 ft high | `made/smithmonument.js`: stone by stone off P178, P179 and Geograph 2734193, its place off the LiDAR; which way it is turned, its north side and two tablets nobody can read in the photographs are **judged** |
 | Buzza Tower, a windmill of 1821, a memorial since 1911 and 1912 | Wikipedia; the Mills Archive | |
 | Churches | St Mary's 1838, St Nicholas 1879, Methodist 1899 | others are not dated here, so always stand |
 | Tresco Abbey | 1834 on; square tower 1891 | the tower is left out before 1891 |
 | Halangy Down mast | 1969; 76.2 m tower (planning application P/24/032) | the aerial on top is about 11 m, **measured on photographs** (two, by different ways, give 87 and 88 m in all). OpenStreetMap says 120 m, which is not used. Dish positions are **estimated** |
-| Power station chimney | a 1 MW set "requiring a larger chimney" was agreed in September 1971 (SWEB chronology, wpehs.org.uk supplement 28); a photograph of 1972 has no chimney, so it is shown from 1973 | 32 m, give or take 2, **measured on a photograph** against the church and Buzza Tower |
-| Telegraph masts | the tall one's place and height: P409, P411 | the other two's heights and the year 1970 are **estimated** |
+| Power station chimney | a 1 MW set "requiring a larger chimney" was agreed in September 1971 (SWEB chronology, wpehs.org.uk supplement 28); a photograph of 1972 has no chimney, so it is shown from 1973 | 33.5 m, give or take 1, **measured on a photograph** (P472) against Buzza Tower and the hills behind |
+| Telegraph masts | `made/telegraphmasts.js`: the tall three-sided one off P409 and P411, 30.5 m to its tip; the one with two 3 m dishes off Geograph 932068 and the LiDAR | the third is in no photograph; its look and height, what trees hide of the second, and the year 1970 are **estimated** |
 
 **Old concrete** (path kinds 6, 8 and 9 in ground.js) is ribbed across where it was tamped, laid in bays with moss in the joints, cracked and dirty at its
 edges, after the lane and the campsite's drive on St Martin's (P721, P725, P764). Kind 8 is a drive's steep head with deep ribs, 9 its end going under sand.
@@ -72,6 +73,7 @@ against P1118, P184, P108 and P1138. quays.js leaves those edges out (`drawn` in
 Its concrete wears a painted skin, `public/scenery/quay-sea-wall.webp` (4096 x 642), made by `python3 tools/scenery/quay_sea_wall.py` from the wall's own pieces: joints, black runs, lime, gold lichen on the ledge, weed, barnacles and the dark band over high water. Run it again after changing the wall's shape or its `cast` and `wet` bands. Where each run and blotch lies is by rule; how strong they are on each part is off P1118, P1190 and P403.
 
 Higher Town Quay was rebuilt between 2006 and 2008 (the contractor's page, cgrgroup.com, and P810 of 2007 against P870 and P711): the old shape stands until 2007, and since 2008 the one made by hand (`src/scenery/made/highertownquay.js`; `made` in quays.json, whose ring then only says where the deck is).
+St Agnes Quay (Porth Conger) the same way, since 2008: `src/scenery/made/stagnesquay.js`, from P264, P1747, P263 and P90 and the survey. Its green weed and washed places are painted by the `green` and `washed` of its `COAT`; the boulders the survey made of its wall are taken out by the last entry of `shores.js`, and the hollow behind it is a floor in `tools/scenery/own/stagnesquay.json`.
 It was measured from P711, P844, P868, P870 and P705 solved together, and the laser survey: its line, slope, blocks, mooring places, both flights of steps, rails, the pole with its red frame. Seen close in P734 and P978; its seaward side in P881. **Judged**: which mooring place the bollard is by (P978; it is not there in P711 of 2017), the joints across the deck, how the walls and steps go on under water. What lies about at its root is as in the survey of 2023, its exact places **by eye**. Its painted coat is `public/scenery/higher-town-quay.webp`: `python3 tools/scenery/quay_sea_wall.py higher-town-quay`, again after any change to its walls.
 
 Lower Town Quay is made from photographs of its deck and its sides: pale concrete, grooved crosswise with a crease part way out

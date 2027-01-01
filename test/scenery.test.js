@@ -71,9 +71,9 @@ test('landmarks are where and as high as published', () => {
 test('a landmark made by hand stands where its far shape does, in few triangles from further off', () => {
   const near = LANDMARKS.filter((l) => l.near); assert.ok(near.length);
   for (const l of near) for (const level of [0, 0.5, 1, 2, 3]) {
-    const m = new Mesh(LEAST[level]), other = new Mesh(); addNearLandmarks(m, 2026, level, (x, z) => x === l.at[0] && z === l.at[1]); addNearLandmarks(other, 2026, level, () => false);
+    const year = l.to ?? 2026, m = new Mesh(LEAST[level]), other = new Mesh(); addNearLandmarks(m, year, level, (x, z) => x === l.at[0] && z === l.at[1]); addNearLandmarks(other, year, level, () => false);
     const n = m.index.length / 3; assert.ok(finite(m) && !other.index.length); assert.ok(n > 20 && n <= ({ 0.5: 1200, 1: 9000 }[level] ?? Infinity), `${l.name}: ${n} triangles at level ${level}`);
-    assert.ok(Math.abs(top(m) - top(made(l.name))) < 2, `${l.name} ${top(m)}`);
+    assert.ok(Math.abs(top(m) - top(made(l.name, year))) < 2, `${l.name} ${top(m)}`);
   }
 });
 

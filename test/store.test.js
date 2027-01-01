@@ -94,8 +94,8 @@ test('a built page carries the list of its files and starts the worker', () => {
 
 // The page's own part (src/store/page.js): files[path] is the text; breaks[path] how many bytes come before the line goes, one for each time it is asked for.
 const pageCode = readFileSync(new URL('../src/store/page.js', import.meta.url), 'utf8');
-function page(data, { breaks = {}, ranges = true, old = {}, down = () => false } = {}) {
-  const kept = new Map(), asked = []; let clock = 0, most = 0, running = 0;
+function page(data, { breaks = {}, ranges = true, old = {}, down = () => false, kept = new Map() } = {}) {
+  const asked = []; let clock = 0, most = 0, running = 0;
   const list = Object.fromEntries(Object.entries(data).map(([f, text]) => [f, hash(text)]));
   const net = async (url, { headers = {} } = {}) => {
     const path = new URL(url).pathname.replace('/data/', ''), from = +(/bytes=(\d+)-/.exec(headers.Range ?? '')?.[1] ?? 0); asked.push(from ? `${path} from ${from}` : path); if (down()) throw new TypeError('Failed to fetch');
@@ -104,11 +104,11 @@ function page(data, { breaks = {}, ranges = true, old = {}, down = () => false }
     let sent = false; const body = new ReadableStream({ pull: async (c) => { await new Promise((ok) => setImmediate(ok)); if (sent) { running--; if (stop !== undefined) c.error(new TypeError('network error')); else c.close(); return; } sent = true; const now = part.subarray(0, stop); if (now.length) c.enqueue(now); else c.enqueue(new Uint8Array(0)); } });
     return new Response(body, { status: ranges && from ? 206 : 200, headers: { 'content-length': part.length, ...(ranges && from && { 'content-range': `bytes ${from}-${bytes.length - 1}/${bytes.length}` }) } });
   };
-  const window = { fetch: net }, cache = { match: async (k) => kept.get(k)?.clone(), put: async (k, r) => { kept.set(k, r); } };
+  const window = { fetch: net }, cache = { match: async (k) => kept.get(k)?.clone(), put: async (k, r) => { kept.set(k, r); }, keys: async () => [...kept.keys()] };
   vm.runInNewContext(pageCode, { window, Response, Request, Headers, URL, AbortController, TextDecoder, Uint8Array, Map, Set, console: { ...console, error() {} }, crypto: globalThis.crypto, caches: { open: async () => cache }, location: { href: HOME },
     navigator: { onLine: true, storage: { estimate: async () => ({ usage: 0, quota: 1e9 }) } }, performance: { now: () => clock }, setInterval() {}, setTimeout: (f, ms) => { clock += ms; setImmediate(f); },
     document: { readyState: 'complete', baseURI: HOME, getElementById: () => ({ textContent: '{}' }), querySelectorAll: () => [] } });
-  return { kept, asked, get: (f) => window.fetch(`${SITE}/data/${f}`), most: () => most, told: () => window.__kept.told() };
+  return { kept, asked, get: (f) => window.fetch(`${SITE}/data/${f}`), most: () => most, told: () => window.__kept.told(), words: () => window.__kept.words(window.__kept.told(), true) };
 }
 
 test('a download that breaks off goes on from where it stopped, and is kept once it is whole', async () => {
@@ -129,4 +129,11 @@ test('it gives up when nothing comes for long, saying that the connection was lo
 
 test('a few at a time, so that on a slow line files arrive whole one after another', async () => {
   const names = Array.from({ length: 30 }, (_, i) => `b${i}.glb`), p = page(Object.fromEntries(names.map((n) => [n, n]))); await Promise.all(names.map(async (n) => assert.equal(await (await p.get(n)).text(), n))); assert.ok(p.most() <= 6, `${p.most()}`);
+});
+
+test('the words under the bar tell what is downloaded from what the device has', async () => {
+  const names = Array.from({ length: 130 }, (_, i) => `b${i}.glb`), files = Object.fromEntries(names.map((n) => [n, n.padEnd(4000)])), all = async (p) => { for (const n of Object.keys(files)) await (await p.get(n)).text(); await new Promise((ok) => setTimeout(ok, 20)); };
+  const first = page(files); assert.match(first.words(), /^Downloading: 0/); await all(first); assert.ok(first.told().new.got > 5e5);
+  const again = page(files, { kept: first.kept }); await all(again); assert.ok(again.told().new.got < 2e5); assert.match(again.words(), /^Already on this device/); // the list alone
+  files['b1.glb'] = 'new'.padEnd(3e5); const changed = page(files, { kept: first.kept }), t = changed.told(); await all(changed); assert.match(changed.words(), /^The rest is already/); assert.ok(Math.abs(changed.told().new.got - 3e5) < 2e4, `${t.new.got}`);
 });

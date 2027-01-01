@@ -1076,7 +1076,7 @@ export function plant(mesh, rows, level, bare = false) { // bare: these rows are
     if (!fine && kind === 'agapanthus' && straps++ % 2) continue; // from afar every other clump
     const from = mesh.vertices; if (CLUTTER[kind]) { if (fine || BIG.has(kind)) CLUTTER[kind](mesh, x, y + (up ?? 0), z, size, turn, fine); }
     else if (THINGS[kind]) THINGS[kind](mesh, x, y + (up ?? 0), z, size, turn, fine);
-    else if (kind === 'bush' && fine && !bare) PLANTS.bush(mesh, x, y + (up ?? 0) + size * 0.06, z, size * 0.55, rand(x * 3.1 + z * 7.7) * 50, true);
+    else if (kind === 'bush' && fine && !bare) { PLANTS.bush(mesh, x, y + (up ?? 0) + size * 0.06, z, size * 0.55, rand(x * 3.1 + z * 7.7) * 50, true); mesh.leaves?.(x, y + (up ?? 0), z, size); } // its leaves: leaves.js in the browser, `leaves` where nothing else draws them (tools/export)
     else PLANTS[kind](mesh, x, y + (up ?? 0), z, size, rand(x * 3.1 + z * 7.7) * 50, fine);
     if (!CLUTTER[kind] && !STANDS.has(kind)) sways(mesh, from, [x, y + (up ?? 0), z], GIVE.get(kind) ?? 0.2, THINGS[kind] ? size * 0.6 : size);
   }

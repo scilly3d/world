@@ -2,10 +2,12 @@
 // test/export.test.js fails when one is there and not here.
 import { higherTownCoat } from '../../src/scenery/made/highertownquay.js';
 import { seaWallCoat } from '../../src/scenery/made/quayseawall.js';
+import { stAgnesCoat } from '../../src/scenery/made/stagnesquay.js';
 import { quaysOf, skin } from '../../src/scenery/quays.js';
 
 export const COATS = {
   'quay-wall': (year, quays) => quaysOf(quays, year).map(skin).filter(Boolean),
   'quay-sea-wall': (year) => [seaWallCoat(year >= 2015)],
   'higher-town-quay': (year) => (year >= 2008 ? [higherTownCoat()] : []),
+  'st-agnes-quay': (year) => (year >= 2008 ? [stAgnesCoat()] : []),
 };

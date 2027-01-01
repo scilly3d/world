@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { rig } from '../ensign.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DATA } from '../../app/data.js';
+import { picture } from '../../app/picture.js';
 
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -33,7 +34,7 @@ const worn = new Map();
 function wearPicture(name) {
   const small = globalThis.matchMedia?.('(pointer: coarse)').matches ? '-small' : '';
   if (!worn.has(name)) {
-    worn.set(name, new THREE.TextureLoader().loadAsync(`${DATA}models/scillonians/${name}${small}.webp`).then((t) => {
+    worn.set(name, picture(`${DATA}models/scillonians/${name}${small}.webp`).then((t) => {
       t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       return t;
     }, (e) => { console.error(`${name} did not load; she stays clean`, e); return null; }));

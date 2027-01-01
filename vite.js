@@ -4,6 +4,7 @@
 //   export default defineConfig({ plugins: [scilly()] });
 //
 // It serves the world's small files (public/scenery) beside the page and puts them in the build, and says where the big ones are (../data, or the published copy).
+//   weighs: about how many bytes a first visit to the page fetches, for the bar while it loads; tools/store/weigh.cjs measures it.
 //   data: their address in a build. '/data/' is where they are on scilly3d.github.io; './' for a build that carries its own.
 // A page that fetches them from '/data/' also keeps them on the device between visits (src/store/).
 import { execSync } from 'node:child_process';
@@ -17,7 +18,7 @@ const TYPES = { '.json': 'application/json', '.webp': 'image/webp', '.png': 'ima
 const git = (cwd, what) => { try { return execSync(`git rev-parse ${what}`, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return 'unknown'; } };
 const commit = (cwd) => git(cwd, '--short HEAD'), nameOf = (cwd) => basename(git(cwd, '--show-toplevel'));
 
-export function scilly({ data = '/data/' } = {}) {
+export function scilly({ data = '/data/', weighs = 0 } = {}) {
   let out, root;
   // Gives what is in a folder at an address. A file that is not there is a plain 404, as it is on the site, and not the page; or it is asked for at `else_`, as ../data may hold only a part of the data.
   const serve = (at, folder, else_) => [at, async (req, res) => {
@@ -46,7 +47,7 @@ export function scilly({ data = '/data/' } = {}) {
     configurePreviewServer(s) { s.middlewares.use(...serve('/data', HERE)); },
     writeBundle() {
       if (root !== WORLD) cpSync(join(WORLD, 'public/scenery'), join(out, 'scenery'), { recursive: true, filter: (f) => basename(f) !== 'scans' });
-      if (root !== WORLD && data === '/data/') keepBetweenVisits(out);
+      if (root !== WORLD && data === '/data/') keepBetweenVisits(out, { weighs });
     },
   };
 }

@@ -15,6 +15,7 @@ import { DYE, mirror } from './close.js';
 import { VISITORS, steady } from './lifeboat.js';
 import MADE from './made/harbours.gen.js';
 import { HARBOURS, KINDS, LEAD, along, atHome, lying } from './moorings.js';
+import { Warps } from './warps.js';
 import { Risers } from './risers.js';
 import { companies, settle as lean, swing } from './swing.js';
 import GUESTS from './made/guests.gen.js';
@@ -94,6 +95,7 @@ export async function createHarbour(ctx, heightAt) {
   };
 
   // A launch's strop, from her stem head down to the float ahead of her.
+  const warp = new THREE.MeshStandardMaterial({ color: 0xa9a48f, roughness: 0.95 }); // a rope to a quay
   const rope = new THREE.MeshStandardMaterial({ color: 0x8d8468, roughness: 0.9 }), floats = [0xe06a86, 0xe0621a].map((k) => mirror(new THREE.MeshStandardMaterial({ color: k, roughness: 0.4 }), ctx.env));
   const tether = (g, back) => {
     const a = g.attributes.position, stem = new THREE.Vector3(0, 0, -99), o = new THREE.Group(); for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i)) < 0.35 && a.getZ(i) > stem.z && a.getZ(i) < back - LEAD + 0.3) stem.z = a.getZ(i); // her hull's end, not a bowsprit's
@@ -106,12 +108,13 @@ export async function createHarbour(ctx, heightAt) {
   let launches = [], listed = '', fresh = true; // fresh: the companies have changed
   const kept = new Map(), harbourOf = (id) => HARBOURS.find((h) => h.id === id);
   const list = (year, away) => {
-    const key = `${year} ${[...away].join()}`; if (key === listed) return; listed = key; for (const l of launches) l.root.visible = false;
+    const key = `${year} ${[...away].join()}`; if (key === listed) return; listed = key; for (const l of launches) { l.root.visible = false; if (l.warps) l.warps.group.visible = false; }
     launches = atHome(year, away).map(({ boat, home, x, z, back }) => {
       const url = liveryFor(boat, year)?.url ?? boat.model?.url, id = `${boat.id} ${url} ${x} ${z}`; let l = kept.get(id);
       if (!l) {
         l = { boat, harbour: harbourOf(home.at), x, z, back, long: boat.dims.length, draught: boat.dims.draught, dries: home.at === 'martins' || home.dries, ...(home.dries && { held: along(home.bow).heading }), share: ((x * 0.37 + z * 0.61) % 1 + 1) % 1, year, root: new THREE.Group() }; l.root.name = boat.name; l.root.matrixAutoUpdate = false; group.add(l.root);
         const g = far.get(url?.replace(/^.*\/|\.glb$/g, '')); if (g) { l.gone = { value: 1 }; l.far = new THREE.Mesh(g, farLaunch(g.userData.rough, l.gone)); l.far.receiveShadow = true; const cast = new THREE.Mesh(g, unseen); cast.layers.set(STAND_IN); cast.castShadow = true; l.cast = cast; l.root.add(l.far, cast); if (!home.dries) l.root.add(tether(g, back)); }
+        if (home.warps) { const heading = along(home.bow).heading; l.warps = new Warps(home.warps, { ...lying(x, z, back, heading), heading }, warp); group.add(l.warps.group); }
         kept.set(id, l);
       }
       l.root.visible = true; return l;
@@ -195,7 +198,7 @@ export async function createHarbour(ctx, heightAt) {
       sent(k.far); if (k.lite) sent(k.lite); if (recast) { sent(k.cast); k.cast.visible = k.cast.count > 0; }
     }
     launches.forEach((l, i) => {
-      l.root.visible = here(l); if (!l.root.visible) return; const d = Math.hypot(eye.x - l.x, eye.y, eye.z - l.z), lite = only ? only !== 'far' : d < LAUNCH * finer; seat(l, i, d); if (l.held === undefined) tie(l, d); l.root.matrix.copy(l.matrix); l.root.matrixWorldNeedsUpdate = true; hold(l);
+      l.root.visible = here(l); if (!l.root.visible) { if (l.warps) l.warps.group.visible = false; return; } const d = Math.hypot(eye.x - l.x, eye.y, eye.z - l.z), lite = only ? only !== 'far' : d < LAUNCH * finer; seat(l, i, d); if (l.held === undefined) tie(l, d); if (l.warps && (l.warps.group.visible = d < SEEN)) l.warps.lay(l.matrix); l.root.matrix.copy(l.matrix); l.root.matrixWorldNeedsUpdate = true; hold(l);
       if (lite && !l.lite) waits.push(wantLaunch(l)); l.mid = toward(l.mid ?? 0, lite && !!l.lite); if (l.lite) { l.lite.visible = l.mid > 0; l.fade.value = l.mid || 1; } if (l.far) { l.far.visible = l.mid < 1; l.gone.value = -l.mid || 1; }
     });
     buoys.visible = year >= FIRST && marks.some((b) => open.has(b[4]));

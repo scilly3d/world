@@ -12,7 +12,7 @@ import { lettering } from '../kit/lettering.js';
 import { plant } from '../garden.js';
 import OWN from './own.gen.js';
 
-const AT = [-951, -4309.6], Y = 33.66, TURN = 25 * (Math.PI / 180), F = new Frame(...AT, Math.cos(TURN), Math.sin(TURN));
+const AT = [-951, -4309.6], Y = 33.66, PAVED = Y - 0.035, TURN = 25 * (Math.PI / 180), F = new Frame(...AT, Math.cos(TURN), Math.sin(TURN));
 const STONE = { tones: [0x706f67, 0x54534c, 0x858379, 0x767367], lichen: 0.62, soft: 0.16, fine: 0.027 }, MARBLE = of('concrete', 0xe9e9e4), WORN = gloss(0xa9a9a4, 'grey', 190), RAISED = of('concrete', 0xfafaf6), IRON = gloss(0x1d1e20, 'black', 170), PAVING = of('concrete', 0xb4afa3);
 
 // Every course from the ground up: the front stones as P179 has them, the east ones as 2734193, the west ones as P178
@@ -45,8 +45,8 @@ function monument(m) {
   tablet(m, west, 0.02, 0.83, C3 + 0.02, 0.56, 0.31, Array.from({ length: 9 }, (_, i) => [0.9, 0.9 - i * 0.1]));
   const e = near ? 1.085 : 1.08; tablet(m, east, 0.18, e, Y + 0.64, 0.54, 0.31); if (near) for (const [name, y, high, wide] of [['smith memory', 0.262, 0.018, 0.195], ['smith name', 0.221, 0.023, 0.285], ['smith years', 0.184, 0.019, 0.13], ['smith lord', 0.141, 0.02, 0.49], ['smith died', 0.101, 0.02, 0.42], ['smith remains', 0.061, 0.02, 0.215], ['smith buryan', 0.022, 0.02, 0.2]]) { lettering(m, east, name, { mid: 0.181, o: e + 0.002, y: Y + 0.64 + y - 0.0015, high, wide, look: WORN }); lettering(m, east, name, { mid: 0.18, o: e + 0.005, y: Y + 0.64 + y, high, wide, look: RAISED }); }
   // the bench on its paving, a pinkish boulder under it
-  for (let i = 0; i < (fine ? 4 : 1); i++) for (let j = 0; j < (fine ? 2 : 1); j++) { const w = fine ? 0.43 : 1.72, d = fine ? 0.42 : 0.84; m.box(F, -0.86 + i * w, -0.86 + (i + 1) * w - (fine ? 0.012 : 0), 1.22 + j * d, 1.22 + (j + 1) * d - (fine ? 0.012 : 0), Y - 0.3, Y + 0.055 - j * 0.035 - 0.006 * chance(i + j * 5), PAVING); }
-  backboardBench(m, F, 0, 1.5, Y + 0.035, { wide: 1.34, wood: 0x807b70 }); if (fine) greatBoulder(m, F, 0.02, 1.5, Y + 0.17, [0.52, 0.4, 0.36], { square: 0.8, tones: [0x8c6a5a, 0x7c5c4e, 0xa08472], lichen: 0.35, fine: 0.025, seed: 8 });
+  for (let i = 0; i < (fine ? 4 : 1); i++) for (let j = 0; j < (fine ? 2 : 1); j++) { const w = fine ? 0.43 : 1.72, d = fine ? 0.42 : 0.84; m.box(F, -0.86 + i * w, -0.86 + (i + 1) * w - (fine ? 0.012 : 0), 1.22 + j * d, 1.22 + (j + 1) * d - (fine ? 0.012 : 0), Y - 0.3, PAVED + 0.02 - j * 0.035 - 0.006 * chance(i + j * 5), PAVING); }
+  backboardBench(m, F, 0, 1.5, PAVED, { wide: 1.34, wood: 0x807b70 }); if (fine) greatBoulder(m, F, 0.02, 1.5, PAVED + 0.135, [0.52, 0.4, 0.36], { square: 0.8, tones: [0x8c6a5a, 0x7c5c4e, 0xa08472], lichen: 0.35, fine: 0.025, seed: 8 });
   // the rail along its east side and on past it to the north: three thin rails through round posts
   const rail = (s) => [1.8, 0.78 - s], foot = Y - 0.14, posts = [0, 1.14, 3.13]; for (const s of posts) { const [u, o] = rail(s); m.mesh.bar(F.at(u, o, foot - 0.1), F.at(u, o, foot + 0.98), near ? 0.024 : 0.03, IRON, near ? 10 : 4); if (near) m.mesh.lathe({ x: F.at(u, o, 0)[0], z: F.at(u, o, 0)[2], sides: 10, rings: [[0.024, foot + 0.95], [0.036, foot + 0.97], [0.036, foot + 1.0], [0.012, foot + 1.02]], ...IRON }); }
   for (const h of [0.93, 0.6, 0.28]) m.mesh.bar(F.at(...rail(0), foot + h), F.at(...rail(3.13), foot + h), near ? 0.014 : 0.022, IRON, near ? 8 : 4);

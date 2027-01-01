@@ -28,7 +28,7 @@ Take a place's file away and build: its trees are back. All keys may be left out
 - `trees`: place, height, crown radius, kind (0 broadleaf, 1 pine, 2 bush, 3 palm). `treesGone` takes out every tree within so many metres of a line, or of one place.
 - `hedges`: a run of place, height, width. `hedgesGone` takes out the points near a line and leaves the ends standing.
 - `paths`: kind, half width, places (kinds: src/scenery/ground.js). `pathsGone`, `wallsGone` and `walls`: whole rows as they stand in the public files (`--near` prints them).
-- `feet`: the ground is drawn at `floor` within `ring` (src/scenery/made/feet.js says why).
+- `feet`: the ground is drawn at `floor` within `ring` (src/scenery/made/feet.js says why), and let down for 4 m round it unless it has `"only": true`.
 - `ground`: `{ "kind": "bracken", "colour": [0.06, 0.092, 0.03], "ring": [...], "for": "..." }`, what the ground is within `ring` (kinds: `CLASSES` in cover_grid.py) and, if given, its colour as light sent back, 0 to 1. The map has 4 m squares, colours 8 m. Compare with the photo first: ground takes up more of a picture than the house does. Wants Python with numpy, scipy and Pillow.
 - `garden`: kind, place, size, turn, metres off the ground (0 if left out; on a floor of `feet`, off that). Draw it with `plant(m.mesh, OWN.gardens.maiden, m.level)`.
 - Ground heights are filled in by the tool, from the game's own heights.

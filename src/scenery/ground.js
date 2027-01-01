@@ -10,6 +10,7 @@ import { ROW, SEASON_GLSL, coastal, kindOf, rasterize, season } from './flowerla
 import { pathShader, pathTextures } from './paths.js';
 import { sandShader, sandTexture } from './sand.js';
 import { WASH_GLSL } from '../sea/wash.js';
+import { WRACK_GLSL } from './wrack.js';
 
 export const COVER = { X0: -7936, Z0: -8448, SIZE: 13824, CELL: 4 }; // tools/scenery/cover_grid.py has the same numbers
 // How much of the noise is sand and not weed where a bed grows, by how dark it is from space. stones.js grows its weed by the same rule.
@@ -134,7 +135,7 @@ export async function groundMaterial(env, stones = false, scans = null) {
     Object.assign(s.uniforms, { uGround: { value: colour }, uKinds: { value: kinds }, uNoise: { value: noise }, uBed: { value: bed }, uTime: env.uniforms.uTime, uSkyHorizon: env.uniforms.uSkyHorizon, uSkyTop: env.uniforms.uSkyTop, uTide: env.uniforms.uTide, uSurge: env.uniforms.uSurge, uSurgeAt: env.uniforms.uSurgeAt, ...season, ...(stones ? {} : { ...(sand && { uSand: { value: sand } }), uPathCells: { value: paths.cells }, uPaths: { value: paths.pieces } }) });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWorld;${stones ? '' : ' attribute vec4 under; varying vec4 vUnder;'}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWorld = (modelMatrix * ${stones ? 'instanceMatrix * ' : ''}vec4(position, 1.0)).xyz;${stones ? '' : ' vUnder = under;'}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${FRAG}${GREENED}${LAWN}${SEASON_GLSL}${WASH_GLSL}${scans ? SCAN : ''}${stones ? '' : `varying vec4 vUnder;${pathShader(paths.most)}${scans ? sandShader('uScanShape', GROUND_SCANS.length) : sandShader()}`}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${FRAG}${GREENED}${LAWN}${SEASON_GLSL}${WASH_GLSL}${WRACK_GLSL}${scans ? SCAN : ''}${stones ? '' : `varying vec4 vUnder;${pathShader(paths.most)}${scans ? sandShader('uScanShape', GROUND_SCANS.length) : sandShader()}`}`)
       .replace('#include <color_fragment>', `
         vec2 xz = vWorld.xz; float far = length(vWorld - cameraPosition);
         vec4 broad = texture2D(uNoise, xz * 0.0071), mid = texture2D(uNoise, xz * 0.031), close = texture2D(uNoise, xz * 0.17);
@@ -187,17 +188,15 @@ export async function groundMaterial(env, stones = false, scans = null) {
           if (kind == 1.0) { d = mix(d, dot(d, vec3(0.30, 0.55, 0.15)) * vec3(1.095, 1.0, 0.81), 0.75); /* the picture from space is 4 m a dot, and marram's green runs into it */ d *= (0.94 + 0.1 * close.a) * mix(vec3(1.0), vec3(1.06, 0.98, 0.86), smoothstep(4.0, 6.0, vWorld.y)); float wet = 1.0 - smoothstep(0.2, 1.6, y); d *= mix(vec3(1.0), vec3(0.75, 0.72, 0.67), wet); damp = wet; // damp sand, as much darker as in P1963
             // Weed the tides left: a thick line low down and thinner, broken ones above, each wandering a little up and down the beach.
             // Measured along the beach and not up it, or on flat sand the lines would curl about.
-            float rise = max(0.035, sqrt(max(0.0, 1.0 - lie.y * lie.y))), high = vWorld.y; ${stones ? '' : 'if (vUnder.y > 0.5 && vUnder.z > 0.0 && vUnder.z < 1.0) { rise = max(0.02, vUnder.w * 0.25); high = 0.5 + 2.55 * vUnder.z; }'}
-            float off = high / rise + (mid.b - 0.5) * 2.6 + (close.r - 0.5) * 1.1, lines = 0.0;
-            lines = max(lines, (1.0 - smoothstep(0.25, 0.95, abs(off - 1.32 / rise))) * smoothstep(0.36, 0.5, close.b * 0.6 + mid.r * 0.4));
-            lines = max(lines, (1.0 - smoothstep(0.1, 0.45, abs(off - 1.75 / rise))) * smoothstep(0.48, 0.6, close.b * 0.5 + mid.g * 0.5));
-            lines = max(lines, (1.0 - smoothstep(0.1, 0.5, abs(off - 2.2 / rise))) * smoothstep(0.46, 0.58, close.g * 0.5 + mid.r * 0.5));
+            float rise = max(0.02, sqrt(max(0.0, 1.0 - lie.y * lie.y))), high = vWorld.y; ${stones ? '' : 'if (vUnder.y > 0.5 && vUnder.z > 0.0 && vUnder.z < 1.0) { rise = max(0.02, vUnder.w * 0.25); high = 0.5 + 2.55 * vUnder.z; }'}
+            float full = wrackFull(mid, broad), off = wrackOff(high, rise, close, mid), lines = wrack(off, rise, full, close, mid);
+            lines = max(lines, (0.24 + 0.22 * full) * smoothstep(0.35, 0.9, high) * (1.0 - smoothstep(1.3, 2.3, high)) * smoothstep(0.3, 0.6, close.b * 0.5 + mid.g * 0.5)); // and scraps all over the sand below
             // Close to, the weed lies in shreds with sand between.
-            float near = 1.0 - smoothstep(25.0, 90.0, far), shred = texture2D(uNoise, mat2(0.81, 0.59, -0.42, 0.57) * xz).b * 0.42 + texture2D(uNoise, mat2(-0.77, 1.9, 1.3, 0.53) * xz + 0.3).g * 0.33 + texture2D(uNoise, mat2(3.1, 2.2, -1.5, 2.6) * xz + 0.7).r * 0.25;
-            lines *= mix(0.55, 1.0, close.g); float bits = smoothstep(-0.05, 0.05, shred - mix(0.86, 0.40, lines)); lines = mix(0.75 * lines, bits, near); // heaps where it is thick, scraps at the edges
+            float near = 1.0 - smoothstep(25.0, 90.0, far), shred = texture2D(uNoise, mat2(0.81, 0.59, -0.42, 0.57) * xz).b * 0.34 + texture2D(uNoise, mat2(-0.77, 1.9, 1.3, 0.53) * xz + 0.3).g * 0.33 + texture2D(uNoise, mat2(3.1, 2.2, -1.5, 2.6) * xz + 0.7).r * 0.33;
+            lines *= mix(0.72, 1.0, close.g); float bits = smoothstep(-0.05, 0.05, shred - mix(0.82, 0.20, lines)); lines = mix(smoothstep(0.12, 0.75, lines) * 0.95, bits, near); // heaps where it is thick, scraps at the edges
             d *= 1.0 + 0.11 * (swell(vec2(off * 0.55, 3.0)) - 0.5) + 0.09 * (swell(vec2(off * 1.9, 9.0)) - 0.5); // each tide leaves its own faint band along the beach
             strewn = lines; // and the sand between has its own grain (sand.js)
-            d = mix(d, mix(vec3(0.018, 0.013, 0.010), vec3(0.055, 0.037, 0.022), shred * shred * 1.6) * (0.5 + 0.8 * close.b), lines * 0.92); } // the strand line
+            d = mix(d, mix(vec3(0.010, 0.007, 0.006), vec3(0.036, 0.023, 0.016), shred * shred * 1.6) * (0.5 + 0.8 * close.b), lines * 0.985); bump = lines * (0.12 + 0.5 * shred); } // nearly black: a twenty-fifth of the sand's light in P2060
           else if (kind == 2.0) { // cobbles and pebbles of pale granite, thrown up in banks: each a hand or two across
             vec2 big = cobbles(xz * 2.9), bit = cobbles(xz * 7.3 + 9.0); float whole = smoothstep(0.15, 0.4, big.x) * step(0.25, big.y), away = smoothstep(18.0, 70.0, far);
             vec2 one = mix(vec2(bit.x * 0.5, bit.y), vec2(0.35 + 0.65 * big.x, big.y), whole); float peb = mix(mix(texture2D(uNoise, xz * 0.83).g, texture2D(uNoise, xz.yx * 0.47).g, 0.4), 0.58, smoothstep(25.0, 140.0, far));

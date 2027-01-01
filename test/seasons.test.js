@@ -43,6 +43,6 @@ test('flower fields and the coast are marked in the map of kinds and read back',
   kinds[20 * size + 20] = 9; const grid = { X0: 0, Z0: 0, CELL: 4 };
   rasterize(kinds, size, [[3, 5, 400, 600, 1600, 600, 1600, 1400, 400, 1400]], grid); const at = kinds[22 * size + 22]; // decimetres
   assert.ok(at >= 64); assert.equal(kindOf(at), 7); assert.deepEqual(codes(at), { kind: 3, way: 5 }); assert.equal(kinds[20 * size + 20], 9, 'paving stays'); assert.equal(codes(7), null);
-  const near = new Uint8Array(size * size).fill(4); for (let i = 0; i < size * 5; i++) near[i] = 0; coastal(near, size);
-  assert.ok(near[7 * size + 30] === 36 && near[55 * size + 30] === 4); assert.equal(kindOf(36), 4);
+  const near = new Uint8Array(size * size).fill(17); for (let i = 0; i < size * 5; i++) near[i] = 0; near[7 * size + 31] = 4; coastal(near, size);
+  assert.ok(near[7 * size + 30] === 49 && near[55 * size + 30] === 17 && near[7 * size + 31] === 4, 'turf has thrift by the sea, heather none'); assert.equal(kindOf(49), 17);
 });

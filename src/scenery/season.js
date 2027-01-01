@@ -20,6 +20,7 @@ const AGE = [['07-10', 0], ['09-25', 0], ['11-01', 0.55], ['12-20', 1], ['04-28'
 const TALL = [['04-28', 0.3], ['05-12', 0.5], ['06-08', 1], ['10-10', 1], ['11-15', 0.75], ['01-10', 0.42]]; // how high it stands: dead fronds sink together
 const THRIFT = [['04-08', 0], ['04-28', 0.45], ['05-10', 1], ['06-12', 1], ['07-05', 0.45], ['07-31', 0.08], ['08-12', 0]]; // the share of its heads that are pink
 const HEATHER = [['06-20', 0], ['07-20', 0.5], ['08-08', 1], ['09-05', 1], ['10-10', 0]];
+const GORSE = [['06-02', 0.2], ['06-16', 0], ['11-15', 0], ['01-15', 0.15], ['03-20', 0.7], ['04-10', 1], ['05-10', 1]]; // the share of its tips in flower
 const LUSH = [['05-25', 0], ['09-20', 0], ['11-15', 1], ['04-10', 1]]; // how much greener grass is than at midsummer
 const LEAF = [['09-25', 0], ['11-01', 0.8], ['12-10', 1], ['04-25', 1], ['06-08', 0]]; // how far up the narcissus leaves are
 
@@ -45,14 +46,14 @@ export function bloomOf({ from, to }, day) {
 
 // What the shaders go by on a date; null gives the islands as modelled.
 export function seasonOf(date) {
-  if (!date) return { dead: 0, age: 0, tall: 1, thrift: 0, heather: 0, lush: 0, leaf: 0, bloom: NARCISSI.map(() => 0) };
+  if (!date) return { dead: 0, age: 0, tall: 1, thrift: 0, heather: 0, gorse: 0, lush: 0, leaf: 0, bloom: NARCISSI.map(() => 0) };
   const d = dayOf(date);
-  return { dead: along(DEAD, d), age: along(AGE, d), tall: along(TALL, d), thrift: along(THRIFT, d), heather: along(HEATHER, d), lush: along(LUSH, d), leaf: along(LEAF, d), bloom: NARCISSI.map((n) => bloomOf(n, d)) };
+  return { dead: along(DEAD, d), age: along(AGE, d), tall: along(TALL, d), thrift: along(THRIFT, d), heather: along(HEATHER, d), gorse: along(GORSE, d), lush: along(LUSH, d), leaf: along(LEAF, d), bloom: NARCISSI.map((n) => bloomOf(n, d)) };
 }
 
 // What there is to see on a day, for the menu.
 export function plantsOn(date) {
-  const s = seasonOf(date), d = dayOf(date), out = [Math.max(...s.bloom) > 0.5 && 'narcissi in the fields', s.thrift > 0.4 && 'thrift by the sea', between(d, '07-01', '09-10') && 'agapanthus in gardens', s.heather > 0.4 && 'heather on the downs', s.dead > 0.95 ? 'bracken brown' : s.dead > 0.1 && (d > 200 ? 'bracken turning' : 'new bracken coming up')].filter(Boolean);
+  const s = seasonOf(date), d = dayOf(date), out = [Math.max(...s.bloom) > 0.5 && 'narcissi in the fields', s.thrift > 0.4 && 'thrift by the sea', between(d, '07-01', '09-10') && 'agapanthus in gardens', s.heather > 0.4 && 'heather on the downs', s.gorse > 0.4 && 'gorse in flower', s.dead > 0.95 ? 'bracken brown' : s.dead > 0.1 && (d > 200 ? 'bracken turning' : 'new bracken coming up')].filter(Boolean);
   const words = out.join(', '); return words ? `${words[0].toUpperCase()}${words.slice(1)}.` : 'Everything green.';
 }
 

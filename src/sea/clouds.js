@@ -207,10 +207,11 @@ export class Clouds {
     this.turn = new THREE.Matrix4(); this.view = new THREE.Matrix4();
   }
   get texture() { return this.maps[0].texture; }
-  render(camera, w, h) {
+  // keep: how much of what was there before stays. Left out, as suits a moving view.
+  render(camera, w, h, keep = 0.9) {
     const u = this.pass.uniforms, W = Math.max(4, Math.round(w * this.scale)), H = Math.max(4, Math.round(h * this.scale));
     if (this.maps[0].width !== W || this.maps[0].height !== H) { this.maps.forEach((m) => m.setSize(W, H)); this.fresh = true; }
-    u.uWas.value.copy(this.view); u.uLast.value = this.maps[0].texture; u.uKeep.value = this.fresh ? 0 : 0.9; u.uFrame.value = this.frame = (this.frame + 1) % 1024;
+    u.uWas.value.copy(this.view); u.uLast.value = this.maps[0].texture; u.uKeep.value = this.fresh ? 0 : keep; u.uFrame.value = this.frame = (this.frame + 1) % 1024;
     // Only which way the eye looks: what is this far off does not shift as it moves.
     this.turn.copy(camera.matrixWorldInverse).setPosition(0, 0, 0); this.view.multiplyMatrices(camera.projectionMatrix, this.turn);
     u.uRay.value.copy(this.view).invert(); u.uEye.value.copy(camera.position);

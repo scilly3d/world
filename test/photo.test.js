@@ -42,6 +42,12 @@ test('distances come back from 8 bits within what the tracer allows', () => {
   assert.equal(p.colour[0], 255); assert.equal(p.rest[0], 0); assert.equal(p.facing[0], 255); assert.equal(p.facing[2], 0); assert.equal(p.rest[1], 127);
 });
 
+test('a sun behind full cloud leaves the sky as it is, and one that shines is added to it', () => {
+  const w = 2048, h = 512, sunDir = [0.6, 0.1, -Math.sqrt(1 - 0.36 - 0.01)], sky = new Uint16Array(w * h * 4).fill(half(0.25)), least = (sunColor) => { const out = surround({ sky, w, h, sunDir, sunColor }, half); let m = Infinity, most = 0; for (let o = w * h * 4; o < out.length; o += 4) { const v = DataUtils.fromHalfFloat(out[o]); m = Math.min(m, v); most = Math.max(most, v); } return [m, most]; };
+  assert.deepEqual(least([0, 0, 0]), [0.25, 0.25]);
+  const [low, high] = least([1e-5, 1e-5, 1e-5]); assert.equal(low, 0.25); assert.ok(high > 0.3);
+});
+
 test('the sun gives the light it gives in the game, from where it is', () => {
   const w = 2048, h = 512, sunDir = [0.6, 0.5, -Math.sqrt(1 - 0.36 - 0.25)], sunColor = [3, 2.8, 2.4], out = surround({ sky: new Uint16Array(w * h * 4), w, h, sunDir, sunColor }, half);
   const sum = [0, 0, 0], way = [0, 0, 0];

@@ -84,7 +84,8 @@ export function mesh(parts) {
   return { position, normal, color, uv, index: index.slice(0, used) };
 }
 
-// The sky all round in half numbers, from the game's upper half (first row the horizon), with the sun's own disc at its real width.
+// The sky all round in half numbers, from the game's upper half (first row the horizon), with the sun's own disc at its real width: what lights the picture and is
+// mirrored in it. The sky seen behind it is a picture of its own (Sky.still). The disc is added to the sky, for under a full sheet of cloud the sun gives nothing.
 // The game's columns run from north through east; three.js's begin a quarter turn on.
 export function surround({ sky, w, h, sunDir: s, sunColor }, toHalf) {
   const out = new Uint16Array(w * h * 2 * 4), one = toHalf(1), low = [0, 0, 0], tint = [0.25, 0.35, 0.4];
@@ -105,7 +106,7 @@ export function surround({ sky, w, h, sunDir: s, sunColor }, toHalf) {
       px.push((j * w + ((q - w / 4) % w + w) % w) * 4); solid += Math.cos(e) * cell;
     }
   }
-  for (const o of px) for (let k = 0; k < 3; k++) out[o + k] = toHalf(Math.min(65000, sunColor[k] / solid));
+  for (const o of px) for (let k = 0; k < 3; k++) out[o + k] = toHalf(Math.min(65000, HALF[out[o + k]] + sunColor[k] / solid));
   return out;
 }
 

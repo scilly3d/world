@@ -55,7 +55,8 @@ size against the screen, which is at most 3840 wide.
 
 - `src/photo/capture.js` takes the view out of the game: every triangle as the graphics card placed it, and each point's own colour, facing,
   roughness and distance, unlit. It changes the shaders' text to do so and stops with a message if that text is no longer there.
-- `build.js` (in a worker) joins that into shapes and the sky with the sun in it. `trace.js` hands them to
+- The sky behind the picture is not traced: `Sky.still` walks the clouds for every pixel, 16 times over, with the sun, the glare, the moon and the stars as in the game, and `trace.js` puts it where no ray met anything.
+- `build.js` (in a worker) joins that into shapes, and the sky's map with the sun in it, which lights the picture and is mirrored in it. `trace.js` hands them to
   [three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer), which none of the rest of the game loads.
 - Not exact: what the eye cannot see is coloured by its corners; leaves and grass let no light through, so their colour is raised by 1.6;
   spray and smoke are left out; the sea's own colour is the game's, and only its mirror is traced.

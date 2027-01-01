@@ -47,10 +47,12 @@ export class LandMesh {
     return { x: x0 + x, z: z0 + z, size, lo, hi, kids, rocky: null, split: false, level: -1, stale: false, mesh: null };
   }
 
-  // Rebuilds the patches that need another level, nearest first, a few a frame. budget = Infinity does them all.
+  // Rebuilds the patches that need another level, nearest first, for about `budget` ms a frame. One takes up to 60 ms where a quay goes through it, so it may be
+  // made over several frames. Infinity does them all.
   update(eye, budget = 3, fov = 55, finer = 1, reach = 0) {
     const { close, heights: h } = this, k = reach || Math.min(1.5, Math.max(0.6, finer)); // how much further each level reaches
     close?.begin(fov); this.aloft = eye.y > ALOFT;
+    this.turn = (this.turn ?? 0) + 1;
     const jobs = [], choose = (p) => {
       const d = Math.hypot(Math.max(p.x - eye.x, 0, eye.x - p.x - p.size), Math.max(p.z - eye.z, 0, eye.z - p.z - p.size));
       p.split = !!p.kids && d / k < this.splits(p) * (p.split ? HOLD : 1);
@@ -58,13 +60,20 @@ export class LandMesh {
       const far = REACH.findIndex((r) => d / k < r); let l = p.size === TOP ? Math.max(3, far) : p.size === TOP / 2 ? Math.min(3, Math.max(2, far)) : Math.min(2, far);
       if (p.level >= 0 && l > p.level && d / k < REACH[p.level] * HOLD) l = p.level;
       if (l < 2 && (p.hi < PLAIN || !this.fineOf(p))) l = 2;
-      if (l !== p.level || (p.stale && l < 2)) jobs.push([d, p, l]);
-      p.stale = false;
+      if (l > 1) p.stale = false;
+      p.want = l; p.asked = this.turn; if (l !== p.level || p.stale) jobs.push([d, p, l]);
       if (close && p.size === PATCH) close.want(p, `${(p.x - h.x0) / PATCH}_${(p.z - h.z0) / PATCH}`, Math.hypot(d, Math.max(0, eye.y - p.hi)));
     };
     this.roots.forEach(choose);
     jobs.sort((a, b) => a[0] - b[0]);
-    for (const [, p, l] of jobs.slice(0, budget)) this.build(p, l);
+    const until = performance.now() + budget; let w = this.making; if (w && (w.p.asked !== this.turn || w.p.want !== w.l)) w = null; // not wanted any more
+    const left = jobs.filter((q) => q[1] !== w?.p);
+    while (w || left.length) {
+      if (!w) { const [, p, l] = left.shift(); p.stale = false; w = { p, l, steps: this.build(p, l) }; }
+      let done; while (!(done = w.steps.next().done) && performance.now() < until); if (!done) break;
+      w = null; if (performance.now() >= until) break;
+    }
+    this.making = w;
     close?.flush();
     this.roots.forEach((p) => this.show(p));
     return jobs.length;
@@ -99,7 +108,7 @@ export class LandMesh {
     return h.fineMaps[Math.floor((p.z - h.z0) / h.tile) * h.nTiles + Math.floor((p.x - h.x0) / h.tile)];
   }
 
-  build(p, level) {
+  *build(p, level) {
     const h = this.heights, c = CELLS[level], n = p.size / c, w = n + 1;
     let a, stride, i0, j0, k;
     if (level < 2) {
@@ -112,7 +121,7 @@ export class LandMesh {
     const rows = a.length / stride, nv = w * w + 4 * w;
     const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4);
     const get = (i, j) => a[Math.min(rows - 1, Math.max(0, j)) * stride + Math.min(stride - 1, Math.max(0, i))] * h.step;
-    for (let j = 0, v = 0; j < w; j++) for (let i = 0; i < w; i++, v++) {
+    for (let j = 0, v = 0; j < w; j++, yield) for (let i = 0; i < w; i++, v++) {
       const ii = i0 + i * k, jj = j0 + j * k;
       pos[v * 3] = i * c; pos[v * 3 + 1] = this.carve ? this.carve(p.x + i * c, p.z + j * c, get(ii, jj), c) : get(ii, jj); pos[v * 3 + 2] = j * c;
       // Slopes from this level's own spacing; one-sided at the edge of a fine tile.
@@ -134,7 +143,7 @@ export class LandMesh {
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
     if (!this.index.has(n)) this.index.set(n, skirted(n));
     g.setIndex(this.index.get(n)); g.userData.top = n * n * 6;
-    if (level === 0 && this.carve?.any?.(p.x, p.z, p.size)) this.finer(g, p, n, c);
+    if (level === 0 && this.carve?.any?.(p.x, p.z, p.size)) yield* this.finer(g, p, n, c);
     g.boundingBox = new THREE.Box3(new THREE.Vector3(-out, p.lo - 60, -out), new THREE.Vector3(p.size + out, p.hi + 15, p.size + out));
     g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
     if (p.mesh) { p.mesh.geometry.setIndex(null); p.mesh.geometry.dispose(); p.mesh.geometry = g; }
@@ -148,14 +157,15 @@ export class LandMesh {
   }
 
   // The squares of a patch that a quay's wall goes through, cut in four each way. Along an edge shared with a square left whole the new points lie on that square's own edge.
-  finer(g, p, n, c) {
+  *finer(g, p, n, c) {
     const PARTS = 4, w = n + 1, pos = g.attributes.position.array, nor = g.attributes.normal.array, cut = new Set(), P = [], N = [], index = [];
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (this.carve.fine(p.x + i * c, p.z + j * c, c)) cut.add(j * w + i);
+    for (let j = 0; j < n; j++, yield) for (let i = 0; i < n; i++) if (this.carve.fine(p.x + i * c, p.z + j * c, c)) cut.add(j * w + i);
     if (!cut.size) return;
     const old = g.index.array; for (let q = 0; q < n * n; q++) if (!cut.has(Math.floor(q / n) * w + (q % n))) for (let k = 0; k < 6; k++) index.push(old[q * 6 + k]);
     for (let k = n * n * 6; k < old.length; k++) index.push(old[k]);
     const { heights: h } = this, first = pos.length / 3;
     for (const at of cut) {
+      yield;
       const i = at % w, j = Math.floor(at / w), four = [at, at + 1, at + w, at + w + 1], start = first + P.length / 3;
       const whole = [!(i > 0 && cut.has(at - 1)), !(i < n - 1 && cut.has(at + 1)), !(j > 0 && cut.has(at - w)), !(j < n - 1 && cut.has(at + w))];
       for (let v = 0; v <= PARTS; v++) for (let u = 0; u <= PARTS; u++) {
@@ -171,7 +181,7 @@ export class LandMesh {
 
   // carve(x, z, y, cell) gives the height to draw at a point, so that built things (quays) can take the land's place.
   // It changes only what is drawn: the heights that boats meet stay as surveyed.
-  setCarve(carve) { this.carve = carve; if (this.close) this.close.carve = carve; for (const r of this.roots) each(r, (p) => { p.level = -1; if (p.close && carve?.over?.(p.x, p.z, p.size)) this.close.drop(p); }); }
+  setCarve(carve) { this.carve = carve; this.making = null; if (this.close) this.close.carve = carve; for (const r of this.roots) each(r, (p) => { p.level = -1; if (p.close && carve?.over?.(p.x, p.z, p.size)) this.close.drop(p); }); }
 
   // close: a CloseLand, or none.
   setClose(close) { this.close = close; for (const r of this.roots) each(r, (p) => { p.rocky = null; }); close.material = this.material; }

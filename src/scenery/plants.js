@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { greenery, LEAFY } from '../app/air.js';
 import { PLANT, WIND, windUniforms } from '../app/wind.js';
+import { season } from './flowerland.js';
 import { groundTextures } from './ground.js';
 import { CloseLeaves } from './leaves.js';
 import planted from './made/gardens.gen.js';
@@ -18,7 +19,7 @@ export const seedAt = (x, z) => Math.floor(rand(x * 2.37 + z * 11.93) * 1e6);
 function leafMaterial(env, noise, instanced, reach) {
   const m = greenery(new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uNoise: { value: noise }, ...windUniforms(env), uSkyHorizon: env.uniforms.uSkyHorizon, ...(reach && { uReach: reach }) });
+    Object.assign(s.uniforms, { uNoise: { value: noise }, uSeason2: season.uSeason2, ...windUniforms(env), uSkyHorizon: env.uniforms.uSkyHorizon, ...(reach && { uReach: reach }) });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWorld; varying vec3 vOut; varying float vCard; attribute float card; uniform vec4 uReach; ${WIND}\n${PLANT}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${instanced ? 'vec4 w0 = modelMatrix * instanceMatrix * vec4(position, 1.0); vOut = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);' : 'vec4 w0 = modelMatrix * vec4(position, 1.0); vOut = normal;'}
@@ -27,13 +28,15 @@ function leafMaterial(env, noise, instanced, reach) {
           vec3 big = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)), root = instanceMatrix[3].xyz, to;
           ${reach ? 'to = leant(root, big.y, clamp(position.y, 0.0, 1.2));' : 'vec3 off = mat3(instanceMatrix) * (position - vec3(0.0, 0.7, 0.0)); to = length(position.xz) > 0.1 ? bent(root + vec3(0.0, 0.7 * big.y, 0.0), off, 0.9 / big.x) : vec3(0.0);'} // a palm: its head of leaves, each from the top of the trunk
           transformed += (transpose(mat3(instanceMatrix)) * to) / (big * big) * (1.0 - smoothstep(250.0, 400.0, away)); }` : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying vec3 vOut; varying float vCard; uniform sampler2D uNoise; uniform vec3 uSkyHorizon;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying vec3 vOut; varying float vCard; uniform vec4 uSeason2; uniform sampler2D uNoise; uniform vec3 uSkyHorizon;')
       .replace('#include <color_fragment>', `#include <color_fragment>
+        float furzy = diffuseColor.b < 0.0 ? 1.0 : 0.0; diffuseColor.b = abs(diffuseColor.b); // gorse is marked by a blue below nothing (furze)
         vec3 n0 = abs(vOut); vec2 q = n0.y > max(n0.x, n0.z) ? vWorld.xz : n0.x > n0.z ? vWorld.zy : vWorld.xy;
         vec4 a = texture2D(uNoise, q * 0.23), b = texture2D(uNoise, q * 0.71 + 0.3);
         float leaf = a.b * 0.55 + b.b * 0.45, dist = length(vWorld - cameraPosition);
         if (vCard < 0.5 && dist < 500.0 && abs(dot(normalize(vOut), normalize(cameraPosition - vWorld))) < (leaf < 0.55 ? 0.34 : 0.1) * (1.0 - dist / 500.0)) discard;
         diffuseColor.rgb *= (0.3 + 1.35 * smoothstep(0.25, 0.85, leaf)) * vec3(1.22, 1.1, 0.72); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.35, 1.15, 0.6), a.r * 0.5); diffuseColor.rgb *= ${LEAFY};
+        if (furzy * uSeason2.w > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.235, 0.118, 0.006) * (0.55 + 0.9 * leaf), smoothstep(0.0, 0.2, uSeason2.w * (0.45 + 0.35 * max(0.0, vOut.y)) - texture2D(uNoise, vWorld.xz * 0.043).b * 0.9 - b.a * 0.6 + 0.05));
         float bump = leaf * 0.8;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1);
@@ -57,6 +60,12 @@ export function shrub(x, z, n) {
   if (SCRUB.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) { const k = rand(Math.floor(x / 7) * 2.3 + Math.floor(z / 7) * 5.1) * 0.7 + rand(n) * 0.3; return k < 0.62 ? [0.036, 0.054, 0.021] : k < 0.84 ? [0.047, 0.064, 0.024] : [0.066, 0.056, 0.026]; }
   const t = 0.6 * rand(Math.floor(x / 9) * 3.1 + Math.floor(z / 9) * 7.7) + 0.4 * rand(n);
   return t < 0.45 ? [0.092, 0.125, 0.076] : t < 0.7 ? [0.042, 0.072, 0.028] : [0.055, 0.092, 0.027];
+}
+
+// Gorse (kind 4): dark olive-green, some of it paler with new growth, a bush here and there brown with age. By eye from P2040, P2138 and P2078.
+function furze(x, z, n) { // the blue below nothing tells the shaders, which set it right, that it is gorse: it flowers in spring
+  const t = 0.5 * rand(Math.floor(x / 11) * 3.7 + Math.floor(z / 11) * 6.1) + 0.5 * rand(n);
+  return t < 0.5 ? [0.054, 0.065, -0.033] : t < 0.88 ? [0.072, 0.081, -0.039] : [0.078, 0.066, -0.036];
 }
 
 // Hedges of escallonia, dark and let grow, with small red flowers, where photographs show it: x and z from, x and z to, how much taller than the laser survey's.
@@ -205,12 +214,12 @@ export async function createPlants(ctx, load) {
   const near = [0, 1, 2, 3].map((k) => crown(k, 3 + k, 1)), mid = [0, 1, 2, 3].map((k) => crown(k, 5 + k, 0)), far = [0, 1, 2, 3].map((k) => crown(k, 5 + k, -1));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), blocks = [];
   for (const [key, list] of cells) {
-    const kind = +key.split(',')[2], levels = [near, mid, far].map((g) => new THREE.InstancedMesh(g[kind], kind === 3 ? palm : many, list.length)), [full] = levels;
+    const gorse = key.endsWith(',4'), kind = gorse ? 2 : +key.split(',')[2], levels = [near, mid, far].map((g) => new THREE.InstancedMesh(g[kind], kind === 3 ? palm : many, list.length)), [full] = levels;
     let k = 0;
     for (const i of list) {
       const x = d[i] / 2, z = d[i + 1] / 2, h = d[i + 3] / 10, r = d[i + 4] / 10, n = seedAt(x, z);
       P.set(x, d[i + 2] / 10 - 0.5, z); Q.setFromAxisAngle(up, rand(n) * 6.28); const wide = kind === 3 ? 1.5 / r : 0.85 + 0.35 * rand(n + 3); S.set(r * 1.25 * wide, h * 1.02 + 0.5, r * 1.25 * (kind === 3 ? wide : 2.05 - wide)); M.compose(P, Q, S);
-      const v = 0.75 + 0.5 * rand(n + 9); const q = x > 1895.4 && x < 1898 && z > -6049 && z < -6019 ? [0.10, 0.060, 0.027] : shrub(x, z, n); /* rust-brown behind the lower field's wall at St Martin's campsite (P960) */ kind === 1 ? C.setRGB(0.043 * v, 0.066 * v, 0.033 * v) : kind === 2 || (kind === 0 && h < 6) ? C.setRGB(q[0] * v, q[1] * v, q[2] * v) : kind === 3 ? C.setRGB(0.13 * v, 0.18 * v, 0.08 * v) : C.setRGB(0.047 * v, 0.076 * v, 0.031 * v);
+      const v = 0.75 + 0.5 * rand(n + 9); const q = x > 1895.4 && x < 1898 && z > -6049 && z < -6019 ? [0.10, 0.060, 0.027] : gorse ? furze(x, z, n) : shrub(x, z, n); /* rust-brown behind the lower field's wall at St Martin's campsite (P960) */ kind === 1 ? C.setRGB(0.043 * v, 0.066 * v, 0.033 * v) : kind === 2 || (kind === 0 && h < 6) ? C.setRGB(q[0] * v, q[1] * v, q[2] * v) : kind === 3 ? C.setRGB(0.13 * v, 0.18 * v, 0.08 * v) : C.setRGB(0.047 * v, 0.076 * v, 0.031 * v);
       full.setMatrixAt(k, M); full.setColorAt(k, C); k++;
     }
     full.computeBoundingSphere();

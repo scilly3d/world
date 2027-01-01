@@ -14,11 +14,14 @@ function* pieces(a, b, low, high) {
   const c = p < 0 || q < 0 ? a + ((b - a) * p) / (p - q) : null, [s, e] = c === null ? [a, b] : p < 0 ? [c, b] : [a, c]; if (e - s > 0.01) yield [s, e, low(s), low(e), Math.max(low(s), high(s)), Math.max(low(e), high(e))];
 }
 
+// The same, cut first wherever the line above bends (`bends`: [u, ...]), since each part runs straight from end to end.
+function* bent(a, b, low, high, bends) { const us = [a, ...bends.filter((u) => u > a + 0.01 && u < b - 0.01).sort((p, q) => p - q), b]; for (let i = 1; i < us.length; i++) yield* pieces(us[i - 1], us[i], low, high); }
+
 // A quay's wall of cast blocks (Higher Town Quay, P711, P844): level courses between upright joints, each block a little proud of the dark between, a band over them cast to the slope of the quay, and a beam along its edge.
-// f: along the wall, o out to the water. u0, u1; top: u => height of its edge, which may slope or come down as a flight of steps does; joints: where the upright ones are; first: u => the height the uppermost whole course reaches to; high: of a course; beam: its height, 0 for none; band: false where the blocks go right up;
+// f: along the wall, o out to the water. u0, u1; top: u => height of its edge, which may slope or come down as a flight of steps does (top.bends: [u, ...] where it stops going straight); joints: where the upright ones are; first: u => the height the uppermost whole course reaches to; high: of a course; beam: its height, 0 for none; band: false where the blocks go right up;
 // notches: [u, ...] where the beam is cut for a mooring iron, each `wide`; low: where the lowest course ends, plain below; tone: a colour, or (u, y) => colour; holes: the small round holes left in the middle of each block; vary: how far the blocks differ in lightness, and how near the brownest comes to the colour `patch`; row, from, above: where it lies on the painted coat (`coatOf`), and the height that row begins at, or u => height; base: u => height of its foot; sea: what is painted.
 export function blockQuay(m, f, { u0, u1, o = 0, top, joints = [], first, high = 1.2, beam = 0.45, band = true, notches = [], wide = 0.75, low = -2.7, gap = 0.03, proud = 0.03, tone = 0x8b877c, holes = true, vary = [0.22, 0], patch = 0x6b5a42, row = 0, from = 0, above = 5, base = () => SEABED, sea = {}, seed = 1 }) {
-  const A = typeof above === 'function' ? above : () => above, near = m.level > 1, hex = (u, y) => (typeof tone === 'function' ? tone(u, y) : tone), tide = { tide: [-0.9, 0.9], much: 0.7, slime: 0x2b2a1a, brown: 0x4a4436 };
+  const bends = top.bends ?? [], A = typeof above === 'function' ? above : () => above, near = m.level > 1, hex = (u, y) => (typeof tone === 'function' ? tone(u, y) : tone), tide = { tide: [-0.9, 0.9], much: 0.7, slime: 0x2b2a1a, brown: 0x4a4436 };
   const face = (a, b, ya, yb, za, zb, k = 1, out = o, brown = 0) => { // one flat piece, and its place on the coat
     const at = [[a, out, za], [b, out, zb], [b, out, yb], [a, out, ya]], h = blendHex(hex((a + b) / 2, (ya + zb) / 2), patch, brown);
     if (m.coat) { m.coat.push({ row, s: [from + a - u0, from + b - u0], d: [A(a) - za, A(b) - zb, A(b) - yb, A(a) - ya], at: at.map((p) => f.at(...p)), hex: h, dark: k, sea: { drips: 0.5, lime: 0.25, spots: 0.12, black: [1.2, -0.4, 0.5], ...sea }, joints: 0 }); return; }
@@ -26,16 +29,16 @@ export function blockQuay(m, f, { u0, u1, o = 0, top, joints = [], first, high =
   const block = (a, b, ya, yb, za, zb, k, hole) => { face(a, b, ya, yb, za, zb, k, o, vary[1] * chance(seed + a * 1.73 + ya * 2.9) ** 2); if (m.coat) return; const e = { ...shade(of('concrete', hex(a, ya)), 0.6), whole: true }, i = o - proud;
     m.flat(f, [[a, i, ya], [a, o, ya], [a, o, za], [a, i, za]], [-1, 0, 0], e); m.flat(f, [[b, i, yb], [b, o, yb], [b, o, zb], [b, i, zb]], [1, 0, 0], e); m.flat(f, [[a, i, za], [b, i, zb], [b, o, zb], [a, o, za]], [0, 0, 1], e); m.flat(f, [[a, i, ya], [b, i, yb], [b, o, yb], [a, o, ya]], [0, 0, -1], e);
     if (hole && m.level > 2) { const u = (a + b) / 2, y = (ya + yb + za + zb) / 4; m.flat(f, Array.from({ length: 8 }, (_, j) => [u + 0.035 * Math.cos(j * 0.785), o + 0.016, y + 0.05 * Math.sin(j * 0.785)]), [0, 1, 0], { ...GAP, whole: true }); } };
-  if (!near && !m.coat) { const us = [u0, ...joints.filter((u, i) => i % 3 === 0 && u > u0 + 0.5 && u < u1 - 0.5 && m.level >= 1), u1]; for (let i = 1; i < us.length; i++) { const [a, b] = [us[i - 1], us[i]]; for (const [lo, hi] of [[SEABED, -0.9], [-0.9, 0.9], [0.9, 99]]) for (const q of pieces(a, b, (u) => Math.max(lo, base(u)), (u) => Math.min(hi, top(u)))) face(...q); } return; }
+  if (!near && !m.coat) { const us = [u0, ...joints.filter((u, i) => i % 3 === 0 && u > u0 + 0.5 && u < u1 - 0.5 && m.level >= 1), u1]; for (let i = 1; i < us.length; i++) { const [a, b] = [us[i - 1], us[i]]; for (const [lo, hi] of [[SEABED, -0.9], [-0.9, 0.9], [0.9, 99]]) for (const q of bent(a, b, (u) => Math.max(lo, base(u)), (u) => Math.min(hi, top(u)), bends)) face(...q); } return; }
   const us = [u0, ...joints.filter((u) => u > u0 + 0.15 && u < u1 - 0.15), u1], g = gap / 2, under = (u) => top(u) - (beam ? beam + gap : 0);
-  if (!m.coat) for (const q of pieces(u0, u1, base, under)) m.flat(f, [[q[0], o - proud, q[2]], [q[1], o - proud, q[3]], [q[1], o - proud, q[5]], [q[0], o - proud, q[4]]], [0, 1, 0], { ...GAP, whole: true });
+  if (!m.coat) for (const q of bent(u0, u1, base, under, bends)) m.flat(f, [[q[0], o - proud, q[2]], [q[1], o - proud, q[3]], [q[1], o - proud, q[5]], [q[0], o - proud, q[4]]], [0, 1, 0], { ...GAP, whole: true });
   for (let i = 1; i < us.length; i++) {
     const a = us[i - 1] + (i > 1 ? g : 0), b = us[i] - (i < us.length - 1 ? g : 0), mid = (a + b) / 2, head = first(mid), luck = (n) => 1 - vary[0] * 0.55 + vary[0] * chance(seed + i * 7.7 + n * 3.1);
     if (beam) { const cuts = notches.filter((n) => n > a && n < b).flatMap((n) => [n - wide / 2, n + wide / 2]), list = [a, ...cuts, b]; for (let k = 0; k < list.length; k += 2) { const [p, q] = [list[k], list[k + 1]]; if (q - p > 0.02) block(p, q, top(p) - beam, top(q) - beam, top(p), top(q), 1.04 * luck(40)); } }
-    if (band) for (const q of pieces(a, b, (u) => Math.max(base(u), head + g), under)) block(...q, luck(30));
-    for (let y = head, n = 0; y > low; y -= high, n++) for (const q of pieces(a, b, (u) => Math.max(base(u), y - high + g), (u) => Math.min(y - g, band ? 99 : under(u), under(u)))) block(...q, luck(n), q[4] - q[2] > high * 0.7);
+    if (band) for (const q of bent(a, b, (u) => Math.max(base(u), head + g), under, bends)) block(...q, luck(30));
+    for (let y = head, n = 0; y > low; y -= high, n++) for (const q of bent(a, b, (u) => Math.max(base(u), y - high + g), (u) => Math.min(y - g, band ? 99 : under(u), under(u)), bends)) block(...q, luck(n), q[4] - q[2] > high * 0.7);
   }
-  const last = first((u0 + u1) / 2), foot = last - Math.ceil((last - low) / high) * high; if (!m.coat) for (const q of pieces(u0, u1, base, (u) => Math.min(foot + high, under(u)))) face(q[0], q[1], q[2], q[3], q[4], q[5], 0.7, o - proud + 0.004);
+  const last = first((u0 + u1) / 2), foot = last - Math.ceil((last - low) / high) * high; if (!m.coat) for (const q of bent(u0, u1, base, (u) => Math.min(foot + high, under(u)), bends)) face(q[0], q[1], q[2], q[3], q[4], q[5], 0.7, o - proud + 0.004);
 }
 
 // The place for a mooring iron in such a beam: cut back from the face and the edge, a bright bar across its mouth, a broad yellow line painted round it on the deck (P978, P711). u: its middle; top: u => height of the deck; wide, deep (in from the edge), down; paint: false for none.
@@ -56,7 +59,7 @@ export function quaySteps(m, f, { head: [a, p], foot: [b, q], o0, o1, n, run = b
 }
 
 // Where the wall under an open side of such steps ends: the line through the foot of every riser, and the landing. Of the same head, foot and n.
-export const underSteps = ({ head: [a, p], foot: [b, q], n }) => (u) => Math.max(q, p - ((p - q) / n) * (1 + ((u - a) * n) / (b - a)));
+export const underSteps = ({ head: [a, p], foot: [b, q], n }) => Object.assign((u) => Math.max(q, p - ((p - q) / n) * (1 + ((u - a) * n) / (b - a))), { bends: [a + ((b - a) * (n - 1)) / n] });
 
 // A baulk of timber grey with the sea, bolted along a slope or a wall's face as a fender: from [u, y] to [u, y] along its upper edge; high, thick.
 export function seaBaulk(m, f, [a, p], [b, q], o, { high = 0.34, thick = 0.16, look = of('boards', 0x4b443a) } = {}) {

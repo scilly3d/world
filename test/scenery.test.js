@@ -274,3 +274,12 @@ test('what stands on a hill is as near to the eye beside it as by the shore', ()
   const daymark = new Squares({ buildings: { buildings: [] }, quays: { quays: [] }, walls: { walls: [] } }).build({ kind: 'built', key: '67,-98', side: 62.5, level: 1, year: 2026 });
   assert.ok(daymark.tops[0] > 40 && Math.abs(daymark.tops[1] - 60.1) < 0.2, `${daymark.tops}`);
 });
+
+test('nothing stands over the steps let into Higher Town Quay', () => {
+  const l = LANDMARKS.find((k) => k.name === 'Higher Town Quay'), t = [-0.95554, 0.29485], n = [-0.29485, -0.95554];
+  for (const level of [1, 3]) { const m = new Mesh(); l.near(m, level);
+    for (let i = 0; i < m.index.length; i += 3) { // where each triangle standing just behind the face crosses the middle of the steps
+      const p = [0, 1, 2].map((j) => { const k = m.index[i + j] * 3, x = m.position[k] - 3085.95, z = m.position[k + 2] + 5152.61; return [x * t[0] + z * t[1], x * n[0] + z * n[1], m.position[k + 1]]; }); if (p.some((q) => q[1] < -0.06 || q[1] > 0.05)) continue;
+      const ys = p.flatMap((a, j) => { const b = p[(j + 1) % 3], s = (6 - a[0]) / (b[0] - a[0]); return s >= 0 && s <= 1 ? [a[2] + (b[2] - a[2]) * s] : []; }); for (const y of ys) assert.ok(y < 0.2, `level ${level}: ${y.toFixed(2)} m over the sixth metre of the steps`);
+    } }
+});

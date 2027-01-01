@@ -44,3 +44,9 @@ test('things are called after the names their makers gave them', () => {
   const code = told("const A1 = 1, IRON = { layer: 0 };\nexport function slated(m, f) {}\n"); assert.match(code, /mark\('IRON', IRON\)/); assert.match(code, /slated = scenerySays\.within\('slate', slated\)/);
   const parts = sortOut(gather(squares, want), { at: [0, 0, 0], white, sizes: {} }), surfaces = new Set(parts.map((p) => p.material.surface)); assert.ok(surfaces.size > 3, [...surfaces].join());
 });
+
+test('no quay is left without its stains', async () => {
+  const { COATS } = await import('../tools/export/coats.mjs'), page = fs.readFileSync(new URL('../src/scenery/index.js', import.meta.url), 'utf8');
+  const worn = [...page.matchAll(/coat\([^;]*?'([\w-]+)\.webp'/g)].map((m) => m[1]); assert.ok(worn.length > 2); for (const w of worn) assert.ok(COATS[w], `${w}: add it to tools/export/coats.mjs`);
+  for (const [name, make] of Object.entries(COATS)) for (const c of make(2027, read('quays'))) { assert.ok(c.position.length > 9, name); assert.equal(c.position.length / 3, c.uv.length / 2); }
+});

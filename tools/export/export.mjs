@@ -20,8 +20,8 @@ const PLACES = { 'par-beach': [2700, -5600, 3350, -5000] };
 const read = (n) => JSON.parse(fs.readFileSync(`${ROOT}public/scenery/${n}.json`)), hashOf = (...parts) => { const h = createHash('sha256'); for (const p of parts) h.update(p); return h.digest('hex').slice(0, 20); };
 
 const TOOL = hashOf(...['stuff.mjs', 'build.mjs', 'glb.mjs', 'look.mjs', 'export.mjs'].map((f) => fs.readFileSync(new URL(f, import.meta.url)))); // another tool, other files
-const PICTURES = { plain: ['plain.colour.png'], window: ['window.colour.png'], glasshouse: ['glasshouse-glass.colour.png'], 'quay-wall': ['quay-wall.colour.jpg'], 'quay-sea-wall': ['quay-sea-wall.colour.jpg'] };
-const picturesOf = (p) => PICTURES[p] ?? [`${slug(p)}.colour.jpg`, `${slug(p)}.orm.png`, `${slug(p)}.normal.png`];
+const PICTURES = { plain: ['plain.colour.png'], window: ['window.colour.png'], glasshouse: ['glasshouse-glass.colour.png'] };
+const picturesOf = (p) => PICTURES[p] ?? (p.startsWith('coat ') ? [`${p.slice(5)}.colour.jpg`] : null) ?? [`${slug(p)}.colour.jpg`, `${slug(p)}.orm.png`, `${slug(p)}.normal.png`];
 
 // The glTF materials of a file, and the pictures they use between them.
 function dress(parts) {
@@ -91,15 +91,16 @@ async function main() {
   if (failed.length) process.exitCode = 1;
 }
 
-// The stained coats two quays wear (src/scenery/index.js, `coat`), each a skin of a picture a few millimetres off the wall it is on.
+// The stained coats quays wear, each a skin of a picture a few millimetres off the wall it is on (tools/export/coats.mjs).
 async function coats(out, box, year) {
-  const { skin, quaysOf } = await import('../../src/scenery/quays.js'), { seaWallCoat } = await import('../../src/scenery/made/quayseawall.js'), sharp = (await import('sharp')).default, done = [];
-  for (const [name, list] of [['quay-wall', quaysOf(read('quays'), year).map(skin).filter(Boolean)], ['quay-sea-wall', [seaWallCoat(year >= 2015)]]]) {
+  const { COATS } = await import('./coats.mjs'), sharp = (await import('sharp')).default, done = [];
+  for (const [name, make] of Object.entries(COATS)) {
+    const list = make(year, read('quays'));
     const position = list.flatMap((c) => Array.from(c.position)); if (!position.length || !position.some((x, i) => i % 3 === 0 && x > box[0] && x < box[2] && position[i + 2] > box[1] && position[i + 2] < box[3])) continue;
     const at = [Math.round(position[0]), 0, Math.round(position[2])], n = position.length / 3, normal = list.flatMap((c) => Array.from(c.normal)), lo = [0, 1, 2].map((k) => position.reduce((m, v, i) => (i % 3 === k ? Math.min(m, v) : m), Infinity)), hi = [0, 1, 2].map((k) => position.reduce((m, v, i) => (i % 3 === k ? Math.max(m, v) : m), -Infinity));
     for (let i = 0; i < normal.length; i += 3) { const l = Math.hypot(normal[i], normal[i + 1], normal[i + 2]) || 1; for (const k of [0, 1, 2]) normal[i + k] /= l; }
     await sharp(`${ROOT}public/scenery/${name}.webp`).jpeg({ quality: 92, chromaSubsampling: '4:4:4' }).toFile(`${out}/textures/${name}.colour.jpg`);
-    const part = { material: { name: `concrete.${name}`, surface: 'concrete', picture: name, rough: 0.9 }, position: new Float32Array(position.map((v, i) => v - at[i % 3])), normal: new Float32Array(normal), uv: new Float32Array(list.flatMap((c) => Array.from(c.uv, (v, i) => (i % 2 ? 1 - v : v)))), index: Uint32Array.from({ length: n }, (_, i) => i) };
+    const part = { material: { name: `concrete.${name}`, surface: 'concrete', picture: `coat ${name}`, rough: 0.9 }, position: new Float32Array(position.map((v, i) => v - at[i % 3])), normal: new Float32Array(normal), uv: new Float32Array(list.flatMap((c) => Array.from(c.uv, (v, i) => (i % 2 ? 1 - v : v)))), index: Uint32Array.from({ length: n }, (_, i) => i) };
     const file = `coat_${name}.glb`, bytes = writeGlb(`${out}/${file}`, { name: `coat_${name}`, at, parts: [{ ...part, material: 0 }], ...dress([part]) }); done.push({ file, kind: 'coat', origin: at, min: lo.map((v) => +v.toFixed(2)), max: hi.map((v) => +v.toFixed(2)), triangles: n / 3, materials: 1, bytes, surfaces: { concrete: n / 3 }, same: hashOf(Buffer.from(part.position.buffer)) });
   }
   return done;

@@ -15,7 +15,7 @@ node tools/export/export.mjs --out DIR --all --measure            # writes no mo
 |---|---|
 | `built_A_B.glb` | everything built in a square of 250 m: x from A × 250, z from B × 250 |
 | `walls_A_B.glb` | the field walls in a square of 1 km |
-| `coat_*.glb` | the stained coats of Lower Town Quay and of the sea wall at St Mary's Quay, 8 to 12 mm off the walls they cover |
+| `coat_*.glb` | the stained coats some quays wear, 8 to 12 mm off the walls they cover (`coats.mjs`: a new one goes in there) |
 | `models/*.glb` | the things modelled in Blender, in full, one file for each paint a thing is given |
 | `textures/` | pictures the built files share, which they name by a path beside them |
 | `manifest.json` | every file with its bounds, its origin and its size, where each model stands (`placed`), and every surface by name |
@@ -33,6 +33,10 @@ The names come from the code. Most say what picture a wall has (`granite ashlar`
 ## Keeping it up to date
 
 Run it again with the same `--out`. It builds every square in memory, compares it with what it wrote last time, and writes only what has changed; what has gone is deleted. A change to the exporter itself writes everything again.
+
+## How big it is
+
+Measured on 2027-01-01: Par Beach, 2700,-5600 to 3350,-5000, is 20 M triangles, 2.2 GB with its pictures and models, and takes about 70 s with four workers; run again with nothing changed, 16 s. All the islands are about 300 M triangles and 28 GB without the models; the heaviest square, over 1 GB. So the files are made where they are used, and are not kept in a repository.
 
 ## What is not in it
 

@@ -27,12 +27,15 @@ the weather to begin with, what is afloat, what to do each frame, and the switch
 
 ## Kept between visits
 
-Row and explore keep every file of the islands on the device once it has been fetched, by a service worker, `src/store/sw.js`, which `vite.js` puts into their builds. Nothing that fetches has to know of it.
+Row and explore keep every file of the islands on the device once it has been fetched, by `src/store/page.js`, which fetches them, and a service worker, `src/store/sw.js`. `vite.js` puts both into their builds. Nothing that calls `fetch()` has to know of it.
 
 - On opening, the page and data's `files.json` are asked for anew. They give a hash for every file, and only a file whose hash has changed is fetched again. A page that is open is never reloaded, and goes on with the versions it opened with.
 - Both pages share what they keep of data. Old versions are thrown away on opening, unless another page of the site is open. Without the net, a page shows what it has.
 - It stops keeping more once the site takes half of what the browser allows it.
 - There is none in `npm run dev`, in the photo map, or in a build with another address for the data.
+- **Slow and broken connections.** The page downloads its own files, 6 at a time on a slow line. One that breaks off goes on from where it stopped, each is kept as soon as it is whole, and after 3 minutes with nothing arriving the page says so, with a button to try again. The worker must never carry a long download: browsers stop a worker that is at work for some minutes (less in some), and its downloads end with it.
+- So fetch with `fetch()` or THREE's file loaders, and pictures with `src/app/picture.js`, not with `TextureLoader` or an `<img>`. Before a worker of our own asks for something big, `await globalThis.__kept?.warm(urls)`.
+- The bar under `#load-status` goes by what a first visit weighs, `weighs` in the app's `vite.config.js`. `tools/store/weigh.cjs` measures it. Scripts over 2 MB are counted and resumed too.
 - A page can have only one service worker, so anything else that needs one goes in this file. If what is kept changes its form, give `STORE` a new name and delete the old one.
 - Playwright's `page.route` does not see what the worker answers on a published page: make the context with `serviceWorkers: 'block'`. To look with nothing kept, use a private window.
 
@@ -150,6 +153,11 @@ Draw no people in the model; the race adds the crews, and `board()` in `src/boat
 (`docs/ferries.md`). In gigs strokeside is
 **starboard**: oars 2, 4 and 6 are out to starboard (-X), 1, 3 and 5 to port ([races.md](https://github.com/scilly3d/row/blob/main/docs/races.md)). The game reads the
 side from the sign of the oar's x, and each rower sits on the side away from their oar.
+
+## Shown without a stumble
+The first time a new kind of material is drawn, three.js builds its program and waits for it: 0.1 to 1.6 s on a fast PC. So whatever loads while the page runs is made ready first and shown after:
+`o.visible = false; group.add(o); await ctx.ahead?.ready(o); shown = o;` (src/app/ahead.js). It builds the programs beside the page and sends the pictures one at a time. Before the first frame, and in tools, there is nothing to wait for and it gives null.
+A group that lists only what shows, or makes its meshes as it goes, names one of each sort with `ctx.ahead?.also(mesh)`, so that they are ready before they come into sight.
 
 ## Phone, licences and honesty
 

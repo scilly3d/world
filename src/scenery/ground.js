@@ -167,6 +167,7 @@ export async function groundMaterial(env, stones = false, scans = null) {
           stone *= 1.0 - 0.5 * smoothstep(0.42, 0.62, mid.b * 0.6 + broad.r * 0.4) * smoothstep(2.6, 4.0, y) * (1.0 - smoothstep(11.0, 17.0, y)); // black lichen in broad patches over the lower cliffs
           stone = mix(stone, c, smoothstep(0.42, 0.62, broad.b * 0.5 + mid.r * 0.5) * smoothstep(7.0, 12.0, y) * 0.6 * ${stones ? '0.0' : '1.0'});
           stone *= 1.0 - 0.42 * (1.0 - smoothstep(1.6, 4.5, y + (cut.y - 0.5) * 3.0)); // barnacles and damp
+          stone = mix(stone, mix(vec3(0.078, 0.064, 0.044), vec3(0.135, 0.108, 0.072), cut.z) * (0.35 + 0.7 * h), (1.0 - smoothstep(1.5, 2.5, y + (b - 0.5) * 1.2)) * 0.85); // short wrack and film up to about high water
           stone = mix(stone, vec3(0.42, 0.25, 0.06) * (0.4 + h), orange * 0.32 * smoothstep(0.4, 0.75, cut.z + 0.5 * (close.g - 0.5)));
           float weed = 1.0 - smoothstep(-0.2, 0.9, y + (b - 0.5) * 1.2);
           stone = mix(stone, mix(vec3(0.075, 0.062, 0.02), vec3(0.03, 0.028, 0.016), close.b) * (0.7 + 0.8 * close.a), weed * 0.93);
@@ -193,7 +194,7 @@ export async function groundMaterial(env, stones = false, scans = null) {
             lines *= mix(0.55, 1.0, close.g); float bits = smoothstep(-0.05, 0.05, shred - mix(0.86, 0.40, lines)); lines = mix(0.75 * lines, bits, near); // heaps where it is thick, scraps at the edges
             float dry = near * (1.0 - wet) * (1.0 - smoothstep(0.0, 0.3, lines)); vec2 tread = cobbles(xz * vec2(2.9, 3.3) + (close.rg - 0.5) * 0.6);
             float hollow = smoothstep(0.62, 1.0, tread.x) * step(0.35, tread.y) * smoothstep(0.42, 0.66, mid.b * 0.4 + close.g * 0.6); d *= 1.0 - 0.1 * hollow * dry; bump = max(bump, 0.0) - hollow * dry * 0.03;
-            d = mix(d, mix(vec3(0.050, 0.034, 0.018), vec3(0.13, 0.085, 0.035), shred * shred * 1.6) * (0.5 + 0.8 * close.b), lines * 0.92); } // the strand line
+            d = mix(d, mix(vec3(0.018, 0.013, 0.010), vec3(0.055, 0.037, 0.022), shred * shred * 1.6) * (0.5 + 0.8 * close.b), lines * 0.92); } // the strand line
           else if (kind == 2.0) { // cobbles and pebbles of pale granite, thrown up in banks: each a hand or two across
             vec2 big = cobbles(xz * 2.9), bit = cobbles(xz * 7.3 + 9.0); float whole = smoothstep(0.15, 0.4, big.x) * step(0.25, big.y), away = smoothstep(18.0, 70.0, far);
             vec2 one = mix(vec2(bit.x * 0.5, bit.y), vec2(0.35 + 0.65 * big.x, big.y), whole); float peb = mix(mix(texture2D(uNoise, xz * 0.83).g, texture2D(uNoise, xz.yx * 0.47).g, 0.4), 0.58, smoothstep(25.0, 140.0, far));

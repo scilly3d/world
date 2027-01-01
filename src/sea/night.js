@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { heavens } from './heavens.js';
 import { SKY_GLSL } from './sky-map.js';
 import { DATA } from '../app/data.js';
+import { picture } from '../app/picture.js';
 
 const FAINTEST = 6.5, base = DATA;
 
@@ -52,7 +53,7 @@ export class Night {
   // Fetched when night first comes near, so that a day costs nothing.
   load() {
     return (this.asked ??= (async () => {
-      const picture = (name) => new THREE.TextureLoader().loadAsync(`${base}sky/${name}.webp`), [milky, face, stars] = await Promise.all([picture('milkyway'), picture('moon'), fetch(`${base}sky/stars.bin`).then((r) => { if (!r.ok) throw new Error(`stars: ${r.status}`); return r.arrayBuffer(); })]);
+      const sky = (name) => picture(`${base}sky/${name}.webp`), [milky, face, stars] = await Promise.all([sky('milkyway'), sky('moon'), fetch(`${base}sky/stars.bin`).then((r) => { if (!r.ok) throw new Error(`stars: ${r.status}`); return r.arrayBuffer(); })]);
       milky.wrapS = THREE.RepeatWrapping; this.uniforms.uMilky.value = milky; this.uniforms.uMoonFace.value = face; this.make(new DataView(stars)); if (this.at) this.place(this.at);
     })().catch((e) => { console.warn('the night sky did not load', e); }));
   }

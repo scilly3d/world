@@ -79,7 +79,7 @@ test('a landmark made by hand stands where its far shape does, in few triangles 
 
 test('years leave out what was not there', () => {
   assert.ok(made('Bishop Rock Lighthouse', 1970).index.length < made('Bishop Rock Lighthouse', 1980).index.length);
-  const count = (year) => { const cells = meshCells(); addLandmarks(cells, year); let n = 0; for (const m of cells.all()) n += m.index.length; return n; };
+  const count = (year) => { const cells = meshCells(); addLandmarks(cells, year); let n = 0; for (const m of cells.all()) n += m.index.length; const near = new Mesh(LEAST[0.5]); addNearLandmarks(near, year, 0.5, () => true); return n + near.index.length; };
   assert.ok(count(1900) < count(1920) && count(1920) < count(1975));
 });
 
@@ -125,7 +125,7 @@ test('quays stand, reach the Scillonian, and take the place of the land', async 
 
 test('a quay whose deck slopes down to the beach has no gap between its deck and its walls', () => {
   const quays = JSON.parse(readFileSync(new URL('../public/scenery/quays.json', import.meta.url)));
-  for (const q of quaysOf(quays, 2026).filter((q) => q.ring[0].length > 2 && Math.min(...q.ring.map((p) => p[2])) < 1)) {
+  for (const q of quaysOf(quays, 2026).filter((q) => !q.made && q.ring[0].length > 2 && Math.min(...q.ring.map((p) => p[2])) < 1)) {
     const cells = meshCells(); addQuays(cells, [q], 2026);
     const faces = []; for (const m of cells.all()) for (let i = 0; i < m.index.length; i += 3) faces.push([0, 1, 2].map((j) => m.position.slice(m.index[i + j] * 3, m.index[i + j] * 3 + 3)));
     const area = q.ring.reduce((s, a, i) => { const b = q.ring[(i + 1) % q.ring.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);

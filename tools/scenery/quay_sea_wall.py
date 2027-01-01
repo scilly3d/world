@@ -1,14 +1,15 @@
-"""Paints the years of sea on the concrete of St Mary's Quay's sea wall: public/scenery/quay-sea-wall.webp, laid over it by `seaWallCoat` in src/scenery/made/quayseawall.js.
+"""Paints the years of sea on a quay's concrete. By itself, St Mary's Quay's sea wall: public/scenery/quay-sea-wall.webp, laid over it by `seaWallCoat` in src/scenery/made/quayseawall.js.
+With a name from quay_sea_wall.mjs, that quay's: public/scenery/NAME.webp. weed, barnacles: how many metres lower the weed and the barnacles lie there.
 Where each piece lies and how high it stands comes from quay_sea_wall.mjs. Read off P1118 (2024), P132, P762 and P209: black runs that end in points under every edge and joint, white lime washed out between them,
 gold lichen on the ledge, the blotched skirt past the bend, the nearly black end of the quay, the dark band over high water, weed and barnacles below. Where each run and blotch lies is by rule, with noise. No pixel of a photograph is in it.
-    python3 tools/scenery/quay_sea_wall.py"""
-import json, os, subprocess
+    python3 tools/scenery/quay_sea_wall.py [higher-town-quay]"""
+import json, os, subprocess, sys
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, zoom
 
-here = os.path.dirname(os.path.abspath(__file__)); plan = json.loads(subprocess.check_output(["node", f"{here}/quay_sea_wall.mjs"]))
-W = 4096; PX = W / plan["long"]; H = round(plan["rows"][-1] * PX); R = np.random.default_rng(1982); S = np.broadcast_to((np.arange(W) + .5) / PX, (H, W)); V = np.broadcast_to(((np.arange(H) + .5) / PX)[:, None], (H, W))
+here = os.path.dirname(os.path.abspath(__file__)); NAME = (sys.argv + ["quay-sea-wall"])[1]; plan = json.loads(subprocess.check_output(["node", f"{here}/quay_sea_wall.mjs", NAME]))
+W = plan.get("wide", 4096); PX = W / plan["long"]; H = round(plan["rows"][-1] * PX); R = np.random.default_rng(1982); S = np.broadcast_to((np.arange(W) + .5) / PX, (H, W)); V = np.broadcast_to(((np.arange(H) + .5) / PX)[:, None], (H, W))
 lin = lambda h: np.array([(lambda v: v / 12.92 if v < .04045 else ((v + .055) / 1.055) ** 2.4)(((h >> k) & 255) / 255) for k in (16, 8, 0)])
 ease = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))
 def noise(ps, pd, more=4, keep=.55):  # smooth, 0 to 1 about 0.5, its features ps metres long and pd high, with finer ones on them
@@ -31,7 +32,7 @@ for p in plan["pieces"]:
     top = plan["rows"][p["row"]]; (s0, s1), (a, b, c, d) = p["s"], p["d"]; sea = {"drips": .7, "lime": .3, "gold": 0, "spots": .3, "black": [3.1, 1.7, .75], **p["sea"]}
     i, j = max(0, round(s0 * PX)), min(W, round(s1 * PX)); t = ((np.arange(i, j) + .5) / PX - s0) / (s1 - s0); up, lo = top + a + (b - a) * t, top + d + (c - d) * t; rows = (np.arange(H) + .5)[:, None] / PX
     e = (rows - up) / np.maximum(1e-6, lo - up); on = (rows >= up - .6 / PX) & (rows < lo + 1.2 / PX); y = p["y"]; high = (y[0] + (y[1] - y[0]) * t) * (1 - e) + (y[3] + (y[2] - y[3]) * t) * e
-    w = np.ix_(range(H), range(i, j)); Y[w] = np.where(on, high, Y[w]); D[w] = np.where(on, rows - up, D[w]); T[w] = np.where(on, lo - up, T[w]); base[w] = np.where(on[..., None], lin(p["hex"]), base[w])
+    w = np.ix_(range(H), range(i, j)); Y[w] = np.where(on, high, Y[w]); D[w] = np.where(on, rows - up, D[w]); T[w] = np.where(on, lo - up, T[w]); base[w] = np.where(on[..., None], lin(p["hex"]) * p.get("dark", 1), base[w])
     for k, v in (("drips", sea["drips"]), ("lime", sea["lime"]), ("gold", sea["gold"]), ("spots", sea["spots"]), ("b0", sea["black"][0]), ("b1", sea["black"][1]), ("b2", sea["black"][2]), ("joint", p["joints"])): K[k][w] = np.where(on, v, K[k][w])
     tall = (lo - up).mean(); steep = abs(y[0] - y[3]) / max(tall, .01)
     if tall < .12 or steep < .3: continue
@@ -47,7 +48,7 @@ c = lay(c, lin(0xa9a493), K["spots"] * .75 * ease(.63, .7, noise(.11, .11, 2)) *
 c = lay(c, lin(0xa47b34), K["gold"] * .55 * ease(.42, .62, noise(.3, .2, 4, .65) + .25 * ease(.35, 0, D) - .12)); c = lay(c, BLACK, .5 * ease(.05, 0, D) * ease(.3, .6, mid) * (T > .3))
 j = np.where(K["joint"] > 0, np.abs(S - np.round(S / np.maximum(K["joint"], .1)) * K["joint"]), 9); c = lay(c, BLACK, .6 * ease(.05 + .35 * mid, 0, j) * ease(.35, .6, thin)); c = lay(c, lin(0x1c1a17), .85 * ease(1.1 / PX, .3 / PX, j)); c = lay(c, lin(0x1c1a17), .75 * ease(1.3 / PX, .3 / PX, D) * (T > .5))
 h = Y + 1.3 * (noise(3.2, 9, 3) - .5) + .9 * (streak - .5) + .35 * (fine - .5); wet = K["b2"] * ease(0, 1, (K["b0"] - h) / (K["b0"] - K["b1"])); c = lay(c, lin(0x25231d), wet * (.62 + .7 * (mid - .25)))
-weed = noise(.5, .5, 5, .65); c = lay(c, lin(0x3a4222), .6 * ease(1.9, 1.1, h) * ease(.42, .6, weed)); c = lay(c, lin(0x2a2411) * 1.0, ease(.95, .45, h) * (.55 + .5 * weed)); c = lay(c, lin(0x4a3d1a), ease(.7, .2, h) * ease(.52, .66, noise(.16, .34, 4, .65)) * .8)
-c = lay(c, lin(0x847f6f), .3 * ease(.6, .7, noise(.055, .05, 1)) * ease(1.5, 1.0, h) * ease(-1.6, -.9, h) * ease(.45, .6, noise(.9, .5, 3)))  # barnacles
-srgb = np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055); out = f"{here}/../../public/scenery/quay-sea-wall.webp"
+h += plan.get("weed", 0); weed = noise(.5, .5, 5, .65); c = lay(c, lin(0x3a4222), .6 * ease(1.9, 1.1, h) * ease(.42, .6, weed)); c = lay(c, lin(0x2a2411) * 1.0, ease(.95, .45, h) * (.55 + .5 * weed)); c = lay(c, lin(0x4a3d1a), ease(.7, .2, h) * ease(.52, .66, noise(.16, .34, 4, .65)) * .8)
+h += plan.get("barnacles", 0) - plan.get("weed", 0); c = lay(c, lin(0x847f6f), .3 * ease(.6, .7, noise(.055, .05, 1)) * ease(1.5, 1.0, h) * ease(-1.6, -.9, h) * ease(.45, .6, noise(.9, .5, 3)))  # barnacles
+srgb = np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055); out = f"{here}/../../public/scenery/{NAME}.webp"
 Image.fromarray((np.clip(srgb, 0, 1) * 255).round().astype("u1")).save(out, quality=80, method=6); print(W, H, os.path.getsize(out))

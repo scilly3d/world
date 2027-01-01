@@ -55,8 +55,8 @@ const rings = JSON.parse(readFileSync(here('../../public/scenery/quays.json'))).
 const toRing = (x, z) => { let best = 1e9; for (const r of rings) if (Math.hypot(r[0][0] - x, r[0][1] - z) < 400) r.forEach((a, i) => { const b = r[(i + 1) % r.length], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); }); return best; };
 
 const n = (v) => +v.toFixed(1), HEADS = Array.from({ length: 12 }, (_, i) => (i * Math.PI) / 6);
-// A boat as three rounds along her length, lying at heading h.
-const rounds = (b, h) => [-0.36, 0, 0.36].map((k) => { const d = b.back - k * b.long; return [b.x - Math.sin(h) * d, b.z - Math.cos(h) * d, b.long * 0.17 + 0.35]; });
+// A boat as three rounds along her length, lying at heading h; one that stands on the sand (dries) keeps her own.
+const rounds = (b, h, turn = b.home?.dries ? along(b.home.bow).heading : h) => [-0.36, 0, 0.36].map((k) => { const d = b.back - k * b.long; return [b.x - Math.sin(turn) * d, b.z - Math.cos(turn) * d, b.long * 0.17 + 0.35]; });
 const clash = (a, b) => { if (Math.hypot(a.x - b.x, a.z - b.z) > a.long + b.long + 8) return 0; let worst = 0; for (const h of HEADS) for (const p of rounds(a, h)) for (const q of rounds(b, h)) worst = Math.max(worst, p[2] + q[2] - Math.hypot(p[0] - q[0], p[1] - q[1])); return worst; };
 // How far a place is inside somebody's way, m (under 0: clear of all), to the nearest metre and kept.
 const fold = new Map(); for (const w of ways) { const k = `${Math.round(w[0] / 2)},${Math.round(w[1] / 2)}`; if (!(fold.get(k)?.[2] >= w[2])) fold.set(k, w); }
@@ -69,7 +69,7 @@ const both = (a, b) => (a.kind === 'work' || b.kind === 'work' || a.service.some
 const shallowest = async (b) => { let v = -99; for (const h of HEADS) for (const p of rounds(b, h)) v = Math.max(v, await deep(p[0], p[1])); return v; };
 const order = { seen: 0, likely: 1, told: 2, guess: 3 }, asked = Object.entries(HOMES).flatMap(([id, homes]) => homes.map((home) => ({ id, home, ...BOATS.find((b) => b.id === id) }))).sort((a, b) => order[a.home.sure] - order[b.home.sure] || b.dims.length - a.dims.length);
 for (const { id, home, dims, service, kind } of asked) {
-  const l = { id, home, service, kind, long: dims.length, back: dims.length / 2 + LEAD, ...berth(home, dims.length) }; let best = null;
+  const l = { id, home, service, kind, long: dims.length, back: dims.length / 2 + LEAD, ...berth(home, dims.length) }; let best = home.quay ? { ...l, moved: 0 } : null;
   for (let r = 0; r <= 320 && !best; r += 4) for (let k = 0; k < (r ? 16 : 1) && !best; k++) {
     const q = { ...l, x: l.x + Math.cos(k * 0.3927 + r) * r, z: l.z + Math.sin(k * 0.3927 + r) * r, moved: r };
     if (inWay(q) <= 0 && !launches.some((o) => both(q, o) && clash(q, o) > 0) && (home.dries || (await shallowest(q)) < -LOW - dims.draught)) best = q;

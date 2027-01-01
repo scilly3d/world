@@ -41,10 +41,10 @@ Made one at a time. Positions, plans and heights are off the LiDAR and OpenStree
 | Trig pillar by it | | place measured, size **the standard pillar's**, 1936 (when the first were built) **assumed** |
 | Signal station's ruin and concrete slab by it | about 1804 to 1815 | walls, doorway, fireplace and stump measured off the same photographs and the survey; it always stands |
 | Smaller ruin south of it | | every stone of its south face off one photograph (P1058); how deep they go **judged** |
-| Bishop Rock | 1858, raised by 1887; 49 m; light 44 m above high water (Trinity House); helideck 1976 (Wikipedia) | before 1976 it has no helideck. The LiDAR only caught its foot |
-| Round Island | 1887, light 55 m above high water | |
+| Bishop Rock | 1858, raised by 1887; 49 m; light 44 m above high water (Trinity House); helideck 1976 (Wikipedia) | `made/bishoprock.js`: off two photographs solved together with the drum's breadth and top (LiDAR) and the height of the light; the deck 49.8 m above sea. Before 1976 it has no helideck, before 2011 no sun panels (none in 2005). Its windows on the west and north are not drawn: no photograph shows them |
+| Round Island | 1887, light 55 m above high water | `made/roundislandlight.js`: off three photographs solved with the station, within 20 cm of one another; the north-west window **judged** |
 | St Agnes | first lit 1680 | top 48.8 m above sea by LiDAR |
-| Peninnis | 1911, 14 m, light 36 m above high water | |
+| Peninnis | 1911, 14 m, light 36 m above high water | `made/peninnis.js`: off four photographs solved with the LiDAR, 14.1 m high; the gallery's hidden side and the paving behind **judged** |
 | Star Castle | 1593 | plan off five photographs solved together and the LiDAR (`src/scenery/made/starcastle.js`); its west side and the ditch are judged |
 | Cromwell's Castle | 1651 to 1652 | platform and tower off the LiDAR |
 | Old Blockhouse, Tresco | 1548 to 1552; platform 2.1 m high, sides, doorway 1.4 by 1.8 m, seven steps and the later room of 3.5 by 2.6 m (Historic England, list entry 1013662) | walls, room, chimney, steps and boulders off four photographs solved together (P375, P1592 to P1594) and the LiDAR (`src/scenery/made/oldblockhouse.js`); the faces towards the sea and the paving are judged |
@@ -70,6 +70,9 @@ sunk, by `carver`; the heights that boats meet are not changed.
 St Mary's Quay has its sea wall made by hand (`src/scenery/made/quayseawall.js`), from the head of 2015 to The Mermaid's gate: cross-sections measured on the laser survey and set
 against P1118, P184, P108 and P1138. quays.js leaves those edges out (`drawn` in quays.json). How the wall goes on under water, the back of the steps at the head and each stone's place are **judged**. The setts on the road and the old quay (`quaypaving.js`) have their size and lie from P184 and P108, their places **by eye**. The lifeboat lies on her mooring off it: [lifeboat.md](lifeboat.md).
 Its concrete wears a painted skin, `public/scenery/quay-sea-wall.webp` (4096 x 642), made by `python3 tools/scenery/quay_sea_wall.py` from the wall's own pieces: joints, black runs, lime, gold lichen on the ledge, weed, barnacles and the dark band over high water. Run it again after changing the wall's shape or its `cast` and `wet` bands. Where each run and blotch lies is by rule; how strong they are on each part is off P1118, P1190 and P403.
+
+Higher Town Quay was rebuilt between 2006 and 2008 (the contractor's page, cgrgroup.com, and P810 of 2007 against P870 and P711): the old shape stands until 2007, and since 2008 the one made by hand (`src/scenery/made/highertownquay.js`; `made` in quays.json, whose ring then only says where the deck is).
+It was measured from P711, P844, P868, P870 and P705 solved together, and the laser survey: its line, slope, blocks, mooring places, both flights of steps, rails, the pole with its red frame. Seen close in P734 and P978; its seaward side in P881. **Judged**: which mooring place the bollard is by (P978; it is not there in P711 of 2017), the joints across the deck, how the walls and steps go on under water. What lies about at its root is as in the survey of 2023, its exact places **by eye**. Its painted coat is `public/scenery/higher-town-quay.webp`: `python3 tools/scenery/quay_sea_wall.py higher-town-quay`, again after any change to its walls.
 
 Lower Town Quay is made from photographs of its deck and its sides: pale concrete, grooved crosswise with a crease part way out
 (`ribs` in quays.json), mooring rings in rusty pockets along the west edge and a post with black cones at the end. How far apart the
@@ -307,6 +310,7 @@ Low fields behind the dunes on Bryher and Tresco are pasture: only ground the se
 **Shore.** From the top: a band of pale grey-white boulders or cobbles (Old Town, Green Bay, Periglis), golden-tan ones below it, black-brown weed on the lowest,
 then orange-brown weed breaking the surface for 30 to 100 m out. Sand is white when dry and honey when wet, with two dark lines of wrack along most beaches. Offshore, dark
 beds of weed over turquoise. White-grey blocks of rock armour at the east end of Porthcressa. Carns are rounded grey-pink, white and orange with lichen on top.
+How dark it is was measured on 1 January 2027 in nine photographs, seven of them lined up with the survey (P2022, P2025, P2032, P2053, P2085, P2086, P2091, P2131, P2155), beside the sand or turf in the same picture: weed, growing or cast up, sends back a tenth to a fifth of what dry sand does; stones between the tides, up to 1.5 m above mean sea level on a sheltered shore and 2.5 m on an open one (neaps come to 1.4 m, springs to 2.8 m), a fifth to two fifths, browner than sand. `stain` in `stones.js` and the same line in `ground.js` paint that; the game's weed had been four to eight times too light.
 
 **Hugh Town.** Bare stone and white or cream render about equally, ochre lichen on ridges and many slates, many box dormers, solar panels, white shelters set into the
 Porthcressa promenade wall, wooden steps to the beach, a run of pastel cottages along the Parade, and boat sheds at Porthmellon with brown-red roofs and grey board gables.
@@ -448,7 +452,7 @@ Five sites: St Martin's, Troytown, Bryher, the Garrison and Pelistry. Each year 
 - After moving a pitch: `node tools/close/rest.mjs`. Far tents have about 400 triangles each (`node tools/close/camp.mjs`); each kind is one draw call.
 
 ## Smoke, washing and things that have moved
-**Smoke** (`smoke.js`): a ribbon from a chimney pot, blown by the one wind. `tools/scenery/flues.mjs` finds the pots by building every house (about 970 on 600 houses) and `merge.mjs` runs it. How many smoke is **judged** (`LIT`, `HOURS`): about half on a January evening, one in thirty in July. No house is known to have a fire.
+**Smoke** (`smoke.js`): soft puffs, 24 to a chimney, each facing the eye, that rise, lean over in the one wind, swell and thin away over 18 s. All the plumes are one draw call of at most 2,700 triangles. They drift at about 1 m/s in a light air and never over 2.4 (`drift`), well under the wind itself: **judged**, as the true speed looked hurried (Andy, 2027-01-01). `tools/scenery/flues.mjs` finds the pots by building every house (about 970 on 600 houses) and `merge.mjs` runs it. How many smoke is **judged** (`LIT`, `HOURS`): about half on a January evening, one in thirty in July. No house is known to have a fire.
 **Washing** (`washing.js`, `clothes.js`): on lines and airers that photographs show (`washingLine` and `openAirer` of the kit, found by the same tool), and on 28 lines in gardens that are **made up** (`GARDENS`), on level ground behind houses. Out between 9 and early evening when it is dry and the wind is under 11 m/s. How often is judged.
 **Moved** (`MOVES` in `close.js`): three boat trailers on St Martin's and the Super Dexta with her cart stand in one of two or three places, by the day. The first is the photographed one; the others are judged. The Zetor, the Ford and the Ferguson never move.
 None of these show where there is no date, as on the photo map: there only what photographs show is drawn.

@@ -280,6 +280,9 @@ export default {
   launches: {
     'sea-king mary': [499.3, -932.5],
     'red-boat mary': [200.4, -700.8],
+    'hustler martins': [3055.2, -5145.3],
+    'hunter mary': [170.7, -715.9],
+    'blue-motor-boat mary': [173, -718.7],
     'angelus mary': [307, -922.1],
     'seahorse mary': [492.3, -956.5],
     'guiding-star mary': [362.7, -946.2],

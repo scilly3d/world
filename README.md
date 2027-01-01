@@ -18,7 +18,7 @@ cd ../explore && npm install && npm run dev               # http://localhost:517
 The repositories stand side by side in one folder. An app uses the world that is beside it, so a change here shows there at once. `npm run dev` in this repository serves its own trial pages:
 `/tools/kit/sheet.html` (the building kit), the viewers in `tools/gigs`, `tools/birds` and `tools/animals`, and `/webgpu.html` (a trial of WebGPU).
 
-Every pull request is tested, and row, explore and the photo map are tested and built with it. A merge to main gets a version (`v1`, `v2` ...), which row and explore take up, test and publish by themselves, within about half an hour.
+Every pull request is tested, and row, explore and the photo map are tested and built with it. A merge to main gets a version (`v1`, `v2` ...), and row and explore are told to take it up, test it and publish. Telling them uses the secret `APPS_TOKEN`, a token that can only start and stop jobs in those two repos.
 
 ## Using it in a page
 

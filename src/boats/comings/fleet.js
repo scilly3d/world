@@ -59,10 +59,10 @@ class Gear {
 }
 
 // b: a boat of scenery/harbour.js: a yacht, { kind, size, hull }, or the fishing boat, { boat }, who comes from the catalogue. Resolves to { group, show(distance, finer), sails, gear }.
-export async function draw(b, env, year) {
+export async function draw(b, env, year, ahead) {
   const group = new THREE.Group(), body = new THREE.Group(); group.rotation.order = 'YXZ'; group.visible = false; group.add(body);
   if (b.boat) { const gear = new Gear(await model('pot-lite'), env); body.add(await loadBoat(b.boat, year), gear.group); group.name = b.boat.name; return { group, body, sails: null, gear, show() {} }; } // her full model comes by itself
   const name = `way-${b.kind}`, lite = hull(await model(`${name}-lite`), b.hull, env), sails = new Sails(b.kind, env); body.scale.setScalar(b.size); body.add(lite, sails.group); group.name = 'a yacht under way'; let full = null, asked = false;
-  const show = (d, finer) => { const want = finer >= 1.3 && d < 40 * finer; if (want && !asked) { asked = true; model(name).then((m) => { full = hull(m, b.hull, env); full.visible = false; body.add(full); }, (e) => console.warn(`${name}: no full model`, e)); } if (full) { full.visible = want; lite.visible = !want; } };
+  const show = (d, finer) => { const want = finer >= 1.3 && d < 40 * finer; if (want && !asked) { asked = true; model(name).then(async (m) => { const o = hull(m, b.hull, env); o.visible = false; body.add(o); await ahead?.ready(o); full = o; }, (e) => console.warn(`${name}: no full model`, e)); } if (full) { full.visible = want; lite.visible = !want; } };
   return { group, body, sails, gear: null, show };
 }

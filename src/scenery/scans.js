@@ -19,18 +19,21 @@ const work = (message) => new Promise((ok, no) => {
   w.onerror = (e) => { w.terminate(); no(new Error(e.message || 'the scans did not load')); };
   w.postMessage(message);
 });
+const here = (urls) => globalThis.__kept?.warm(urls); // on the device first, as the worker's own downloads may be cut off (../store/page.js)
 const facts = () => fetch(`${base}scans.json`).then((r) => { if (!r.ok) throw new Error(`scans.json: ${r.status}`); return r.json(); });
 
 // The light material's own pictures (textures.js) with the scans brought down into them: the same size and the same one read a pixel, so a phone pays nothing
 // more a frame. Resolves to the metres each layer's tile covers. What is not here stays as drawn: concrete, as its noise weathers all the others, and glasshouses.
 export const LIGHT = ['rubble', 'ashlar', 'limewash', 'render', 'slate', 'pantile', 'sheet', 'boards', 'coursed', 'squared', 'dry']; // as in tools/scenery/light.py
 export async function lighten(textures, LAYER) {
-  const { width, depth } = textures.image, [sizes, { data }] = await Promise.all([facts(), work({ light: { url: new URL(`${base}light.webp`, location.href).href, size: width, rows: LIGHT.map((n) => LAYER[n]), data: textures.image.data } })]);
+  const { width, depth } = textures.image, url = new URL(`${base}light.webp`, location.href).href; await here([url]);
+  const [sizes, { data }] = await Promise.all([facts(), work({ light: { url, size: width, rows: LIGHT.map((n) => LAYER[n]), data: textures.image.data } })]);
   textures.image.data = data; textures.needsUpdate = true;
   return Array.from({ length: depth }, (_, i) => { const n = LIGHT.find((k) => LAYER[k] === i); return n ? new THREE.Vector2(...sizes[n].size) : new THREE.Vector2(4, 4); });
 }
 
 export async function loadScans(names) {
+  await here(names.filter(Boolean).flatMap((n) => [`${base}${n}-c.webp`, `${base}${n}-s.webp`]));
   const [known, { colour, shape }] = await Promise.all([facts(), work({ names, base: new URL(base, location.href).href, side: SIDE })]);
   return {
     uScanColour: { value: picture(colour, names.length, THREE.SRGBColorSpace) }, uScanShape: { value: picture(shape, names.length, THREE.NoColorSpace) },

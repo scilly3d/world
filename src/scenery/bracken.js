@@ -9,10 +9,11 @@ import { PLANT, WIND, windUniforms } from '../app/wind.js';
 import { COVER, groundTextures } from './ground.js';
 import { SEASON_GLSL, season } from './flowerland.js';
 import { offPath } from './paths.js';
-import { offStands } from './close.js';
+import { standNear } from './close.js';
+import { Growing } from './growing.js';
 
 export const FINE = 1.3; // the detail setting from which it is drawn
-const SIDE = 24, STEP = 0.85, REACH = 130; // m: a square of land; between clumps; and how far they go, times the detail setting
+const SIDE = 48, STEP = 0.85, REACH = 130; // m: a square of land; between clumps; and how far they go, times the detail setting
 const LEVELS = [[40, 0], [115, 1], [Infinity, 2]]; // m out to which each drawing of a clump serves
 const rand = (n) => { const s = Math.sin(n * 71.3 + 19.1) * 43758.5453; return s - Math.floor(s); };
 const chance = (x, z, k) => { let v = (Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(k, 1442695041)) | 0; v = Math.imul(v ^ (v >>> 13), 1274126177); return ((v ^ (v >>> 16)) >>> 0) / 4294967296; };
@@ -74,17 +75,20 @@ export function grows(kind, mid, broad, luck) {
   return null;
 }
 
+const all = (steps) => { let s; do s = steps.next(); while (!s.done); return s.value; };
 // Where the clumps stand in the square whose corner is x0, z0: x, y, z, turn for each, and size, how light. In a mixed order, so the first few are spread about.
-export function plant(x0, z0, { kindAt, noise, paths, heightAt, stands = [], onRock = () => false }) {
+export const plant = (x0, z0, what) => all(planting(x0, z0, what));
+// The same a row at a time (growing.js).
+export function* planting(x0, z0, { kindAt, noise, paths, heightAt, stands = [], onRock = () => false }) {
   const n = Math.round(SIDE / STEP), out = { bracken: [], tussock: [] }, data = noise.image.data, N = noise.image.width;
   const tile = (x, z, scale, k) => { const u = x * scale * N - 0.5, v = z * scale * N - 0.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = (p, r) => data[((((r % N) + N) % N) * N + (((p % N) + N) % N)) * 4 + k] / 255; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  for (let j = 0; j < n; j++, yield) for (let i = 0; i < n; i++) {
     const a = Math.round(x0 / SIDE) * n + i, b = Math.round(z0 / SIDE) * n + j, x = x0 + (i + chance(a, b, 1)) * (SIDE / n), z = z0 + (j + chance(a, b, 2)) * (SIDE / n);
     // the kind of ground there, its edges moved by noise just as ground.js moves them
     const broad = tile(x, z, 0.0071, 0), mid = tile(x, z, 0.031, 0), cr = tile(x, z, 0.17, 0), cb = tile(x, z, 0.17, 2), kind = kindAt(x + (mid - 0.5) * 9 + (cr - 0.5) * 3, z + (broad - 0.5) * 9 + (cb - 0.5) * 3);
     const plant = grows(kind, mid, broad, chance(a, b, 3)); if (!plant || (kind === 14 && cb < 0.3)) continue; // bare sand shows between the tussocks, as in the ground's own picture
     const y = heightAt(x, z); if (y < 3.6 || Math.abs(heightAt(x + 0.8, z) - heightAt(x - 0.8, z)) + Math.abs(heightAt(x, z + 0.8) - heightAt(x, z - 0.8)) > 1.7) continue;
-    if (offPath(paths, x, z) < 0.45 || offStands(stands, x, z) < 0.5 || onRock(x, z)) continue;
+    if (offPath(paths, x, z) < 0.45 || standNear(stands, x, z) < 0.5 || onRock(x, z)) continue;
     const drift = tile(x, z, 0.031, 2), size = (0.72 + 0.4 * chance(a, b, 5)) * (0.78 + 0.45 * drift) * (kind === 5 ? 0.75 : 1) * (plant === 'tussock' ? 0.95 : 1);
     out[plant].push([chance(a, b, 6), x, y, z, chance(a, b, 7) * 6.2832, size * (kind === 14 ? 1.25 : 1), chance(a, b, 8)]);
   }
@@ -134,13 +138,15 @@ function material(env, { colour, noise }, reach) {
 }
 
 // On the deck of a quay: the cover map is too coarse to tell one from the dune beside it.
-export const onDeck = (quays, x, z) => quays.some(({ ring }) => ring.reduce((is, [a, b], i) => { const [c, d] = ring.at(i - 1); return (b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a ? !is : is; }, false));
+const boxes = new WeakMap(), boxOf = (q) => { if (!boxes.has(q)) { const xs = q.ring.map((p) => p[0]), zs = q.ring.map((p) => p[1]); boxes.set(q, [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]); } return boxes.get(q); };
+export const onDeck = (quays, x, z) => quays.some((q) => { const [a, b, c, d] = boxOf(q); return x >= a && x <= b && z >= c && z <= d && inRing(q.ring, x, z); });
+const inRing = (ring, x, z) => ring.reduce((is, [a, b], i) => { const [c, d] = ring.at(i - 1); return (b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a ? !is : is; }, false);
 
 export async function createBracken(ctx, heightAt, stands, stones, quays = []) {
   const pictures = await groundTextures(), shapes = { bracken: [clump(5, 11), clump(5, 5), clump(4, 1)], tussock: [tussock(46, 4, 0.006), tussock(26, 2, 0.016), tussock(12, 2, 0.045)] }, reach = { value: 0 }, stuff = material(ctx.env, pictures, reach);
-  const group = new THREE.Group(), squares = new Map(), seen = new THREE.Vector3(Infinity); let was = 0, left = []; group.name = 'grass'; // the photo (photo/capture.js) takes it as grass
-  const make = (i, j) => {
-    const x = i * SIDE, z = j * SIDE, stand = plant(x, z, { ...pictures, heightAt, stands, onRock: (x, z) => stones?.on(x, z) || onDeck(quays, x, z) }), n = (stand.bracken.place.length + stand.tussock.place.length) / 4; if (!n) return { n };
+  const group = new THREE.Group(), squares = new Map(), seen = new THREE.Vector3(Infinity), growing = new Growing(); let was = 0, left = []; group.name = 'grass'; // the photo (photo/capture.js) takes it as grass
+  const make = function* (i, j) {
+    const x = i * SIDE, z = j * SIDE, stand = yield* planting(x, z, { ...pictures, heightAt, stands, onRock: (x, z) => stones?.on(x, z) || onDeck(quays, x, z) }), n = (stand.bracken.place.length + stand.tussock.place.length) / 4; if (!n) return { n };
     let low = Infinity, high = -Infinity; for (const { place } of Object.values(stand)) for (let k = 1; k < place.length; k += 4) { low = Math.min(low, place[k]); high = Math.max(high, place[k]); }
     const ball = new THREE.Sphere(new THREE.Vector3(x + SIDE / 2, (low + high) / 2 + 0.5, z + SIDE / 2), Math.hypot(SIDE * 0.75, (high - low) / 2 + 1)), meshes = [];
     for (const [kind, { place, look }] of Object.entries(stand)) {
@@ -157,14 +163,15 @@ export async function createBracken(ctx, heightAt, stands, stones, quays = []) {
   function update(camera, all = false) {
     const finer = ctx.detail?.finer ?? 1, p = camera.position; group.visible = finer >= FINE; if (!group.visible) return;
     const far = reach.value = REACH * finer;
-    for (const [x, z] of stones?.fresh.splice(0) ?? []) { seen.set(Infinity, 0, 0); for (const key of [...squares.keys()]) { const [i, j] = key.split(',').map((v) => v * SIDE); if (i < x + 256 && i + SIDE > x && j < z + 256 && j + SIDE > z) drop(key); } } // rock has come in there
+    for (const [x, z] of stones?.fresh.splice(0) ?? []) { seen.set(Infinity, 0, 0); for (const key of [...squares.keys()]) { const [i, j] = key.split(',').map((v) => v * SIDE); if (i < x + 256 && i + SIDE > x && j < z + 256 && j + SIDE > z) drop(key); } growing.stop(); } // rock has come in there
     if (was !== finer || seen.distanceTo(p) > 6 || all) {
       was = finer; seen.copy(p); left = []; const n = Math.ceil(far / SIDE), I = Math.floor(p.x / SIDE), J = Math.floor(p.z / SIDE);
+      growing.stop(({ i, j }) => Math.hypot((i + 0.5) * SIDE - p.x, (j + 0.5) * SIDE - p.z) < far + SIDE * 0.7);
       for (const [key, s] of squares) { const [i, j] = key.split(',').map(Number), x = (i + 0.5) * SIDE, z = (j + 0.5) * SIDE; if (Math.hypot(x - p.x, z - p.z) > far + 3 * SIDE || (s.n && Math.abs(heightAt(x, z) - s.ground) > 0.02)) drop(key); } // the land comes in more finely as the eye nears it
       for (let j = J - n; j <= J + n; j++) for (let i = I - n; i <= I + n; i++) { const d = Math.hypot((i + 0.5) * SIDE - p.x, (j + 0.5) * SIDE - p.z); if (d < far + SIDE * 0.7 && !squares.has(`${i},${j}`)) left.push([d, i, j]); }
       left.sort((a, b) => b[0] - a[0]);
     }
-    for (let k = all ? Infinity : 3; k > 0 && left.length; k--) { const [, i, j] = left.pop(); squares.set(`${i},${j}`, make(i, j)); fresh = true; }
+    growing.run(all, () => { for (;;) { if (!left.length) return null; const [, i, j] = left.pop(); if (!squares.has(`${i},${j}`)) return { i, j, steps: make(i, j) }; } }, ({ i, j }, s) => { squares.set(`${i},${j}`, s); fresh = true; });
     if (!fresh && chosen.finer === finer && chosen.p.distanceToSquared(p) < 1) return; fresh = false; chosen.finer = finer; chosen.p.copy(p); const on = [];
     for (const s of squares.values()) {
       if (!s.n) continue;

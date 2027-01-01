@@ -207,27 +207,47 @@ function weedMaterial(env, noise, kinds, bed, reach) {
   m.customProgramCacheKey = () => 'wrack'; return m;
 }
 
+// Which tiles are drawn together: runs of neighbours, [first, last], that lie one after another in the square's list and want the same drawing. want: [level, how
+// many of its stones] for each tile. Each separate thing costs the script about as much as 1,000 more stones cost the graphics card, so a tile that leaves out only a few of its smallest
+// is drawn whole to keep its run together. most: triangles of each level; a run stops at MOST_TRIANGLES, so that what is behind the eye can still be left out.
+const MOST_TRIANGLES = 60000, WHOLE = 0.7;
+export function runsOf(tiles, want, most) {
+  const runs = []; let run = null, sum = 0;
+  tiles.forEach(({ count }, i) => {
+    const [l, n] = want[i]; if (l < 0 || !n) { run = null; return; }
+    const cost = count * most[l];
+    if (run && run.l === l && sum + cost <= MOST_TRIANGLES) { run.last = i; run.n += n >= count * WHOLE ? count : n; sum += cost; } else { run = { l, first: i, last: i, n: n >= count * WHOLE ? count : n }; runs.push(run); sum = cost; }
+    if (n < count * WHOLE) run = null; // what follows does not lie next to it
+  });
+  return runs;
+}
+
 export async function createStones(ctx) {
   const { noise, kinds, bed, kindAt } = await groundTextures(), blank = () => ({ value: Object.assign(new THREE.DataArrayTexture(new Uint8Array(4).fill(128), 1, 1, 1), { needsUpdate: true }) }), pictures = { uScanColour: blank(), uScanShape: blank() }, on = { value: 0 }, reach = { value: 100 };
   const stuff = stoneMaterial(ctx.env, noise, pictures, on), wrack = weedMaterial(ctx.env, noise, kinds, bed, reach), shapes = LEVELS.map((l) => box(...l)), tufts = [tuft(15, 6), tuft(10, 2), tuft(6, 1)], fronds = [tuft(9, 12), tuft(6, 5), tuft(4, 3)];
   const group = new THREE.Group(), squares = new Map(), fresh = []; group.name = 'rocks';
   let asked = null, scanned = false; // the scans are only for a machine that has the detail turned up enough to show them
   const fetchScans = () => (asked ??= loadScans(['boulder', 'shore']).then((p) => { for (const k in pictures) pictures[k].value = p[k].value; scanned = true; }, (e) => console.warn('rock:', e.message)));
+  const exact = !!ctx.query?.has('shot'); // for stills
   let turn = 0, settled = null; // turn: counts changes to which squares there are and show; settled: where from, and how finely, update last chose
-  const drop = (name) => { const s = squares.get(name); if (!s) return; group.remove(s.group); for (const t of s.tiles) for (const m of t.levels) m?.geometry.dispose(); squares.delete(name); turn++; };
+  const drop = (name) => { const s = squares.get(name); if (!s) return; group.remove(s.group); for (const k of s.kinds) for (const list of k.drawn) for (const m of list) m.geometry.dispose(); squares.delete(name); turn++; };
   function put(name, x, z, blocks) {
-    drop(name); const s = { group: new THREE.Group(), tiles: [], bare: blocks.bare }; fresh.push([x, z]); s.group.position.set(x, 0, z); s.group.visible = false;
+    drop(name); const s = { group: new THREE.Group(), kinds: [], bare: blocks.bare }; fresh.push([x, z]); s.group.position.set(x, 0, z); s.group.visible = false;
     for (const kind of ['big', 'small', 'weed', 'beds']) {
       const { at, look, tiles } = blocks[kind]; if (!at.length) continue;
-      const A = new THREE.InstancedInterleavedBuffer(at, 4), B = new THREE.InstancedInterleavedBuffer(look, 8), soft = kind === 'weed' || kind === 'beds', live = kind === 'weed' ? tufts : soft ? fronds : shapes;
+      const A = new THREE.InstancedInterleavedBuffer(at, 4), B = new THREE.InstancedInterleavedBuffer(look, 8), soft = kind === 'weed' || kind === 'beds', live = kind === 'weed' ? tufts : soft ? fronds : shapes, mine = { kind, tiles: [], drawn: live.map(() => []), triangles: live.map((g) => g.index.count / 3) }; s.kinds.push(mine);
       for (const [first, count, tx, tz, side, low, high] of tiles) {
-        const ball = new THREE.Sphere(new THREE.Vector3(tx + side / 2, (low + high) / 2, tz + side / 2), Math.hypot(side * 0.71 + 2, (high - low) / 2));
-        const make = (l) => { const g = new THREE.InstancedBufferGeometry(); g.setIndex(live[l].index); for (const k in live[l].attributes) g.setAttribute(k, live[l].attributes[k]);
-          g.setAttribute('at', new THREE.InterleavedBufferAttribute(A, 4, first * 4)); g.setAttribute('look', new THREE.InterleavedBufferAttribute(B, 4, first * 8)); g.setAttribute('lie', new THREE.InterleavedBufferAttribute(B, 4, first * 8 + 4)); g.instanceCount = count; g.boundingSphere = ball;
-          const m = new THREE.Mesh(g, soft ? wrack : stuff); m.name = kind; m.receiveShadow = true; m.castShadow = !soft; if (m.castShadow) m.customDepthMaterial = stuff.shade; m.visible = false; m.matrixAutoUpdate = false; s.group.add(m); m.matrixWorld.copy(s.group.matrixWorld); return m; };
         const size = kind === 'small' ? Array.from({ length: count }, (_, i) => Math.sqrt(look[(first + i) * 8] * look[(first + i) * 8 + 1]) * 0.06) : null;
-        s.tiles.push({ kind, make, size, levels: [], at: new THREE.Vector3(x + tx + side / 2, (low + high) / 2, z + tz + side / 2), half: side / 2 });
+        mine.tiles.push({ first, count, size, at: new THREE.Vector3(x + tx + side / 2, (low + high) / 2, z + tz + side / 2), half: side / 2, box: [tx - 2, tx + side + 2, low, high, tz - 2, tz + side + 2] });
       }
+      // A thing to draw runs with, at level l. It is used again for another run, as letting go of it would let go of the whole square's list on the graphics card.
+      mine.make = (l) => { const g = new THREE.InstancedBufferGeometry(); g.setIndex(live[l].index); for (const k in live[l].attributes) g.setAttribute(k, live[l].attributes[k]); g.boundingSphere = new THREE.Sphere();
+        const m = new THREE.Mesh(g, soft ? wrack : stuff); m.name = kind; m.receiveShadow = true; m.castShadow = !soft; if (m.castShadow) m.customDepthMaterial = stuff.shade; m.visible = false; m.matrixAutoUpdate = false; m.userData.run = ''; s.group.add(m); m.matrixWorld.copy(s.group.matrixWorld); return m; };
+      mine.aim = (m, r) => {
+        const own = mine.tiles.slice(r.first, r.last + 1), from = own[0].first, g = m.geometry, b = [0, 1, 2, 3, 4, 5].map((i) => own.reduce((v, t) => (i % 2 ? Math.max(v, t.box[i]) : Math.min(v, t.box[i])), i % 2 ? -Infinity : Infinity));
+        if (m.userData.from !== from) { m.userData.from = from; g.setAttribute('at', new THREE.InterleavedBufferAttribute(A, 4, from * 4)); g.setAttribute('look', new THREE.InterleavedBufferAttribute(B, 4, from * 8)); g.setAttribute('lie', new THREE.InterleavedBufferAttribute(B, 4, from * 8 + 4)); }
+        g.boundingSphere.center.set((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2); g.boundingSphere.radius = Math.hypot(b[1] - b[0], b[3] - b[2], b[5] - b[4]) / 2;
+      };
     }
     s.group.updateMatrixWorld(true); s.group.matrixAutoUpdate = false; squares.set(name, s); group.add(s.group); turn++;
   }
@@ -242,12 +262,23 @@ export async function createStones(ctx) {
     update(camera, most = Infinity) {
       const finer = Math.min(most, ctx.detail?.finer ?? 1), p = camera.position; on.value = scanned && finer >= FINE ? 1 : 0; if (finer >= FINE) fetchScans(); reach.value = TUFTS * finer;
       if (settled && settled.turn === turn && settled.finer === finer && settled.p.distanceToSquared(p) < 1) return; settled = { turn, finer, p: p.clone() };
-      for (const s of squares.values()) if (s.group.visible) for (const t of s.tiles) {
-        const d = Math.hypot(Math.max(0, Math.abs(p.x - t.at.x) - t.half), p.y - t.at.y, Math.max(0, Math.abs(p.z - t.at.z) - t.half)) / finer; let l;
-        if (t.kind === 'weed' || t.kind === 'beds') l = d > TUFTS ? -1 : d < 9 ? 0 : d < 32 ? 1 : 2;
-        else { const R = t.kind === 'big' ? BIG : SMALL; l = t.kind === 'small' && d > SPECKS ? -1 : R.findIndex((r) => d < r); if (l < 0 && !(t.kind === 'small' && d > SPECKS)) l = 3; }
-        if (l >= 0 && t.size) { let n = t.size.length; if (t.size[n - 1] < d * LEAST) { let lo = 0; while (lo < n) { const m = (lo + n) >> 1; if (t.size[m] >= d * LEAST) lo = m + 1; else n = m; } } t.many = n; if (t.levels[l]) t.levels[l].geometry.instanceCount = n; }
-        if (l === t.on) continue; if (t.levels[t.on]) t.levels[t.on].visible = false; t.on = l; if (l >= 0) { const m = t.levels[l] ??= t.make(l); m.visible = true; if (t.size) m.geometry.instanceCount = t.many; }
+      for (const s of squares.values()) {
+        // The levels of a square far off change slowly, so it is gone through again only once the eye has moved a little of the way to it.
+        const { x, z } = s.group.position, away = Math.hypot(Math.max(x - p.x, 0, p.x - x - 256), Math.max(z - p.z, 0, p.z - z - 256));
+        if (!s.group.visible || (s.seen && s.finer === finer && s.seen.distanceTo(p) < Math.max(1, exact ? 0 : away * 0.04))) continue; (s.seen ??= new THREE.Vector3()).copy(p); s.finer = finer;
+        for (const k of s.kinds) {
+          const want = k.tiles.map((t) => {
+            const d = Math.hypot(Math.max(0, Math.abs(p.x - t.at.x) - t.half), p.y - t.at.y, Math.max(0, Math.abs(p.z - t.at.z) - t.half)) / finer; let l;
+            if (k.kind === 'weed' || k.kind === 'beds') l = d > TUFTS ? -1 : d < 9 ? 0 : d < 32 ? 1 : 2;
+            else { const R = k.kind === 'big' ? BIG : SMALL; l = k.kind === 'small' && d > SPECKS ? -1 : R.findIndex((r) => d < r); if (l < 0 && !(k.kind === 'small' && d > SPECKS)) l = 3; }
+            let n = t.count; if (l >= 0 && t.size) { if (t.size[n - 1] < d * LEAST) { let lo = 0; while (lo < n) { const m = (lo + n) >> 1; if (t.size[m] >= d * LEAST) lo = m + 1; else n = m; } } }
+            return [l, n];
+          });
+          const runs = runsOf(k.tiles, want, k.triangles), free = k.drawn.map((list) => new Set(list)), still = [];
+          for (const r of runs) { r.name = `${r.first} ${r.last}`; const m = k.drawn[r.l].find((o) => o.userData.run === r.name); if (m && free[r.l].delete(m)) { m.visible = true; m.geometry.instanceCount = r.n; } else still.push(r); }
+          for (const r of still) { let [m] = free[r.l]; if (m) free[r.l].delete(m); else k.drawn[r.l].push((m = k.make(r.l))); k.aim(m, r); m.userData.run = r.name; m.visible = true; m.geometry.instanceCount = r.n; }
+          for (const list of free) for (const m of list) m.visible = false;
+        }
       }
     },
   };

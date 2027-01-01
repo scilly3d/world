@@ -43,7 +43,7 @@ export const LEAFY = `vec3( ${leafy.join(', ')} )`;
 // The same for the ground, by its kind (ground.js); sand between the grass, which is pale in the blue too, keeps its colour.
 export const GREENED = `vec3 greened( vec3 c, float kind ) {
   if ( kind < 3.5 || kind == 9.0 || kind == 12.0 || kind == 16.0 ) return c;
-  return c * mix( kind == 6.0 || kind == 7.0 || kind == 10.0 ? vec3( 0.68, 0.80, 0.84 ) : kind == 14.0 ? vec3( 0.75 ) : vec3( 0.55, 0.64, 0.6 ), vec3( 1.0 ), smoothstep( 0.11, 0.2, c.b ) );
+  return c * mix( kind == 6.0 || kind == 7.0 || kind == 10.0 || kind == 17.0 ? vec3( 0.68, 0.80, 0.84 ) : kind == 14.0 ? vec3( 0.75 ) : vec3( 0.55, 0.64, 0.6 ), vec3( 1.0 ), smoothstep( 0.11, 0.2, c.b ) );
 }`;
 
 // Mown grass (kind 6), for the ground and for the blades on it: mid green with darker and strawy patches, faint lines the mower left, as the campsite's fields have
@@ -54,6 +54,12 @@ export const LAWN = `vec3 lawn( vec3 c, vec2 xz, vec4 broad, vec4 mid, vec4 clos
   c *= mix( 0.62, 1.16, smoothstep( 0.38, 0.6, mid.b * 0.45 + close.g * 0.2 + broad.r * 0.35 ) );
   c = mix( c, vec3( 0.23, 0.185, 0.075 ) * ( 0.7 + 0.5 * close.a ), 0.62 * smoothstep( 0.44, 0.62, mid.r * 0.5 + close.r * 0.3 + broad.b * 0.2 ) );
   float line = abs( fract( dot( xz, vec2( 0.978, 0.208 ) ) / 1.3 + 0.3 * mid.g ) - 0.5 ) * 2.0; return c * ( 1.0 + 0.16 * ( smoothstep( 0.35, 0.65, line ) - 0.5 ) * ( 1.0 - smoothstep( 60.0, 200.0, far ) ) );
+}
+// Turf above the sea (kind 17), grazed and blown short, never mown: a deep green with brown and grey-green patches in it and no stripes (P2104, P2056, P2114, P2051).
+vec3 seaTurf( vec4 broad, vec4 mid, vec4 close ) {
+  vec3 c = mix( vec3( 0.074, 0.088, 0.020 ), vec3( 0.116, 0.116, 0.032 ), smoothstep( 0.36, 0.62, mid.b * 0.5 + broad.r * 0.5 ) ) * ( 0.58 + 0.84 * close.b * ( 0.6 + 0.8 * close.a ) );
+  c = mix( c, vec3( 0.112, 0.088, 0.046 ) * ( 0.6 + 0.8 * close.a ), 0.6 * smoothstep( 0.49, 0.66, mid.g * 0.45 + close.r * 0.3 + broad.b * 0.25 ) );
+  return mix( c, vec3( 0.118, 0.120, 0.076 ) * ( 0.6 + 0.7 * close.b ), 0.35 * smoothstep( 0.54, 0.68, mid.a * 0.5 + close.g * 0.5 ) );
 }
 // Turf camped on all summer (kind 16): straw and thin brown grass, green tufts here and there, bare sandy places (P960, P961).
 float tufted( vec4 broad, vec4 mid, vec4 close ) { return smoothstep( 0.54, 0.62, mid.g * 0.3 + close.a * 0.35 + close.b * 0.35 ); }

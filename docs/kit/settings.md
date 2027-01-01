@@ -744,6 +744,7 @@ Quays cast in concrete: walls of blocks between open joints under a beam along t
 - `hazardPlate(f, { u0, u1, y0, y1, o = 0, bars = 6 })`: A warning plate on a quay's end, slanting red bars on yellow between two white lines (New Grimsby Quay, P157): from u0 to u1, y0 to y1 on the face at o.
 - `brokenEdge(f, u, o, y, { long = 0.5, deep = 0.18, down = 0.14, look = of('concrete', 0x6c6557), seed = 1 } = {})`: Where an edge of old concrete has broken away: a dark rough hollow in the deck and the face below it, drawn on both. u: its middle; long: along the edge; deep: in from it; down: on the face.
 - `deckCrack(f, line, top, { w = 0.014, look = of('concrete', 0x4a463d), seed = 1 } = {})`: A crooked crack across a deck along [u, o] places; top: (u, o) => its height. Only close to.
+- `tubeFender(f, [a, p], [b, q], o, { r = 0.15, every = 0.42, look = gloss(0x24262a, 'black', 120), bolt = of('concrete', 0x0c0d0e), seed = 1 } = {})`: A stout black tube of rubber or plastic bolted along a quay's side as a fender, hollow at its ends (Anneka's Quay, P151): from [u, y] to [u, y], its middle; o: the side's face; r: its radius; every: how far apart the bolts are.
 
 ### kit/ramparts.js
 Town and fortress walls that run for hundreds of metres: a leaning face of great squared stones, a broad head a man can walk on, a lower face inside, and openings for guns cut through. Made first for the Garrison walls, St Mary's.

@@ -26,7 +26,7 @@ import { createTents } from './tents.js';
 import { createWashing } from './washing.js';
 import { createGrass } from './grass.js';
 import { GROUND_SCANS, groundMaterial } from './ground.js';
-import { sandBytes } from './sand.js';
+import { rocky } from './sand.js';
 import { createHarbour } from './harbour.js';
 import { createKayakers } from './kayakers.js';
 import { createBirds } from './birds.js';
@@ -38,10 +38,13 @@ import { higherTownCoat } from './made/highertownquay.js';
 import { stAgnesCoat } from './made/stagnesquay.js';
 import { newGrimsbyCoat } from './made/newgrimsbyquay.js';
 import { churchQuayCoat } from './made/churchquay.js';
+import { oldGrimsbyCoat } from './made/oldgrimsbyquay.js';
+import { lifeboatSlipCoat } from './made/lifeboatslip.js';
 import { seaWallCoat } from './made/quayseawall.js';
 import { quaysOf, skin } from './quays.js';
 import { carver } from '../scilly/carve.js';
 import { FEET } from './made/feet.js';
+import { BUSH } from './made/ruinbeachway.js';
 import { GROUND as RAMPARTS } from './made/garrisonlines.js';
 import { createRocks } from './rocks.js';
 import { SIDE, lighten, loadScans } from './scans.js';
@@ -87,8 +90,8 @@ export async function createScenery(ctx, geography) {
     const wall = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, ...(grain ? { bumpMap: map, bumpScale: grain } : {}), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); wall.receiveShadow = true; wall.name = called; group.add(wall); return wall;
   };
   for (const q of quaysOf(quayFile, ctx.year ?? 9999)) { const s = skin(q); if (s) await coat(s, 'quay-wall.webp', 'quay wall'); }
-  const seaWalls = await Promise.all([...[false, true].map((since) => coat(seaWallCoat(since), 'quay-sea-wall.webp', "St Mary's Quay, sea wall", 1.5)), coat(higherTownCoat(), 'higher-town-quay.webp', 'Higher Town Quay, walls', 1.5), coat(stAgnesCoat(), 'st-agnes-quay.webp', 'St Agnes Quay, walls', 1.5), coat(newGrimsbyCoat(), 'new-grimsby-quay.webp', 'New Grimsby Quay, walls', 1.5), coat(churchQuayCoat(), 'church-quay.webp', 'Church Quay, walls', 1.5)]);
-  const shown = () => { const year = ctx.year ?? 9999; seaWalls.forEach((w, i) => { w.visible = [year < 2015, year >= 2015, year >= 2008, year >= 2008, year >= 2006, year >= 2007][i]; }); }; shown();
+  const seaWalls = await Promise.all([...[false, true].map((since) => coat(seaWallCoat(since), 'quay-sea-wall.webp', "St Mary's Quay, sea wall", 1.5)), coat(higherTownCoat(), 'higher-town-quay.webp', 'Higher Town Quay, walls', 1.5), coat(stAgnesCoat(), 'st-agnes-quay.webp', 'St Agnes Quay, walls', 1.5), coat(newGrimsbyCoat(), 'new-grimsby-quay.webp', 'New Grimsby Quay, walls', 1.5), coat(churchQuayCoat(), 'church-quay.webp', 'Church Quay, walls', 1.5), coat(oldGrimsbyCoat(), 'old-grimsby-quay.webp', 'Old Grimsby Quay, walls', 1.5), coat(lifeboatSlipCoat(), 'lifeboat-slip.webp', 'Lifeboat slip, walls', 1.5)]);
+  const shown = () => { const year = ctx.year ?? 9999; seaWalls.forEach((w, i) => { w.visible = [year < 2015, year >= 2015, year >= 2008, year >= 2008, year >= 2006, year >= 2007, true, year >= 1899][i]; }); }; shown();
   geography.setMaterial?.(ground); ctx.ahead?.also(...blanks(ground));
   geography.setCarve?.(carver([...quayFile.quays, ...FEET], geography.heightAt));
   if (ahead) geography.settle?.(ahead.position, ahead.fov);
@@ -98,9 +101,9 @@ export async function createScenery(ctx, geography) {
   // Fields behind the dunes that lie lower than a spring tide, where no sea gets in: a sheet just over the water there, which the sea is not drawn under (sea/index.js finds
   // it by its name). x and z from, x and z to: round the hollows, on ground above any tide, none of the sea in it.
   const dry = [[1790, -6130, 2046, -6008]].map(([x0, z0, x1, z1]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2)); m.name = 'water_mask fields'; m.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); m.layers.set(7); group.add(m); return m; }); // St Martin's campsite
-  const grass = geography.land && ctx.renderer ? await createGrass(ctx, geography, close.stands.filter((s) => !s.grown)) : null; if (grass) group.add(grass.group);
-  const bracken = grass && await createBracken(ctx, geography.heightAt, [...close.stands, ...tents.stands, ...RAMPARTS], stones, quayFile.quays); if (bracken) group.add(bracken.group);
-  const flowers = grass && await createFlowers(ctx, geography.heightAt, [...close.stands, ...tents.stands, ...RAMPARTS], stones, quayFile.quays); if (flowers) group.add(flowers.group);
+  const grass = geography.land && ctx.renderer ? await createGrass(ctx, geography, [...close.stands.filter((s) => !s.grown), BUSH]) : null; if (grass) group.add(grass.group);
+  const bracken = grass && await createBracken(ctx, geography.heightAt, [...close.stands, ...tents.stands, ...RAMPARTS, BUSH], stones, quayFile.quays); if (bracken) group.add(bracken.group);
+  const flowers = grass && await createFlowers(ctx, geography.heightAt, [...close.stands, ...tents.stands, ...RAMPARTS, BUSH], stones, quayFile.quays); if (flowers) group.add(flowers.group);
   const moored = await createHarbour(ctx, geography.heightAt); group.add(moored.group);
   const lifeboat = await createLifeboat(ctx, geography.heightAt); group.add(lifeboat.group);
   group.add(lamps.group);
@@ -116,7 +119,7 @@ export async function createScenery(ctx, geography) {
       const m = sceneryMaterial(ctx.env, marks, scans), probe = new THREE.Mesh(geometry(new Mesh().arrays()), m); probe.receiveShadow = probe.castShadow = true; probe.add(blank(m));
       await ctx.ahead?.ready(probe); rich = m;
     }).then(async () => {
-      const m = await groundMaterial(ctx.env, false, await loadScans(GROUND_SCANS, await sandBytes(SIDE))), probe = new THREE.Mesh(new THREE.PlaneGeometry(), m); probe.receiveShadow = true; probe.add(...blanks(m));
+      const m = await groundMaterial(ctx.env, false, await loadScans(GROUND_SCANS, await rocky(SIDE))), probe = new THREE.Mesh(new THREE.PlaneGeometry(), m); probe.receiveShadow = true; probe.add(...blanks(m));
       await ctx.ahead?.ready(probe); richGround = m;
     }).catch((e) => { console.warn('scenery: no scanned surfaces, so the light ones stay', e); });
     const now = rich && (want || (built.material === rich && finer >= 1)) ? rich : stuff;

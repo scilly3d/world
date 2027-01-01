@@ -9,12 +9,13 @@ const TWO = new Uint8Array(65536); // a half number from 0 to 1, as an sRGB byte
 for (let h = 0; h < 65536; h++) { const v = Math.min(1, Math.max(0, HALF[h] || 0)); TWO[h] = 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) + 0.5; }
 export const FAR = 40000, depthByte = (d) => (d > 0 ? Math.min(255, Math.max(1, Math.log(Math.max(d, 0.5) / 0.5) / Math.log(FAR / 0.5) * 254 + 1)) : 0);
 
-// The three pictures the materials read: colour, way faced, and distance with roughness and what it is (0 plain, 32 a standard material, more for metal). 8 bits, as the path tracer keeps them so.
+// The three pictures the materials read: colour, way faced, and distance with roughness and what it is (KIND times: 0 plain, 1 a standard material, more for metal, SEA). 8 bits, as the path tracer keeps them so.
+export const KIND = 28, SEA = 8;
 export function pictures(albedo, normal, n) {
   const colour = new Uint8Array(n * 4), facing = new Uint8Array(n * 4), rest = new Uint8Array(n * 4);
   for (let i = 0; i < n * 4; i += 4) {
     for (let k = 0; k < 3; k++) { colour[i + k] = TWO[albedo[i + k]]; facing[i + k] = Math.min(255, Math.max(0, HALF[normal[i + k]] * 127.5 + 127.5)); }
-    rest[i] = depthByte(HALF[albedo[i + 3]]); const q = Math.max(0, HALF[normal[i + 3]]), whole = Math.floor(q); rest[i + 1] = (q - whole) * 255; rest[i + 2] = whole * 32; // whole: what it is, as capture.js says
+    rest[i] = depthByte(HALF[albedo[i + 3]]); const q = Math.max(0, HALF[normal[i + 3]]), whole = Math.floor(q); rest[i + 1] = (q - whole) * 255; rest[i + 2] = Math.min(whole, SEA) * KIND; // whole: what it is, as capture.js says
     colour[i + 3] = facing[i + 3] = rest[i + 3] = 255;
   }
   return { colour, facing, rest };
@@ -84,7 +85,8 @@ export function mesh(parts) {
   return { position, normal, color, uv, index: index.slice(0, used) };
 }
 
-// The sky all round in half numbers, from the game's upper half (first row the horizon), with the sun's own disc at its real width.
+// The sky all round in half numbers, from the game's upper half (first row the horizon), with the sun's own disc at its real width: what lights the picture and is
+// mirrored in it. The sky seen behind it is a picture of its own (Sky.still). The disc is added to the sky, for under a full sheet of cloud the sun gives nothing.
 // The game's columns run from north through east; three.js's begin a quarter turn on.
 export function surround({ sky, w, h, sunDir: s, sunColor }, toHalf) {
   const out = new Uint16Array(w * h * 2 * 4), one = toHalf(1), low = [0, 0, 0], tint = [0.25, 0.35, 0.4];
@@ -105,7 +107,7 @@ export function surround({ sky, w, h, sunDir: s, sunColor }, toHalf) {
       px.push((j * w + ((q - w / 4) % w + w) % w) * 4); solid += Math.cos(e) * cell;
     }
   }
-  for (const o of px) for (let k = 0; k < 3; k++) out[o + k] = toHalf(Math.min(65000, sunColor[k] / solid));
+  for (const o of px) for (let k = 0; k < 3; k++) out[o + k] = toHalf(Math.min(65000, HALF[out[o + k]] + sunColor[k] / solid));
   return out;
 }
 

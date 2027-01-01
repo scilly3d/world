@@ -20,6 +20,7 @@ It is made to be seen from a boat. Nothing here is meant to be walked round.
 | Sea wall on Town Beach | traced on the LiDAR, it is not on the map | measured |
 | Boulders and carns | every knob of rock the LiDAR shows more than 0.55 m clear of what is round it (`tools/scenery/rocks.py`) | place, height and width measured; the shape of each stone is **made up** |
 | Trees, bushes, hedges | places and heights from the LiDAR; hedge lines from the map | measured; the species are not known. Pines are the tall trees that are darkest from space and as green in March as in July (`plants.py`), which picks out the belts the 360s show on Tresco, at Watermill and at Pelistry. Which garden trees in Hugh Town are palms is **made up** |
+| Gorse | every patch of 10 m² or more on heath or among bracken where the LiDAR's surface stands 0.2 m or more clear of its ground, with no stone, wall or hedge there (`gorse.py`, run after `plants.py` and `rocks.py`) | patches measured, and those on Burnt Hill are where P2140 has gorse; that they are all gorse, not bramble or heather, is **assumed**; each bush is half as tall again as the laser has it, by eye from P2040; single bushes are placed by chance within their patch |
 | Ground kind and colour | map land use, Sentinel-2 in June and July, LiDAR roughness | measured at 10 m; the fine grain is made up. The colours are lifted by one amount everywhere, by eye |
 | Footpaths | OpenStreetMap, 120 km, and round St Martin's Daymark an aerial photograph lined up with the land (`paths.py`, `paths_traced.json`) | where they go measured; how wide and what they are made of mostly by rule: the map seldom says |
 | Bare granite round the Daymark | 80 outlines traced by eye on two aerial photographs lined up with the land (`slabs_traced.json`, `slabs.py`) | place good to a metre or two, height off the LiDAR; how far each edge stands out of the turf is **judged by eye** |
@@ -42,7 +43,7 @@ Made one at a time. Positions, plans and heights are off the LiDAR and OpenStree
 | Trig pillar by it | | place measured, size **the standard pillar's**, 1936 (when the first were built) **assumed** |
 | Signal station's ruin and concrete slab by it | about 1804 to 1815 | walls, doorway, fireplace and stump measured off the same photographs and the survey; it always stands |
 | Smaller ruin south of it | | every stone of its south face off one photograph (P1058); how deep they go **judged** |
-| Bishop Rock | 1858, raised by 1887; 49 m; light 44 m above high water (Trinity House); helideck 1976 (Wikipedia) | `made/bishoprock.js`: off two photographs solved together with the drum's breadth and top (LiDAR) and the height of the light; the deck 49.8 m above sea. Before 1976 it has no helideck, before 2011 no sun panels (none in 2005). The windows to the north-east and north are off Geograph 7741958 (1972) and 31517 (2004); from north-west round to south-west no photograph shows the tower, so none are drawn there |
+| Bishop Rock | 1858, raised by 1887; 49 m; light 44 m above high water (Trinity House); helideck 1976 (Wikipedia) | `made/bishoprock.js`: off two photographs solved together with the drum's breadth and top (LiDAR) and the height of the light; the deck 49.8 m above sea. Before 1976 it has no helideck, before 2011 no sun panels (none in 2005). The windows to the north-east and north are off Geograph 7741958 (1972) and 31517 (2004); the west side's, and the black growth over its foot, off photographs of 2008, 2012 and 2018; the stone's grey and the stains measured against five photographs. Judged: how far round the growth goes to the north-west |
 | Round Island | 1887, light 55 m above high water | `made/roundislandlight.js`: off three photographs solved with the station, within 20 cm of one another; the north-west window **judged** |
 | St Agnes | first lit 1680 | top 48.8 m above sea by LiDAR |
 | Peninnis | 1911, 14 m, light 36 m above high water | `made/peninnis.js`: off four photographs solved with the LiDAR, 14.1 m high; the gallery's hidden side and the paving behind **judged** |
@@ -81,6 +82,12 @@ New Grimsby Quay, Tresco, the same way, since 2006: `src/scenery/made/newgrimsby
 Anneka's Quay, Bryher: `src/scenery/made/annekasquay.js`, from P148, P149, P151 (2011, near high water), P627 (2018, lower water), the survey, and its engineers' own pages (beckettrankine.com, looked at only). Since 2008 a sloping slab of concrete on eleven round piers, 6.12 m apart, each of rings of cast segments with a low collar and a bolted plate, open underneath, with a black tube down its southern side (`tubeFender`). From 1990 to 2007 `annekasTimber`: nine such piers, a deck of planks on heavy beams, about 12 m shorter. The sand runs on below it because the ground inside a quay's ring in quays.json is drawn at the height of the beach beside it (carve.js). Judged: how wide the piers are (3.4 m), the timber deck's height, the northern side, under water, the ledge and iron in every gap of the tube but the first.
 
 Church Quay, Bryher, as rebuilt in 2007: `src/scenery/made/churchquay.js`, from P138, P139, P144, P274, P633 and the survey. Cast blocks (`blockQuay`) with a painted coat, steps let into the corner of its end, rails set back from the edge with a chain across their gap (`sagChain`), a lifebuoy, the east mark on its end (`eastMark`) and a slot for water (`weepSlot`). Until 2007 the plain shape in quays.json stands. Judged: the seaward side, the steps below the tide, under water. Left out: the container, the skip, the jeep and the dinghy.
+
+The lifeboat slip, St Mary's: `src/scenery/made/lifeboatslip.js`, its line and deck in `src/scenery/slip.js`, from P718 (2017), P459, P458, P444 and P975, and the survey for its deck. A mass of concrete on a footing of rough granite, then a slab on piers down under low water (painted coat), and along its southern side a steel gangway: slatted deck (`slatWalk`), channel beam, tube rail, H posts with a strut each, set out by fitting them to P718 (0.15 m). Since 1899, when the first station was built here; no date is known for the gangway. Judged: the two lowest piers, what is always under water, the footing's stones one by one, the thickness of the steel. The boat rails and the head above it belong to the station's file (`marylifeboat.js`).
+
+Old Grimsby Quay, Tresco: `src/scenery/made/oldgrimsbyquay.js`, from P1318, P87, P1339, P377 (2012), P920 (2009), P1356 and P708 (2018), and the survey for its line, widths and heights. Concrete poured in lifts (`blockQuay`) with a painted coat, steps let into the northern side of its end, two iron posts, two timbers, an iron to make fast to (`barCleat`), lichen along the brink, and below the track at its root a wall of great worn stones with dark gaps (`packed`, in a frame that bends with the track). When it was built is not known, so it always stands. Judged: the northern side's joints, the steps under the tide, the stones beyond what P708 shows. Left out: people, and boats alongside.
+
+The concrete way at Ruin Beach, north of it: `src/scenery/made/ruinbeachway.js`, some 120 m of slabs on the rocks (`slabWay`), its line and heights from the survey, the rest from P1318, P87, P15 and a visitor's photograph of 2025 taken on it. The made-up boulders on its line, and one the survey made of the round bush by its head, are cleared (shores.js). Judged: how long the slabs are away from its end, and how deep their sides go.
 It was measured from P711, P844, P868, P870 and P705 solved together, and the laser survey: its line, slope, blocks, mooring places, both flights of steps, rails, the pole with its red frame. Seen close in P734 and P978; its seaward side in P881. **Judged**: which mooring place the bollard is by (P978; it is not there in P711 of 2017), the joints across the deck, how the walls and steps go on under water. What lies about at its root is as in the survey of 2023, its exact places **by eye**. Its painted coat is `public/scenery/higher-town-quay.webp`: `python3 tools/scenery/quay_sea_wall.py higher-town-quay`, again after any change to its walls.
 
 Lower Town Quay is made from photographs of its deck and its sides: pale concrete, grooved crosswise with a crease part way out
@@ -109,6 +116,10 @@ crystals of 3 to 8 mm, broken faces and pits of 1 to 4 cm, and, from a second br
 scanned material, lets the lumps shade each other; it is fainter in mortar, and under paint or limewash only the lumps are left. Sizes are after Geograph 5393908 and 6176138; how deep it is was **judged by eye**. Which faces get it goes by
 their layer. Stones that `kit.js` makes in the plain `concrete` layer say so with `door: GRIT`; what has a stone's layer and is none (brick, bark) says `door: FINE`. Real concrete stays smooth.
 
+Rock has the same grain (Andy, 2027-01-01: "roughen the shore rocks too"): `stones.js` lays it on each stone from three sides, in its own frame, `ground.js` on the boulders of `rocks.js` and on the rock it paints itself. Less of it
+shows under wrack and where the sea is white, and it fades out by 200 to 260 m, so shores keep their colour from afar. The ground's shader has no room for one more picture, so there the grain is the layer behind the sand's (`rocky` in `sand.js`).
+It works without the scans, on a phone too. Lichen breaks along the grain, and orange is in spots, not washes (P2077, P2094).
+
 The ground has the same two (`ground.js`): the scanned one lays the grain of turf, tarmac and grit over the colours the light one works out, and lets wet sand shine,
 but nothing under the tide, as the sea has that reflection. Which ground is where, and its colour, are unchanged. `node tools/scenery/time.mjs` times the scans on the machine it runs on.
 
@@ -128,7 +139,7 @@ ground throws back, into a light probe (`env.around`): a wall in shade gets abou
 the ground's green kinds are darkened, and `LIFT_MOST`, by which their shade is opened less than a wall's. The photo button's leaves take the same (`photo/build.js`). A clipped hedge is one
 kind of shrub from end to end, and what shows between its leaves is more leaves in shade, not black.
 
-**Leaves close to** (`leaves.js`). Crowns over about 3 m wear two to four coats of leaves, as leaves do not grow with the tree. Every `bush` in `gardens.gen.js` is drawn there leaf by leaf too, over a small dark middle from
+**Leaves close to** (`leaves.js`). Crowns over about 3 m wear two to four coats of leaves, as leaves do not grow with the tree. Every `bush` in `gardens.gen.js` is drawn there leaf by leaf too, round the stems from
 `garden.js`; one planted any other way must pass `bare` to `plant`, or it stays bare.
 
 ## Years
@@ -500,8 +511,10 @@ Needs Python with shapely, pyproj, rasterio, scipy, numpy and pillow. The raster
 
 ## Leaves close to (`src/scenery/leaves.js`)
 
-Trees, bushes and hedges within 90 m, and the bushes in the Karma hotel's garden, are drawn as cards of leaves hung on lobes round a dark middle,
-with a trunk and limbs. Farther off they stay the lumps of `plants.js`, which fold away inside that distance but still cast the shadows. A plant
+Trees, bushes and hedges within 90 m, and the bushes in the Karma hotel's garden, are drawn as cards of leaves hung on lobes, with larger ones in
+shade all through them, on a trunk and limbs or a bush's own stems. Farther off they stay the lumps of `plants.js`, which fold away inside that distance (the long mesh of a hedge is left out up to there) but still cast the shadows.
+**No plant has a dark filling close to** (Andy, 2027-01-01): what shows between its leaves is its stems, deeper leaves, and then whatever stands behind. Garden plants, `leafMound`, `thicket` and
+`clippedHedge` get theirs from `src/scenery/within.js`; use it for a new shrub too. From afar they are still plain shapes. How many leaves sit inside is judged by eye. A plant
 more than 16 times its own radius away has fewer, bigger cards. At most 1,100 are drawn, times `finer` (`src/app/detail.js`). It adds up to about
 2 million triangles where hedges and trees are thick. Bushes grow in upright shoots with dark hollows between, and each bush of a hedge is silvery, dark or yellow-green
 by chance (`shrub()` in `plants.js`), in shares judged from the photograph of Par Beach. Hedges are clipped walls (`wall()`), dark on their flat sides and lit along the top, where the

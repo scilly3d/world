@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { greenery, LEAFY } from '../app/air.js';
 import { PLANT, WIND, windUniforms } from '../app/wind.js';
+import { season } from './flowerland.js';
 import { groundTextures } from './ground.js';
 import { CloseLeaves } from './leaves.js';
 import planted from './made/gardens.gen.js';
@@ -14,26 +15,28 @@ const rand = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 export const seedAt = (x, z) => Math.floor(rand(x * 2.37 + z * 11.93) * 1e6);
 
 // Leaves for every plant: dark in the hollows, lit at the tips, with a ragged edge where the surface turns away.
-// reach: within it leaves.js draws the plant and the lump here folds away, or for a hedge draws in behind the leaves.
+// reach: within it leaves.js draws the plant and the lump here folds away; a hedge's, which is one long mesh, is left out up to there. Both still cast their shadows.
 function leafMaterial(env, noise, instanced, reach) {
   const m = greenery(new THREE.MeshLambertMaterial({ vertexColors: true }));
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uNoise: { value: noise }, ...windUniforms(env), uSkyHorizon: env.uniforms.uSkyHorizon, ...(reach && { uReach: reach }) });
+    Object.assign(s.uniforms, { uNoise: { value: noise }, uSeason2: season.uSeason2, ...windUniforms(env), uSkyHorizon: env.uniforms.uSkyHorizon, ...(reach && { uReach: reach }) });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWorld; varying vec3 vOut; varying float vCard; attribute float card; uniform vec4 uReach; ${WIND}\n${PLANT}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         ${instanced ? 'vec4 w0 = modelMatrix * instanceMatrix * vec4(position, 1.0); vOut = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);' : 'vec4 w0 = modelMatrix * vec4(position, 1.0); vOut = normal;'}
-        vWorld = w0.xyz; vCard = card;${instanced ? reach ? ' if (distance(instanceMatrix[3].xyz, uReach.xyz) < uReach.w) transformed = vec3(0.0);' : '' : ' if (distance(position, uReach.xyz) < uReach.w) transformed -= normal * 0.5;'}${instanced ? `
+        vWorld = w0.xyz; vCard = card;${instanced ? reach ? ' if (distance(instanceMatrix[3].xyz, uReach.xyz) < uReach.w) transformed = vec3(0.0);' : '' : ''}${instanced ? `
         float away = distance(instanceMatrix[3].xyz, cameraPosition); if (away < 400.0 && transformed != vec3(0.0)) { // the wind, as leaves.js has it nearer to; farther off it could not be seen
           vec3 big = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)), root = instanceMatrix[3].xyz, to;
           ${reach ? 'to = leant(root, big.y, clamp(position.y, 0.0, 1.2));' : 'vec3 off = mat3(instanceMatrix) * (position - vec3(0.0, 0.7, 0.0)); to = length(position.xz) > 0.1 ? bent(root + vec3(0.0, 0.7 * big.y, 0.0), off, 0.9 / big.x) : vec3(0.0);'} // a palm: its head of leaves, each from the top of the trunk
           transformed += (transpose(mat3(instanceMatrix)) * to) / (big * big) * (1.0 - smoothstep(250.0, 400.0, away)); }` : ''}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying vec3 vOut; varying float vCard; uniform sampler2D uNoise; uniform vec3 uSkyHorizon;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWorld; varying vec3 vOut; varying float vCard; uniform vec4 uSeason2; uniform vec4 uReach; uniform sampler2D uNoise; uniform vec3 uSkyHorizon;')
+      .replace('#include <color_fragment>', `#include <color_fragment>${instanced ? '' : '\n        if (distance(vWorld, uReach.xyz) < uReach.w) discard;'}
+        float furzy = diffuseColor.b < 0.0 ? 1.0 : 0.0; diffuseColor.b = abs(diffuseColor.b); // gorse is marked by a blue below nothing (furze)
         vec3 n0 = abs(vOut); vec2 q = n0.y > max(n0.x, n0.z) ? vWorld.xz : n0.x > n0.z ? vWorld.zy : vWorld.xy;
         vec4 a = texture2D(uNoise, q * 0.23), b = texture2D(uNoise, q * 0.71 + 0.3);
         float leaf = a.b * 0.55 + b.b * 0.45, dist = length(vWorld - cameraPosition);
         if (vCard < 0.5 && dist < 500.0 && abs(dot(normalize(vOut), normalize(cameraPosition - vWorld))) < (leaf < 0.55 ? 0.34 : 0.1) * (1.0 - dist / 500.0)) discard;
         diffuseColor.rgb *= (0.3 + 1.35 * smoothstep(0.25, 0.85, leaf)) * vec3(1.22, 1.1, 0.72); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.35, 1.15, 0.6), a.r * 0.5); diffuseColor.rgb *= ${LEAFY};
+        if (furzy * uSeason2.w > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.235, 0.118, 0.006) * (0.55 + 0.9 * leaf), smoothstep(0.0, 0.2, uSeason2.w * (0.45 + 0.35 * max(0.0, vOut.y)) - texture2D(uNoise, vWorld.xz * 0.043).b * 0.9 - b.a * 0.6 + 0.05));
         float bump = leaf * 0.8;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1);
@@ -57,6 +60,12 @@ export function shrub(x, z, n) {
   if (SCRUB.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) { const k = rand(Math.floor(x / 7) * 2.3 + Math.floor(z / 7) * 5.1) * 0.7 + rand(n) * 0.3; return k < 0.62 ? [0.036, 0.054, 0.021] : k < 0.84 ? [0.047, 0.064, 0.024] : [0.066, 0.056, 0.026]; }
   const t = 0.6 * rand(Math.floor(x / 9) * 3.1 + Math.floor(z / 9) * 7.7) + 0.4 * rand(n);
   return t < 0.45 ? [0.092, 0.125, 0.076] : t < 0.7 ? [0.042, 0.072, 0.028] : [0.055, 0.092, 0.027];
+}
+
+// Gorse (kind 4): dark olive-green, some of it paler with new growth, a bush here and there brown with age. By eye from P2040, P2138 and P2078.
+function furze(x, z, n) { // the blue below nothing tells the shaders, which set it right, that it is gorse: it flowers in spring
+  const t = 0.5 * rand(Math.floor(x / 11) * 3.7 + Math.floor(z / 11) * 6.1) + 0.5 * rand(n);
+  return t < 0.5 ? [0.054, 0.065, -0.033] : t < 0.88 ? [0.072, 0.081, -0.039] : [0.078, 0.066, -0.036];
 }
 
 // Hedges of escallonia, dark and let grow, with small red flowers, where photographs show it: x and z from, x and z to, how much taller than the laser survey's.
@@ -113,6 +122,10 @@ export function hedgeCells(data) {
       // what leaves.js hangs on it close to: lengths of clipped wall, one across each end of the run, or where it is let go a bush every so often
       const stand = (px, py, pz, ax, ay, az, H, half, v) => { const l = Math.hypot(ax, az), q = hue(px, pz, run); m.wall.push(ax, ay, az, 0, 0, H, 0, 0, (-az / l) * half, 0, (ax / l) * half, 0, px, py - 0.3, pz, 1); m.shade.push(q[0] * v, q[1] * v, q[2] * v); };
       if (!free && (i === 0 || i === n - 1)) stand(x + ((b[0] - a[0]) / L) * (i ? -0.3 : 0.3), y, z + ((b[1] - a[1]) / L) * (i ? -0.3 : 0.3), nx * w * 0.96, 0, nz * w * 0.96, h * 0.99 + 0.3, 0.38, 1);
+      if (!free && i && i < n - 1) { // the outside of a bend, which the lengths either side of it leave open
+        const [ux, uz, vx, vz] = [x - a[0], z - a[1], b[0] - x, b[1] - z], turn = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz)), open = Math.min(1.6, Math.tan(Math.min(turn, 1.5) / 2) * 1.12) * w;
+        if (open > 0.35) stand(x, y, z, ((b[0] - a[0]) / L) * (open + 0.3), 0, ((b[1] - a[1]) / L) * (open + 0.3), h * 0.99 + 0.3, w * 0.55, 0.95);
+      }
       if (i < n - 1 && !free) {
         const dx = b[0] - x, dz = b[1] - z, parts = Math.max(1, Math.round(Math.hypot(dx, dz) / 1.4));
         for (let j = 0; j < parts; j++) { const t = (j + 0.5) / parts, r = rand(run + i * 13 + j), way = rand(run + i * 3 + j * 5) < 0.5 ? 1.08 : -1.08; stand(x + dx * t, y + (b[4] - y) * t, z + dz * t, (dx / parts) * way, ((b[4] - y) / parts) * way, (dz / parts) * way, (h + (b[2] - h) * t) * (0.97 + 0.07 * r) + 0.3, (w + (b[3] - w) * t) * 0.56, 0.88 + 0.26 * rand(run + i * 7 + j)); }
@@ -205,12 +218,12 @@ export async function createPlants(ctx, load) {
   const near = [0, 1, 2, 3].map((k) => crown(k, 3 + k, 1)), mid = [0, 1, 2, 3].map((k) => crown(k, 5 + k, 0)), far = [0, 1, 2, 3].map((k) => crown(k, 5 + k, -1));
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), blocks = [];
   for (const [key, list] of cells) {
-    const kind = +key.split(',')[2], levels = [near, mid, far].map((g) => new THREE.InstancedMesh(g[kind], kind === 3 ? palm : many, list.length)), [full] = levels;
+    const gorse = key.endsWith(',4'), kind = gorse ? 2 : +key.split(',')[2], levels = [near, mid, far].map((g) => new THREE.InstancedMesh(g[kind], kind === 3 ? palm : many, list.length)), [full] = levels;
     let k = 0;
     for (const i of list) {
       const x = d[i] / 2, z = d[i + 1] / 2, h = d[i + 3] / 10, r = d[i + 4] / 10, n = seedAt(x, z);
       P.set(x, d[i + 2] / 10 - 0.5, z); Q.setFromAxisAngle(up, rand(n) * 6.28); const wide = kind === 3 ? 1.5 / r : 0.85 + 0.35 * rand(n + 3); S.set(r * 1.25 * wide, h * 1.02 + 0.5, r * 1.25 * (kind === 3 ? wide : 2.05 - wide)); M.compose(P, Q, S);
-      const v = 0.75 + 0.5 * rand(n + 9); const q = x > 1895.4 && x < 1898 && z > -6049 && z < -6019 ? [0.10, 0.060, 0.027] : shrub(x, z, n); /* rust-brown behind the lower field's wall at St Martin's campsite (P960) */ kind === 1 ? C.setRGB(0.043 * v, 0.066 * v, 0.033 * v) : kind === 2 || (kind === 0 && h < 6) ? C.setRGB(q[0] * v, q[1] * v, q[2] * v) : kind === 3 ? C.setRGB(0.13 * v, 0.18 * v, 0.08 * v) : C.setRGB(0.047 * v, 0.076 * v, 0.031 * v);
+      const v = 0.75 + 0.5 * rand(n + 9); const q = x > 1895.4 && x < 1898 && z > -6049 && z < -6019 ? [0.10, 0.060, 0.027] : gorse ? furze(x, z, n) : shrub(x, z, n); /* rust-brown behind the lower field's wall at St Martin's campsite (P960) */ kind === 1 ? C.setRGB(0.043 * v, 0.066 * v, 0.033 * v) : kind === 2 || (kind === 0 && h < 6) ? C.setRGB(q[0] * v, q[1] * v, q[2] * v) : kind === 3 ? C.setRGB(0.13 * v, 0.18 * v, 0.08 * v) : C.setRGB(0.047 * v, 0.076 * v, 0.031 * v);
       full.setMatrixAt(k, M); full.setColorAt(k, C); k++;
     }
     full.computeBoundingSphere();

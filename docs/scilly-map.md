@@ -79,9 +79,9 @@ from parts in `src/scenery/kit/seamarks.js`. Positions, colours and lights are O
 | Mark | Known from | Judged |
 |---|---|---|
 | Crow Rock | photographs of two beacons: a slim pole with two great balls (until May 2013 at least), a legged one (by October 2016) | the year of the change, drawn as 2014; the older one's height, taken as the newer's |
-| Woolpack | the same iron pattern; green with a cone since 2017, [notice 17/2016](https://www.trinityhouse.co.uk/notice-to-mariners/17/2016-woolpack-lighted-beacon) | the cone is from the notice, in no photograph; before it, one distant photograph |
+| Woolpack | the same iron pattern; green with a cone since 2017, [notice 17/2016](https://www.trinityhouse.co.uk/notice-to-mariners/17/2016-woolpack-lighted-beacon) | the cone is from the notice, in no photograph; before it a south cardinal mark, black and yellow with two cones down, off a photograph of its repair in August 2014 |
 | Bartholomew Ledges | photographs; its can topmark went in 2017, [notice 38/2017](https://www.trinityhouse.co.uk/notice-to-mariners/38/2017-bartholomew-ledges-lighted-beacon) | its width |
-| Hulman, Little Rag Ledge, Tins Walbert, the harbour's leading marks | photographs; Tins Walbert's length, bearing and top (16.3 m), and the rear leading mark's top, measured in the laser survey | the front leading mark's size |
+| Hulman, Little Rag Ledge, Tins Walbert, the harbour's leading marks | photographs; Tins Walbert's length, bearing and top (16.3 m), and the rear leading mark's top, measured in the laser survey | the front leading mark's size; Tins Walbert's boulders, by eye off photographs of 2014 and 2016 from the front, back and side. The survey has the daymark itself for a crag: taken out of the ground (`shores.js`, `own/tinswalbert.json`) |
 | North Bartholomew and the Hats | photographs close to (P266, Geograph 6141584, 6140094, 7589592), scaled by a 3 m float (Irish Lights' [buoy sizes](https://www.irishlights.ie/media/10521/Buoy-Services.pdf)) | the float's size |
 | The other red, green and cardinal buoys | drawn to those two patterns | that they are alike; their names are left off |
 | Bryher's mark, the plain poles, the wave buoy | OpenStreetMap's tags only | everything but place and colour |

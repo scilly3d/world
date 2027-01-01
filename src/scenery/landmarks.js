@@ -36,6 +36,9 @@ import { RUNWAY_MARKINGS } from './made/runways.js';
 import { APRON_PAINT } from './made/apron.js';
 import { HIGHER_TOWN_QUAY, higherTownQuay } from './made/highertownquay.js';
 import { CHURCH_QUAY, churchQuay } from './made/churchquay.js';
+import { RUIN_BEACH_WAY, ruinBeachWay } from './made/ruinbeachway.js';
+import { LIFEBOAT_SLIP, lifeboatSlip } from './made/lifeboatslip.js';
+import { OLD_GRIMSBY_QUAY, oldGrimsbyQuay } from './made/oldgrimsbyquay.js';
 import { ST_AGNES_QUAY, stAgnesQuay } from './made/stagnesquay.js';
 import { ANNEKAS_QUAY, annekasQuay, annekasTimber } from './made/annekasquay.js';
 import { NEW_GRIMSBY_QUAY, newGrimsbyQuay } from './made/newgrimsbyquay.js';
@@ -261,6 +264,9 @@ export const LANDMARKS = [
   ...GARRISON_WALLS.map(([name, at, near]) => ({ name, from: 1746, at, make: (m) => near(m, 0.5, null, Maker), near })),
   ...QUAY_SEA_WALL.map(([name, at, near]) => ({ name, from: 0, at, make: (m, year) => near(m, 0.5, null, Maker, year), near })),
   { name: 'Higher Town Quay', from: 2008, at: HIGHER_TOWN_QUAY, make: (m) => higherTownQuay(m, 0.5, null, Maker), near: higherTownQuay },
+  { name: 'Old Grimsby Quay', from: 0, at: OLD_GRIMSBY_QUAY, make: (m) => oldGrimsbyQuay(m, 0.5, null, Maker), near: oldGrimsbyQuay },
+  { name: 'Concrete way at Ruin Beach', from: 0, at: RUIN_BEACH_WAY, make: (m) => ruinBeachWay(m, 0.5, null, Maker), near: ruinBeachWay },
+  { name: 'Lifeboat slip at Carn Thomas', from: 1899, at: LIFEBOAT_SLIP, make: (m) => lifeboatSlip(m, 0.5, null, Maker), near: lifeboatSlip },
   { name: 'Church Quay', from: 2007, at: CHURCH_QUAY, make: (m) => churchQuay(m, 0.5, null, Maker), near: churchQuay },
   { name: 'St Agnes Quay', from: 2008, at: ST_AGNES_QUAY, make: (m) => stAgnesQuay(m, 0.5, null, Maker), near: stAgnesQuay },
   { name: "Anneka's Quay of timber", from: 1990, to: 2007, at: ANNEKAS_QUAY, make: (m) => annekasTimber(m, 0.5, null, Maker), near: annekasTimber },

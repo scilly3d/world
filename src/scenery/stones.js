@@ -11,6 +11,7 @@ import { mirror } from './close.js';
 import { loadScans } from './scans.js';
 import { WASH_GLSL } from '../sea/wash.js';
 import { WRACK_GLSL } from './wrack.js';
+import { GRITTY, TILE, grain } from './granite.js';
 
 const LEVELS = [[5, 3], [2, 2], [1, 1], [1, 0]]; // each drawing of a block: pieces across the middle of a side, and round each edge
 const BIG = [35, 110, 420], SMALL = [14, 45, 90]; // m, times the detail: how far each of the first three serves
@@ -89,19 +90,21 @@ const COLOUR = /* glsl */ `
   float grown = step(0.75, vBlock.w), placed = step(0.25, vBlock.w) - grown, moved = step(0.06, vBlock.w) - grown - placed, shore = (1.0 - smoothstep(4.5, 9.0, y + wander * 3.0)) * (1.0 - grown) * (1.0 - placed), weedy = (1.0 - smoothstep(0.15, 0.85, y + wander)) * (1.0 - moved), stain = (1.0 - smoothstep(1.5, 2.5, y + wander * 0.7)) * (1.0 - moved);
   vec3 t1 = vec3(0.0), t2 = vec3(0.0); float r1 = 0.9, r2 = 0.9; vec4 grey = vec4(1.0, 1.0, 1.0, 0.5), raw = grey; float close = 1.0 - smoothstep(120.0, 260.0, far);
   if (uScans > 0.5 && close > 0.0) { raw = scan(1.0, own, ownN, 1.7, t1, r1); if (shore < 1.0) grey = scan(0.0, own, ownN, 1.9, t2, r2); raw = mix(vec4(1.0, 1.0, 1.0, 0.5), raw, close); grey = mix(vec4(1.0, 1.0, 1.0, 0.5), grey, close); }
+  vec3 side = ownN * ownN; side *= side; side /= side.x + side.y + side.z; vec3 small_, broad_; vec4 grit = gritty(own / ${TILE}, side, small_), lump = gritty(own.yzx * 0.23 / ${TILE} + 0.37, side.yzx, broad_); float tooth = ((grit.r - 0.5) * 0.5 + (grit.g - 0.5) * 0.16) * close; // the rough grain of granite (granite.js), and how it breaks the edge of whatever grows on it
   // Clean granite of the shore: buff to pale grey, each stone its own.
   vec3 clean = mix(vec3(0.245, 0.175, 0.105), vec3(0.275, 0.230, 0.168), own1) * (0.62 + 0.6 * own2) * mix(vec3(1.0), raw.rgb, 0.75);
   clean *= 0.82 + 0.36 * fine.b;
   clean = mix(clean, mix(clean * vec3(0.84, 0.80, 0.67), mix(vec3(0.285, 0.248, 0.205), vec3(0.42, 0.36, 0.295), own1) * (0.7 + 0.45 * own2) * mix(vec3(1.0), raw.rgb, 0.6) * (0.8 + 0.4 * fine.b), smoothstep(1.4, 2.4, y + wander * 0.5)), moved); // cobbles: buff where the tide goes over them (P2163), pale grey and pink above (P2137)
   vec3 old = mix(vec3(0.165, 0.163, 0.140), vec3(0.255, 0.248, 0.220), own1 * 0.5 + 0.5 * fine.b) * grey.rgb * (0.85 + 0.3 * own2); // grown over with lichen
-  float crust = smoothstep(0.5, 0.62, fine.r * 0.55 + grey.a * 0.3 + mid.b * 0.25); old = mix(old, vec3(0.36, 0.36, 0.31) * (0.75 + 0.3 * fine.b), crust * 0.45);
+  float crust = smoothstep(0.5, 0.62, tooth + fine.r * 0.55 + grey.a * 0.3 + mid.b * 0.25); old = mix(old, vec3(0.36, 0.36, 0.31) * (0.75 + 0.3 * fine.b), crust * 0.62);
   float moss = smoothstep(0.56, 0.7, mid.g * 0.4 + fine.b * 0.45 + 0.25 * up); old = mix(old, vec3(0.13, 0.13, 0.055), moss * 0.5); old = mix(old, old * vec3(0.80, 0.83, 0.68), placed); // olive with lichen all over, as the Loaded Camel is (P1971)
   float turf = smoothstep(11.0, 17.0, y + wander * 5.0) * smoothstep(0.75, 0.95, up) * smoothstep(0.52, 0.72, mid.b * 0.75 + fine.b * 0.25); old = mix(old, mix(vec3(0.055, 0.075, 0.018), vec3(0.12, 0.125, 0.04), fine.a), turf * 0.5); // cushions of thrift and grass
   old = mix(old, vec3(0.33, 0.33, 0.29) * (0.6 + 0.6 * raw.g) * (0.75 + 0.4 * fine.b), 0.9 * grown * smoothstep(0.44, 0.58, fine.r * 0.5 + grey.a * 0.3 + mid.b * 0.2)); // where a photograph shows it, more white crust than stone
   vec3 c = mix(old, clean, shore);
   float black = (1.0 - moved) * smoothstep(1.7, 2.3, y + wander * 0.6) * (1.0 - smoothstep(2.9, 4.4, y + wander)); c = mix(c, vec3(0.045, 0.043, 0.04) * (0.7 + raw.g * 0.4), black * smoothstep(0.42, 0.6, fine.b * 0.5 + mid.r * 0.5) * 0.75);
   c = mix(c, c * vec3(0.42, 0.36, 0.30), smoothstep(2.2, 3.5, y + wander) * (1.0 - smoothstep(6.0, 13.0, y + wander * 4.0)) * smoothstep(0.35, 0.6, broad.r * 0.5 + mid.g * 0.5) * 0.55 * (1.0 - moved)); // damp and dark over the lower cliffs, in broad patches
-  float orange = (1.0 - moved) * smoothstep(3.0, 4.2, y + wander) * (1.0 - smoothstep(10.0, 24.0, y)) * smoothstep(0.68, 0.82, fine.b * 0.6 + mid.b * 0.4 + 0.07 * up); c = mix(c, vec3(0.36, 0.185, 0.035) * (0.6 + 0.5 * fine.g), orange * mix(0.42, 0.75 * smoothstep(0.52, 0.62, mid.g), grown) * (1.0 - 0.8 * placed));
+  float orange = (1.0 - moved) * smoothstep(3.0, 4.2, y + wander) * (1.0 - smoothstep(10.0, 24.0, y)) * smoothstep(0.68, 0.82, fine.b * 0.6 + mid.b * 0.4 + 0.07 * up); c = mix(c, vec3(0.36, 0.185, 0.035) * (0.6 + 0.5 * fine.g), orange * mix(0.55 * smoothstep(0.56, 0.64, tooth * 0.5 + texture2D(uNoise, vec2(own.x + own.z * 0.6, own.y * 0.8 - own.z * 0.8) * 1.3).b * 0.6 + grey.a * 0.2 + 0.1 * own2), 0.75 * smoothstep(0.52, 0.62, mid.g), grown) * (1.0 - 0.8 * placed));
+  // orange: in spots the size of a hand, not washes (P2077, P2094)
   // Jointed rock of the cliffs: darker than loose stones, each block its own shade, ochre and olive with lichen on its upper sides well above the sea (P2102, P2056, P2157).
   float jointed = (1.0 - smoothstep(0.105, 0.125, vBlock.z)) * (1.0 - grown) * (1.0 - placed) * (1.0 - moved); c *= mix(vec3(1.0), (0.46 + 0.30 * own1) * mix(vec3(0.62, 0.54, 0.47), vec3(1.0), smoothstep(3.0, 7.5, y + wander * 2.5)), jointed);
   c = mix(c, mix(vec3(0.115, 0.105, 0.045), vec3(0.20, 0.135, 0.030), smoothstep(0.45, 0.62, mid.g * 0.6 + fine.a * 0.4)) * (0.7 + 0.6 * fine.g), jointed * smoothstep(5.0, 9.0, y + wander * 3.0) * smoothstep(0.55, 0.9, up) * smoothstep(0.51, 0.65, fine.b * 0.55 + mid.b * 0.45) * 0.45);
@@ -112,22 +115,26 @@ const COLOUR = /* glsl */ `
   float strand = texture2D(uNoise, vec2(own.x * 1.0 + own.z, own.y * 0.22 + own.x * 0.15) * 1.7).b; vec3 weed = mix(vec3(0.016, 0.012, 0.006), vec3(0.068, 0.044, 0.014), strand * 0.75 + 0.25 * own2) * (0.55 + 0.8 * strand);
   float gut = (1.0 - 0.8 * moved) * smoothstep(0.55, 0.66, mid.b * 0.5 + broad.r * 0.25 + fine.g * 0.25) * smoothstep(-0.5, 0.2, y) * (1.0 - smoothstep(0.7, 1.3, y + wander)); weed = mix(weed, vec3(0.060, 0.076, 0.016) * (0.5 + strand), gut * 0.6);
   c = mix(c, weed, max(wrack, gut * up * 0.6) * 0.96);
+  // Rough all over, as the walls are (granite.js); under weed less of it shows, and from afar none.
+  float bare = (1.0 - 0.75 * wrack) * close;
+  c *= grained(vec4(grit.r, mix(0.5, grit.g, 0.9), grit.ba), lump.r, bare);
   // The gaps between blocks are dark, and so is a foot in its hollow.
   float over = vBlock.y, inn = mix(1.0, 0.16, smoothstep(0.10, -0.32, over) * smoothstep(0.75, 0.35, up)); inn *= mix(0.62, 1.0, smoothstep(-0.1, 0.55, over + 0.5 * max(up, 0.0))); inn *= 0.8 + 0.2 * smoothstep(-0.7, 0.3, up);
   c *= inn;
   vec2 wash = washAt(vWorld, 1.0 - 0.6 * max(up, 0.0), broad, mid, uNoise, vec2(xz.x + xz.y, y + 0.5 * (xz.x - xz.y))); float wet = max(wash.y, 0.75 * (1.0 - smoothstep(0.1, 0.9, y - uTide)));
   c = mix(c * (1.0 - 0.45 * wet), vec3(0.80, 0.82, 0.82), wash.x * 0.93); gRough = mix(mix(0.92, mix(0.72 + 0.28 * r2, r1, shore), close), 0.38, max(0.75 * wet, wrack * 0.7));
   gBump = mix(t2 * 1.2, t1 * 2.4, shore) * close * (1.0 - 0.6 * wrack) * (1.0 - wash.x); gBump += vec3(strand - 0.5, 0.0, fine.b - 0.5) * wrack * 0.9;
+  gBump += (small_ * 1.7 + broad_.zxy * 1.2) * bare * (1.0 - wash.x) * (1.0 - 0.35 * wet);
   diffuseColor.rgb = c;`;
 
 export function stoneMaterial(env, noise, pictures, on) {
   const m = mirror(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), env), before = m.onBeforeCompile;
   m.onBeforeCompile = (s) => {
-    before(s); Object.assign(s.uniforms, { uNoise: { value: noise }, uTime: env.uniforms.uTime, uSkyHorizon: env.uniforms.uSkyHorizon, uTide: env.uniforms.uTide, uSurge: env.uniforms.uSurge, uSurgeAt: env.uniforms.uSurgeAt, uScanColour: pictures.uScanColour, uScanShape: pictures.uScanShape, uScans: on });
+    before(s); Object.assign(s.uniforms, { uNoise: { value: noise }, uTime: env.uniforms.uTime, uSkyHorizon: env.uniforms.uSkyHorizon, uTide: env.uniforms.uTide, uSurge: env.uniforms.uSurge, uSurgeAt: env.uniforms.uSurgeAt, uScanColour: pictures.uScanColour, uScanShape: pictures.uScanShape, uScans: on, uGrain: { value: grain() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${SHAPE}`)
       .replace('#include <beginnormal_vertex>', `${PLACE} vec3 objectNormal = way * ownN;`)
       .replace('#include <begin_vertex>', 'vWorld = (modelMatrix * vec4(transformed, 1.0)).xyz; vOwn = own; vOwnN = ownN; vBlock = vec4(lie.w, transformed.y - (at.z - abs(at.w) + (at.w > PLACED_ ? PLACED_ + 1.0 : at.w > LOOSE_ ? LOOSE_ + 1.0 : 0.0)) * 0.01, look.w / 255.0, at.w > PLACED_ ? 0.5 : at.w > LOOSE_ ? 0.125 : step(at.w, -0.5)); vAlong = way[0]; vUp = way[1];');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${LOOKS}`).replace('#include <color_fragment>', COLOUR)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${LOOKS}${GRITTY}`).replace('#include <color_fragment>', COLOUR)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.2, 1.0);')
       .replace('#include <normal_fragment_maps>', `{ // the scan's own bumps, turned as the block is
         vec3 n = normalize(vOwnN), g = gBump - n * dot(gBump, n); normal = normalize(normal + (viewMatrix * vec4(mat3(vAlong, vUp, cross(vAlong, vUp)) * g, 0.0)).xyz); }`)

@@ -184,6 +184,13 @@ export function cleatWalk(m, f, [a, p], [b, q], o0, o1, { deep = 0.2, step = 0.4
   const wide = m.level > 2 ? 0.24 : 0.3, n = Math.round((hi - lo) / step); for (let i = 0; i < n; i++) { const u = lo + ((i + 0.5) * (hi - lo)) / n, h = y(u); m.box(f, u - wide / 2, u + wide / 2, o0 + 0.05, o1 - 0.05, h - 0.03, h, tread, { back: true, under: true }); }
 }
 
+// A steel gangway whose deck is of thin slats laid lengthwise, so that stripes of light fall through it (P718): [u, y] of its deck at its two ends, between o0 and o1; slat, gap: how wide each is. A frame bears it every `every` metres.
+export function slatWalk(m, f, [a, p], [b, q], o0, o1, { slat = 0.05, gap = 0.045, every = 1.26, deep = 0.12, look = gloss(0x7f8a8e, 'grey') } = {}) {
+  const y = (u) => p + ((q - p) * (u - a)) / (b - a), strip = (v0, v1, s, d = 0) => m.flat(f, [[a, v0, p - d], [b, v0, q - d], [b, v1, q - d], [a, v1, p - d]], [0, 0, s], look); if (m.level < 2) { strip(o0, o1, 1); strip(o0, o1, -1); return; }
+  const n = Math.max(1, Math.floor((o1 - o0 + gap) / (slat + gap))), step = (o1 - o0 + gap) / n; for (let i = 0; i < n; i++) { const v = o0 + i * step; strip(v, v + step - gap, 1); strip(v, v + step - gap, -1, 0.02); }
+  for (let i = 0, k = Math.max(1, Math.round(Math.abs(b - a) / every)); i <= k; i++) { const u = a + ((b - a) * Math.min(k - 0.04, Math.max(0.04, i))) / k; m.box(f, u - 0.025, u + 0.025, o0, o1, y(u) - deep, y(u) - 0.02, look, { back: true, under: true }); }
+}
+
 // A thin iron arch over a gateway between two uprights, drawn in straight lengths, with an old four-sided lantern hung under its point and a brace each side (P394): uprights at u0 and u1 from y0 to `shoulder`, the point at `top`, the lantern's head `drop` under it.
 export function lanternArch(m, f, { u0, u1, o = 0, y0, shoulder, top, r = 0.017, drop = 0.12, size = 1, look = WROUGHT, glass = gloss(0xa9aba2) }) {
   const c = (u0 + u1) / 2, n = m.level > 2 ? 6 : 4, h = top - shoulder, bar = (a, b, q = r) => m.mesh.bar(f.at(a[0], o, a[1]), f.at(b[0], o, b[1]), q, look, n), half = (c - u0), S = [[0, y0], [0, shoulder], [0.16 * half, shoulder + 0.2 * h], [0.8 * half, top - 0.1 * h], [half, top]]; if (m.level < 1) return;

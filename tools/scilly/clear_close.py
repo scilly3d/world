@@ -32,8 +32,8 @@ for i, j in json.load(open(f'{OUT}/scilly/close.json'))['patches']:
             for (ax, az), (bx, bz) in zip(line, line[1:]):
                 t = np.clip(((xx + x0 - ax) * (bx - ax) + (zz + z0 - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1); hump |= np.hypot(xx + x0 - ax - t * (bx - ax), zz + z0 - az - t * (bz - az)) < 1.6 + size
         near = on & ~hump; fill = LinearNDInterpolator(np.argwhere(near), ground[near])(np.argwhere(hump & on)); ground[hump & on] = np.where(np.isnan(fill), ground[hump & on], np.minimum(np.round(np.nan_to_num(fill)), ground[hump & on]))
-    if carn: # its stones stand for the survey's own rock: that is let down 3 m, to fill the joints and not show at the foot
-        tor = rasterize([({'type': 'Polygon', 'coordinates': [[(x - x0, z - z0) for x, z in carn['ring'] + carn['ring'][:1]]]}, 1)], (N, N), dtype='u1') > 0; near = ~tor & ~hump; fill = LinearNDInterpolator(np.argwhere(near), q[near])(np.argwhere(tor)); q[tor] = np.minimum(q[tor], np.maximum(np.round(fill), q[tor] - round(3 / step)))
+    if carn: # its stones stand for the survey's own rock: that is let down 5 m, to fill the joints and not show at the foot
+        tor = rasterize([({'type': 'Polygon', 'coordinates': [[(x - x0, z - z0) for x, z in carn['ring'] + carn['ring'][:1]]]}, 1)], (N, N), dtype='u1') > 0; near = ~tor & ~hump; fill = LinearNDInterpolator(np.argwhere(near), q[near])(np.argwhere(tor)); q[tor] = np.minimum(q[tor], np.maximum(np.round(fill), q[tor] - round(5 / step)))
     print(i, j, int((stony & on).sum()), 'm2 of rock out,', int((on & (q > ground + 3)).sum()), 'm2 lowered to the bare ground')
     open(path, 'wb').write(pack(np.where(on & (ground > 0), np.minimum(q, ground), q), stony & ~on))
 s = np.fromfile(f'{OUT}/scenery/rocks.bin', '<i2').reshape(-1, 5); x, z = (np.floor(s[:, k] / 2).astype(int) + 10000 for k in (0, 1)); inside = burn(-10000, -10000, 20000, 20000)[np.clip(z, 0, 19999), np.clip(x, 0, 19999)]

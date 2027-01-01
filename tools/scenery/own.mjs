@@ -39,7 +39,7 @@ export function placed(name, own) {
   const take = (r) => { if (Array.isArray(r[0])) throw new Error(`${name}: ${JSON.stringify(r)}: write a place and its sizes in one list, ["M", 12, 3, 4.0, 1.8]`); if (typeof r[0] !== 'string') return r; const f = own.frames?.[r[0]]; if (!f) throw new Error(`${name}: no frame "${r[0]}"`); const l = Math.hypot(f[2], f[3]), t = [f[2] / l, f[3] / l]; return [f[0] + t[0] * r[1] - t[1] * r[2], f[1] + t[1] * r[1] + t[0] * r[2], ...r.slice(3)]; };
   const zone = (z) => ({ line: (Array.isArray(z.line?.[0]) ? z.line : [z.line ?? z.at]).map(take), within: z.within });
   return { treesGone: (own.treesGone ?? []).map(zone), trees: (own.trees ?? []).map(take), hedgesGone: (own.hedgesGone ?? []).map(zone), hedges: (own.hedges ?? []).map((run) => run.map(take)), pathsGone: own.pathsGone ?? [], paths: (own.paths ?? []).map(([kind, half, ...p]) => [kind, half, ...p.map(take)]),
-    wallsGone: own.wallsGone ?? [], walls: own.walls ?? [], feet: (own.feet ?? []).map((f) => ({ floor: f.floor, ring: f.ring.map(take) })), ground: (own.ground ?? []).map((g) => ({ ...g, ring: g.ring.map(take) })), garden: Object.fromEntries(Object.entries(own.garden ?? {}).map(([k, rows]) => [k, rows.map(([kind, ...r]) => [kind, ...take(r)])])) };
+    wallsGone: own.wallsGone ?? [], walls: own.walls ?? [], feet: (own.feet ?? []).map((f) => ({ floor: f.floor, ...(f.only && { only: true }), ring: f.ring.map(take) })), ground: (own.ground ?? []).map((g) => ({ ...g, ring: g.ring.map(take) })), garden: Object.fromEntries(Object.entries(own.garden ?? {}).map(([k, rows]) => [k, rows.map(([kind, ...r]) => [kind, ...take(r)])])) };
 }
 
 export async function build({ quiet = true } = {}) {
@@ -57,7 +57,7 @@ export async function build({ quiet = true } = {}) {
     for (const [k, rows] of Object.entries(p.garden)) { if (gardens[k]) throw new Error(`${name}: another place has a garden called ${k}`); gardens[k] = []; for (const [kind, x, z, size, turn = 0, up = 0] of rows) { const f = p.feet.find((q) => inside(q.ring, x, z)), y = f ? f.floor : await ground(x, z); gardens[k].push([kind, x, z, y, size, turn, ...(up ? [up] : [])].map((v) => (typeof v === 'number' ? +v.toFixed(2) : v))); } said.push(`garden ${k} ${rows.length}`); }
     if (!quiet) console.log(name, said.join(', ') || 'nothing');
   }
-  const text = `// Made by tools/scenery/own.mjs from tools/scenery/own/*.json. Do not edit.\nexport default {\n  gardens: {\n${Object.entries(gardens).map(([k, rows]) => `    ${JSON.stringify(k)}: [\n${rows.map((r) => `      ${JSON.stringify(r)},\n`).join('')}    ],\n`).join('')}  },\n  feet: [\n${feet.map((f) => `    ${JSON.stringify({ floor: f.floor, ring: f.ring.map((p) => p.map((v) => +v.toFixed(2))) })},\n`).join('')}  ],\n};\n`;
+  const text = `// Made by tools/scenery/own.mjs from tools/scenery/own/*.json. Do not edit.\nexport default {\n  gardens: {\n${Object.entries(gardens).map(([k, rows]) => `    ${JSON.stringify(k)}: [\n${rows.map((r) => `      ${JSON.stringify(r)},\n`).join('')}    ],\n`).join('')}  },\n  feet: [\n${feet.map((f) => `    ${JSON.stringify({ floor: f.floor, ...(f.only && { only: true }), ring: f.ring.map((p) => p.map((v) => +v.toFixed(2))) })},\n`).join('')}  ],\n};\n`;
   return { files, text, areas };
 }
 // The names of those that are not as they would be built.

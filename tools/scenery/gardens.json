@@ -128,12 +128,12 @@
     ["montbretia", 2086.0, -6177.0, 0.75, 0, 0.25], ["montbretia", 2086.5, -6176.0, 0.75, 0, 0.25], ["montbretia", 2086.0, -6176.3, 0.75, 0, 0.25], ["montbretia", 2087.0, -6175.4, 0.75, 0, 0.25],
     ["agapanthus", 2089.9, -6167.9, 0.8, 0], ["agapanthus", 2090.6, -6166.9, 0.8, 0], ["agapanthus", 2091.2, -6165.4, 0.8, 0]],
     "fill": []},
-  "longbarn": {"from": "Along the lane wall of the long slate barn at Middle Town, low as in P753 (2003), the oldest photo of them: red fuchsia, pink flowers, strap leaves (P714); and at the foot of its wing's white gable (P370)", "items": [
-    ["bush", 2093.67, -6151.64, 0.7, 0.0], ["fuchsia", 2093.67, -6151.64, 0.7, 0], ["bush", 2094.31, -6150.6, 0.95, 1.7], ["fuchsia", 2094.31, -6150.6, 0.95, 0], ["bush", 2094.75, -6149.38, 1.05, 3.4],
-    ["fuchsia", 2094.75, -6149.38, 1.05, 0], ["bush", 2095.33, -6148.21, 0.95, 5.1], ["fuchsia", 2095.33, -6148.21, 0.95, 0], ["bush", 2095.76, -6146.87, 1.0, 0.52], ["fuchsia", 2095.76, -6146.87, 1.0, 0],
-    ["bush", 2096.37, -6145.5, 0.85, 2.22], ["fuchsia", 2096.37, -6145.5, 0.85, 0], ["bush", 2096.96, -6143.91, 0.8, 3.92], ["fuchsia", 2096.96, -6143.91, 0.8, 0], ["mesem", 2094.63, -6151.27, 0.4, 0],
-    ["mesem", 2096.15, -6147.78, 0.45, 0], ["mesem", 2096.76, -6146.41, 0.4, 0], ["mesem", 2097.23, -6144.98, 0.45, 0], ["montbretia", 2097.43, -6142.48, 0.7, 0, 0.2], ["montbretia", 2097.87, -6141.79, 0.7, 0, 0.2],
-    ["montbretia", 2098.07, -6140.9, 0.7, 0, 0.2], ["montbretia", 2098.5, -6140.11, 0.7, 0, 0.2], ["montbretia", 2085.44, -6156.32, 0.75, 0, 0.2], ["montbretia", 2085.69, -6155.86, 0.8, 0, 0.2], ["montbretia", 2085.71, -6155.25, 0.75, 0, 0.2],
+  "longbarn": {"from": "Along the lane wall of the long slate barn at Middle Town, low as in P753 (2003), the oldest photo of them: red fuchsia, pink flowers, strap leaves (P714), in the strip between the wall and the concrete (P754, P1067); and at the foot of its wing's white gable (P370)", "items": [
+    ["bush", 2092.87, -6151.31, 0.59, 0], ["fuchsia", 2092.87, -6151.31, 0.59, 0], ["bush", 2093.32, -6150.2, 0.81, 1.7], ["fuchsia", 2093.32, -6150.2, 0.81, 0], ["bush", 2093.8, -6149, 0.89, 3.4],
+    ["fuchsia", 2093.8, -6149, 0.89, 0], ["bush", 2094.29, -6147.79, 0.81, 5.1], ["fuchsia", 2094.29, -6147.79, 0.81, 0], ["bush", 2094.82, -6146.49, 0.85, 0.52], ["fuchsia", 2094.82, -6146.49, 0.85, 0],
+    ["bush", 2095.38, -6145.1, 0.72, 2.22], ["fuchsia", 2095.38, -6145.1, 0.72, 0], ["bush", 2096.01, -6143.53, 0.68, 3.92], ["fuchsia", 2096.01, -6143.53, 0.68, 0], ["mesem", 2093.57, -6150.84, 0.4, 0],
+    ["mesem", 2095.13, -6147.37, 0.45, 0], ["mesem", 2095.69, -6145.98, 0.4, 0], ["mesem", 2096.26, -6144.59, 0.45, 0], ["montbretia", 2096.87, -6142.26, 0.7, 0, 0.2], ["montbretia", 2097.18, -6141.51, 0.7, 0, 0.2],
+    ["montbretia", 2097.51, -6140.67, 0.7, 0, 0.2], ["montbretia", 2097.85, -6139.85, 0.7, 0, 0.2], ["montbretia", 2085.44, -6156.32, 0.75, 0, 0.2], ["montbretia", 2085.69, -6155.86, 0.8, 0, 0.2], ["montbretia", 2085.71, -6155.25, 0.75, 0, 0.2],
     ["montbretia", 2085.86, -6156.25, 0.65, 0, 0.2], ["agapanthus", 2085.34, -6156.56, 0.8, 0]],
     "fill": []},
   "churchtown": {"from": "The garden of Churchtown Farm's terrace (P1437): agapanthus, mostly blue, thick along the lane's wall and in a bed before the houses, with dark cabbage palms, straps and a yellow shrub", "items": [

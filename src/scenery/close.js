@@ -42,7 +42,7 @@ const PUNTS = [[0xeeeeea, 370.7, -583.4, -2.6, 2.8], [0x3f8f92, 367.4, -582.4, -
 const LAID = [['tarped', 1964.36, -6028.13, 0.02, 4.7, 0x2a62a8], ['cover1', 1961.14, -6028.45, 1.05, 4.3, 0x4673ac], ['cover2', 1959.59, -6029.05, 1.25, 4.3, 0xd8d2bf], ['cover3', 1957.91, -6029.34, 1.57, 4.3, 0x1e2f78], ['cover1', 1956.53, -6029.35, 1.41, 4.3, 0x17375c],
   ['keelup', 1954.36, -6026.6, 2.5, 3.9, 0xe6e6e2], ['keelup', 1960.14, -6022.9, 2.5, 3.9, 0xe8c81e], ['cover3', 1966.65, -6018.8, 3.1, 4.3, 0x2f7a4e], ['cover2', 1962.24, -6023.75, 0.98, 4.3, 0x4f8f78], ['cover1', 1964.96, -6025.64, 0.9, 4.3, 0x2f6b4a],
   ['keelup', 1969.09, -6019.5, 0.06, 3.9, 0xb0484a], ['openboat', 1976.42, -6017.2, 3.0, 4.3], ['drawnpunt', 1971.72, -6016.9, 3.06, 3.2, 0xe6e6e2], ['netted', 1968.22, -6016.8, 3.14, 5.6], ['bluedinghy', 1952.85, -6031.5, -0.32, 4, 0x2b6fb2],
-  ['rowdinghy', 1948.6, -6034.35, 2.9, 3.2], ['airboat', 1950.1, -6035.2, 2.36, 2.5], ['lasersail', 1973.0, -6025.4, 2.06, 4.23], ['trailer', 1960.1, -6032.85, 2.5, 4.2]];
+  ['rowdinghy', 1948.6, -6034.35, 2.9, 3.2], ['airboat', 1950.1, -6035.2, 2.36, 2.5], ['trailer', 1960.1, -6032.85, 2.5, 4.2]];
 // Boats drawn up across the sand along the foot of the dune below the campsite, laid out as in one photograph looking along them, whose camera is judged from the boats' own lengths: name, the middle of each, which way it points, its length, its sail's colour.
 // The Laser with her sail up stands nearer the water, as in another. Kayaks between them: colour, middle, which way each points.
 const BEACHED = [
@@ -184,7 +184,7 @@ const STOOD = [
   { name: 'smallsign', x: 1917.2, z: -6162.4, turn: 3.31, y: 7.31 },
   { name: 'edging', x: 1919.8, z: -6175, turn: 0, y: 8.5 },
   { name: 'toilets', x: 1980.28, z: -6026.8, turn: -0.1627, y: 3.456 },
-  { name: 'zetor', x: 2046.35, z: -6193.8, turn: Math.PI, y: 8.845, rise: -0.045, lean: 0.08 },
+  { name: 'zetor', x: 2046.35, z: -6193.8, turn: Math.PI, y: 8.975, rise: -0.061, lean: 0.125 },
   // The stone shelter at the edge of the lower field, the red hut by the toilet block, and the bench and the end of old wall between them, from five photographs and the laser survey.
   { name: 'shelter', x: 1977.6, z: -6071.5, turn: -0.045, y: 3.78 },
   { name: 'redhut', x: 1976.98, z: -6044.63, turn: -0.165, y: 4.0 },

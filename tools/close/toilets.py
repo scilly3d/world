@@ -86,8 +86,6 @@ def make():
     g = W(-PX, 0, (0, -1, 0), (-1, 0, 0), 21); bit(g, -2.15, 2.15, zx - 0.13); eave(g, -2.33, 2.33, 0, zx + 0.035); P = g.at(0.5, zx - 0.03, 0.105); pipe(m, [P, P + V((0, 0, -0.1)), P + V((0.03, 0, -0.2)), P + V((0.03, 0, 0.14 - P.z)), P + V((-0.05, 0, 0.05 - P.z))], (0.8, 1.6)); s = W(0, -2.15, (1, 0, 0), (0, -1, 0), 22); bit(s, -PX, -HX, zx - 0.13)
     rake((-HX, 2.15, 0), (-1, 0, 0), (0, 1, 0), 0.05, PX - HX, SX, 0.16, True, 2.02); rake((-HX, -2.15, 0), (-1, 0, 0), (0, -1, 0), 0.05, PX - HX, SX, 0.16, True, zx - 0.16)
     e = W(-PX + 0.0, 2.15, (1, 0, 0), (0, 1, 0), 23); bit(e, 0.0, 0.24, zx - 0.13); m.slab([(-PX + 0.2, -1.95, 0), (-HX, -1.95, 0), (-HX, -1.95, 2.8), (-PX + 0.2, -1.95, 2.0)], (0, 0.05, 0), 'dark', 0); m.box((-HX + 0.0, -HX + 0.03), (-2.1, 2.15), (0, 2.7), 'dark', 0); m.box((-PX + 0.23, -PX + 0.25), (-2.0, 2.0), (0, 2.0), 'dark', 0); m.box((-PX + 0.25, -HX), (-1.95, 2.12), (-0.02, 0.01), 'path', 0)
-    for x in (0.0, 0.3): m.beam((-HX - 0.14 - x, 1.75, 0.0), (-HX - 0.1 - x, 1.45, 1.05), 0.025, 0.05, 'timber')
-    for k in range(5): z = 0.18 + k * 0.19; y = 1.75 - 0.286 * z; m.beam((-HX - 0.13, y, z), (-HX - 0.43, y, z), 0.022, 0.06, 'timber')
     # ---- the east porch: its north end is rendered; the rest has not been seen
     g = W(PX, 0, (0, 1, 0), (1, 0, 0), 31); bit(g, -2.95, 2.95, zx - 0.13); eave(g, -3.12, 3.12, 0, zx + 0.035); s = W(0, 2.95, (-1, 0, 0), (0, 1, 0), 32); t = lambda x: EAVE - 0.03 - SX * (x - HX - 0.08)
     for y, q in ((2.97, 1), (-2.97, -1)): m.slab([(PX, y, LOW), (HX, y, LOW), (HX, y, t(HX)), (PX, y, t(PX))], (0, -q * 0.15, 0), 'render', 0.01); rake((HX, y, 0), (1, 0, 0), (0, q, 0), 0.05, PX - HX, SX, 0.14, False, 0); m.box((HX, PX - 0.02), sorted((y, y + q * 0.02)), (LOW, 0.2), 'render', 0.01)
@@ -105,7 +103,7 @@ def make():
     m.turned([(0.0, 0.105), (0.01, 0.112), (0.32, 0.118), (0.325, 0.125), (0.37, 0.125), (0.385, 0.11), (0.395, 0.0)], (0.92, PY + 0.2, 0.0), (0, 0, 1), 'cream', 28); m.box((0.86, 0.98), (PY + 0.3, PY + 0.36), (0.01, 0.03), 'black', 0.004)
     bed = L.lime((0.4, 0.375, 0.32)); rubble = L.pointed(L.warm((0.34, 0.32, 0.28), (0.4, 0.34, 0.265), 0.32), bed, 0.34)  # granite in greys and browns, no two stones alike, dry and pale in the sun (P785)
     flat = lambda c, r=0.5: lambda p: (p.mix(L.grime(p, 0.4), c, tuple(v * 0.3 for v in c)), r, 0.0, 0.0)
-    return m.done({'slate': slate, 'hip': hip, 'granite': rubble, 'mortar': bed, 'red': L.gloss(RED, 0.25, 0.25, 0.2, rough=0.42), 'black': L.dullblack, 'dark': L.black, 'rust': L.rust, 'frosted': frosted, 'upvc': L.upvc, 'steel': L.steel, 'green': flat((0.03, 0.3, 0.11)), 'galv': L.galv, 'path': L.concrete, 'timber': L.timber, 'render': render,
+    return m.done({'slate': slate, 'hip': hip, 'granite': rubble, 'mortar': bed, 'red': L.gloss(RED, 0.25, 0.25, 0.2, rough=0.42), 'black': L.dullblack, 'dark': L.black, 'rust': L.rust, 'frosted': frosted, 'upvc': L.upvc, 'steel': L.steel, 'green': flat((0.03, 0.3, 0.11)), 'galv': L.galv, 'path': L.concrete, 'render': render,
                    'fire': L.gloss((0.55, 0.012, 0.014), 0.2, 0.15, 0.15, rough=0.3), 'white': flat((0.75, 0.75, 0.74)), 'ink': L.black, 'pale': flat((0.3, 0.55, 0.36)), 'cream': flat((0.5, 0.46, 0.36))})
 
 if __name__ == '__main__':

@@ -101,6 +101,7 @@ def edging():
     for k in range(30): z = -6178.5 + k * 0.265 + q.uniform(-0.1, 0.1); w = q.uniform(0.14, 0.3); add(z, q.uniform(0.02, 0.16), w, w * q.uniform(0.6, 0.85), q.uniform(-0.75, 0.1))  # wedged into the gap between the two
     for k in range(20): z = -6178.6 + k * 0.4 + q.uniform(-0.15, 0.15); w = q.uniform(0.08, 0.17); add(z, q.choice((-0.24, -0.2, 0.36, 0.44)), w, w * q.uniform(0.55, 0.85), q.uniform(0.25, 0.5))  # small ones fallen out
     for i, (_, gx, gy, gz, w, h, sq, tilt) in enumerate(STONES + more):
+        if gz < -6177.9: continue  # these lay on the lane's concrete, which P722 shows clear of them (Andy, 2027-01-02)
         r = random.Random(i + 5); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=5 if w > 0.5 else 4 if w > 0.2 else 3, radius=1); deep = min(0.42, max(0.2, 0.72 * min(w, h * 1.2) + 0.08)); at = V((gx - 1919.8, -(gz + 6175.0), gy - 8.5)); off = V((i * 7.3, i * 3.1, 5)); q = 2.3 + 6 * sq; qd = q / (q - 1); w, h = w * 1.08, h * 1.08
         flats = [(V((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized(), r.uniform(0.74, 0.96)) for _ in range(9)]  # worn joints: broad faces the rock split along
         for v in bm.verts:
